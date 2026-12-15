@@ -149,13 +149,13 @@ public sealed class NotificationAppService : INotificationAppService
 
             await _shareLinkRepository.CreateAsync(shareLink, ct);
 
-            var replyMessage = $"🏢 *Nahar Developers — DMS*\n━━━━━━━━━━━━━━━━━━━━\n📄 *Document Found:* {doc.Filename}\n📑 *Ref:* {doc.FileNumber ?? $"DOC-{doc.Id}"}\n\n👉 Click below to view the document (View-Only, valid for 24 hours):\nhttps://mcdms.atishay.com/shared/{shareLink.AccessToken}\n\n_Note: Download and print are disabled for compliance & data protection._";
+            var replyMessage = $"🏢 *Nahar Developers — DMS*\n━━━━━━━━━━━━━━━━━━━━\n📄 *Document Found:* {doc.Filename}\n📑 *Ref:* {doc.FileNumber ?? $"DOC-{doc.Id}"}\n\n👉 Click below to view the document (View-Only, valid for 24 hours):\nhttp://156.238.99.122/shared/{shareLink.AccessToken}\n\n_Note: Download and print are disabled for compliance & data protection._";
 
             await _notificationService.SendDirectAsync(fromPhone, replyMessage, ct);
         }
         else
         {
-            var notFoundReply = $"🏢 *Nahar Developers DMS*\n━━━━━━━━━━━━━━━━━━━━\n❌ No document found matching '{cleanText}'.\n\nPlease check the Deed / File number and try again, or visit https://mcdms.atishay.com.";
+            var notFoundReply = $"🏢 *Nahar Developers DMS*\n━━━━━━━━━━━━━━━━━━━━\n❌ No document found matching '{cleanText}'.\n\nPlease check the Deed / File number and try again, or visit http://156.238.99.122.";
             await _notificationService.SendDirectAsync(fromPhone, notFoundReply, ct);
         }
     }

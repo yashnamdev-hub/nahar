@@ -1,6 +1,6 @@
 export const environment = {
   production: true,
-  apiUrl: 'https://mcdmsapi.atishay.com',
+  apiUrl: 'http://156.238.99.122:5001',
   appName: 'Nahar Developers DMS',
   defaultLanguage: 'en',
   supportedLanguages: ['en', 'pa', 'hi', 'ur'],

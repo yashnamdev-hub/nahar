@@ -39,7 +39,7 @@ In **`https://github.com/yashnamdev-hub/nahar/settings/variables/actions`**:
 
 | Variable | Value | Notes |
 | :--- | :--- | :--- |
-| `FRONTEND_API_URL` | `http://156.238.99.122:5001` | Set to your live API URL (or `SAME_ORIGIN` if behind a reverse proxy). **Required so Angular doesn't call the old demo API URL.** |
+| `FRONTEND_API_URL` | `http://156.238.99.122:5001` | Optional (already the default in `environment.prod.ts`; set a new URL or `SAME_ORIGIN` when moving to a domain) |
 | `FRONTEND_DEPLOY_PATH` | `C:\inetpub\wwwroot\nahar\frontend` | Optional (already the default) |
 | `API_DEPLOY_PATH` | `C:\inetpub\wwwroot\nahar\api` | Optional (already the default) |
 | `OCR_DEPLOY_PATH` | `C:\inetpub\wwwroot\nahar\ocr-service` | Optional (already the default) |

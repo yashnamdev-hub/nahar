@@ -278,7 +278,7 @@ public sealed class CompositeNotificationService : INotificationService
             var dept = templateParams.TryGetValue("department", out var dep) ? dep : "Document Records";
             var submittedBy = templateParams.TryGetValue("submittedBy", out var s) ? s : "DMS Officer";
 
-            return $"🏢 *NAHAR DEVELOPERS DMS — APPROVAL REQUIRED*\n━━━━━━━━━━━━━━━━━━━━\n📄 *Document:* {title}\n📑 *Doc ID:* #{docId}\n🏢 *Department:* {dept}\n👤 *Submitted By:* {submittedBy}\n⏰ *Time:* {DateTime.UtcNow.AddHours(5).AddMinutes(30):dd-MMM-yyyy hh:mm tt}\n\n👉 *Review & Approve:* https://mcdms.atishay.com/workflow/department-checker?docId={docId}&reqId={reqId}";
+            return $"🏢 *NAHAR DEVELOPERS DMS — APPROVAL REQUIRED*\n━━━━━━━━━━━━━━━━━━━━\n📄 *Document:* {title}\n📑 *Doc ID:* #{docId}\n🏢 *Department:* {dept}\n👤 *Submitted By:* {submittedBy}\n⏰ *Time:* {DateTime.UtcNow.AddHours(5).AddMinutes(30):dd-MMM-yyyy hh:mm tt}\n\n👉 *Review & Approve:* http://156.238.99.122/workflow/department-checker?docId={docId}&reqId={reqId}";
         }
 
         // Generic message for other templates

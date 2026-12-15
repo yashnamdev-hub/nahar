@@ -190,7 +190,7 @@ public sealed class AdminService : IAdminService
                             ["username"] = username,
                             ["password"] = effectivePassword,
                             ["fullName"] = fullName,
-                            ["loginUrl"] = "https://mc-ludhiana-dms.gov.in/login"
+                            ["loginUrl"] = "http://156.238.99.122/auth/login"
                         }, CancellationToken.None);
                 }
                 catch
@@ -214,7 +214,7 @@ public sealed class AdminService : IAdminService
                             ["username"] = username,
                             ["password"] = effectivePassword,
                             ["fullName"] = fullName,
-                            ["loginUrl"] = "https://mc-ludhiana-dms.gov.in/login"
+                            ["loginUrl"] = "http://156.238.99.122/auth/login"
                         }, CancellationToken.None);
                 }
                 catch
