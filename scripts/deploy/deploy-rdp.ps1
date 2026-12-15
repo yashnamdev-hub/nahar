@@ -143,30 +143,17 @@ try {
             Start-Sleep -Seconds 4
         }
 
-        # Preserve server-side runtime folders, app_offline.htm, and production/dev secret files
+        # Preserve server-side runtime folders & app_offline.htm while syncing single appsettings.json
         Invoke-RobocopySync `
             -Source $ApiSource `
             -Destination $ApiTarget `
-            -ExtraArgs @("/XD", "Uploads", "logs", "/XF", "app_offline.htm", "appsettings.Production.json", "appsettings.Development.json")
+            -ExtraArgs @("/XD", "Uploads", "logs", "/XF", "app_offline.htm")
 
         # Ensure runtime directories exist
         foreach ($dir in @("Uploads", "logs")) {
             $full = Join-Path $ApiTarget $dir
             if (-not (Test-Path $full)) {
                 New-Item -ItemType Directory -Path $full -Force | Out-Null
-            }
-        }
-
-        # Write appsettings.Production.json from GitHub Secret if provided
-        if (-not [string]::IsNullOrWhiteSpace($env:APPSETTINGS_PRODUCTION_JSON)) {
-            $prodConfigPath = Join-Path $ApiTarget "appsettings.Production.json"
-            $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-            [System.IO.File]::WriteAllText($prodConfigPath, $env:APPSETTINGS_PRODUCTION_JSON, $utf8NoBom)
-            Write-Host "Updated '$prodConfigPath' from APPSETTINGS_PRODUCTION_JSON secret."
-        } else {
-            $prodConfigPath = Join-Path $ApiTarget "appsettings.Production.json"
-            if (-not (Test-Path $prodConfigPath)) {
-                Write-Warning "No '$prodConfigPath' found and APPSETTINGS_PRODUCTION_JSON secret is empty! Create appsettings.Production.json in '$ApiTarget' before using the API."
             }
         }
     }

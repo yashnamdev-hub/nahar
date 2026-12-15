@@ -138,8 +138,6 @@ jobs:
 
       - name: Run RDP IIS & Service Deployment
         shell: powershell
-        env:
-          APPSETTINGS_PRODUCTION_JSON: ${{ secrets.APPSETTINGS_PRODUCTION_JSON }}
         run: |
           $frontendPath = "${{ vars.FRONTEND_DEPLOY_PATH }}"
           if ([string]::IsNullOrWhiteSpace($frontendPath)) { $frontendPath = "C:\inetpub\wwwroot\nahar\frontend" }
