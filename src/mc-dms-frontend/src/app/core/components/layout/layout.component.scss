@@ -1,0 +1,245 @@
+@use 'styles/variables' as *;
+
+:host {
+  display: block;
+  height: 100vh;
+}
+
+.app-layout {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.main-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  margin-left: $sidebar-width;
+  transition: margin-left 0.25s ease;
+  overflow: hidden;
+
+  .sidebar-collapsed & {
+    margin-left: $sidebar-collapsed-width;
+  }
+}
+
+.main-content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: $spacing-lg;
+  background-color: $bg-page;
+}
+
+// Moveable & Hideable Unified Quick-Tools Floating Dock
+.floating-quick-dock {
+  position: fixed;
+  z-index: 9980;
+  display: inline-flex;
+  align-items: center;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.94) 0%, rgba(30, 41, 59, 0.96) 100%);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 9999px;
+  box-shadow: 0 10px 32px rgba(15, 23, 42, 0.38), 0 2px 8px rgba(0, 0, 0, 0.25);
+  padding: 4px 6px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+
+  &.dragging {
+    cursor: grabbing !important;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(99, 102, 241, 0.6);
+    opacity: 0.94;
+    transition: none; // Instant movement during active dragging
+  }
+
+  // Drag handle
+  .dock-grip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 5px 6px 8px;
+    color: #94a3b8;
+    font-size: 13px;
+    cursor: grab;
+    transition: color 0.15s ease;
+
+    &:hover {
+      color: #ffffff;
+    }
+  }
+
+  // Interactive buttons inside dock
+  .dock-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #ffffff;
+    padding: 7px 13px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s ease, transform 0.15s ease, color 0.15s ease;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.14);
+      transform: translateY(-1px);
+    }
+
+    &:active {
+      transform: translateY(0);
+    }
+
+    .icon-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    .guide-icon {
+      color: #fbbf24;
+      filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.4));
+    }
+
+    .a11y-icon {
+      color: #60a5fa;
+      filter: drop-shadow(0 0 4px rgba(96, 165, 250, 0.4));
+    }
+
+    .btn-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+
+      .en {
+        font-weight: 700;
+      }
+
+      .bullet {
+        font-size: 10px;
+        color: rgba(255, 255, 255, 0.45);
+      }
+
+      .hi {
+        font-weight: 600;
+        color: #e0e7ff;
+      }
+    }
+
+    .audio-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.18);
+      font-size: 9px;
+      color: #fde047;
+      margin-left: 2px;
+    }
+  }
+
+  // Subtle separator between tool buttons
+  .dock-sep {
+    width: 1px;
+    height: 18px;
+    background: rgba(255, 255, 255, 0.2);
+    margin: 0 2px;
+  }
+
+  // Minimize / Hide button
+  .dock-btn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #94a3b8;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin: 0 2px;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      transform: scale(1.1);
+    }
+
+    &:active {
+      transform: scale(0.95);
+    }
+  }
+
+  // Collapsed Minimal State (Ultra-compact chip, 0 reading obstruction)
+  &.collapsed {
+    padding: 3px 6px;
+    background: linear-gradient(135deg, rgba(30, 41, 59, 0.96) 0%, rgba(15, 23, 42, 0.96) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+
+    &:hover {
+      border-color: rgba(99, 102, 241, 0.7);
+      box-shadow: 0 8px 24px rgba(79, 70, 229, 0.45);
+    }
+
+    .dock-collapsed-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: transparent;
+      border: none;
+      outline: none;
+      padding: 5px 8px;
+      color: #ffffff;
+      cursor: pointer;
+      font-size: 13px;
+
+      .collapsed-icons {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+
+        .text-amber {
+          color: #fbbf24;
+          font-size: 13px;
+        }
+
+        .text-blue {
+          color: #60a5fa;
+          font-size: 14px;
+        }
+      }
+
+      .expand-chevron {
+        font-size: 11px;
+        color: #94a3b8;
+        display: inline-flex;
+        align-items: center;
+        margin-left: 2px;
+        transition: transform 0.2s ease, color 0.2s ease;
+      }
+
+      &:hover .expand-chevron {
+        color: #ffffff;
+        transform: translateX(-2px);
+      }
+    }
+  }
+}

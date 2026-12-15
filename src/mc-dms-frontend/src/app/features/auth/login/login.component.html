@@ -1,0 +1,213 @@
+<div class="login-container">
+  <!-- Left Panel: Branding -->
+  <div class="login-branding">
+    <div class="branding-content">
+      <!-- Brand Crest Badge -->
+      <div class="brand-crest">
+        <div class="crest-halo"></div>
+        <div class="crest-inner">
+          <img src="assets/nahar1.svg" alt="Nahar Developers Logo" class="login-logo-img" />
+        </div>
+      </div>
+
+      <!-- Organization Badge -->
+      <div class="gov-badge">
+        <span class="gov-badge-icon">🏢</span>
+        <span class="gov-badge-text">NAHAR GROUP &bull; REAL ESTATE</span>
+      </div>
+
+      <!-- Main Title -->
+      <h1 class="brand-title">
+        <span class="title-primary">Nahar</span>
+        <span class="title-city">Developers</span>
+      </h1>
+
+      <!-- Elegant Divider Accent -->
+      <div class="brand-accent-line" aria-hidden="true">
+        <span class="line-wing"></span>
+        <span class="line-diamond">◆</span>
+        <span class="line-wing"></span>
+      </div>
+
+      <div class="brand-subtitle-wrap">
+        <p class="brand-subtitle">Document Management System</p>
+        <p class="brand-motto">Project Records &bull; Digital Preservation &bull; Document Control</p>
+      </div>
+
+      <!-- Enhanced Feature Cards -->
+      <ul class="feature-list" aria-label="System features">
+        <li class="feature-item">
+          <span class="feature-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M10 1a5 5 0 0 1 5 5v2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2V6a5 5 0 0 1 5-5zm3 7V6a3 3 0 1 0-6 0v2h6z" fill="currentColor"/>
+            </svg>
+          </span>
+          <div class="feature-text">
+            <span class="feature-title">Secure Access</span>
+            <span class="feature-desc">Role-based authentication & audit logging</span>
+          </div>
+        </li>
+        <li class="feature-item">
+          <span class="feature-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M3 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5zm4 3a1 1 0 0 0 0 2h6a1 1 0 1 0 0-2H7zm0 4a1 1 0 1 0 0 2h4a1 1 0 1 0 0-2H7z" fill="currentColor"/>
+            </svg>
+          </span>
+          <div class="feature-text">
+            <span class="feature-title">Multilingual Support</span>
+            <span class="feature-desc">English, Hindi, Punjabi &amp; Urdu interface</span>
+          </div>
+        </li>
+        <li class="feature-item">
+          <span class="feature-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M10 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm1 4a1 1 0 1 0-2 0v3.586l-1.707 1.707a1 1 0 1 0 1.414 1.414l2-2A1 1 0 0 0 11 10V6z" fill="currentColor"/>
+            </svg>
+          </span>
+          <div class="feature-text">
+            <span class="feature-title">AI-Powered OCR</span>
+            <span class="feature-desc">Automated text extraction & search</span>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <p class="branding-footer">&copy; Nahar Developers. All rights reserved.</p>
+  </div>
+
+  <!-- Right Panel: Login Form -->
+  <div class="login-form-panel">
+    <!-- Floating Background Orbs -->
+    <div class="orb-wrapper wrapper-1">
+      <div class="bg-orb orb-1"></div>
+    </div>
+    <div class="orb-wrapper wrapper-2">
+      <div class="bg-orb orb-2"></div>
+    </div>
+
+    <div class="form-wrapper">
+      <div class="form-header">
+        <h2>Welcome Back</h2>
+        <p>Sign in to access your records</p>
+      </div>
+
+      @if (errorMessage()) {
+        <div class="error-banner" role="alert" aria-live="polite">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M8 1a7 7 0 1 1 0 14A7 7 0 0 1 8 1zm0 3a1 1 0 0 0-1 1v3a1 1 0 0 0 2 0V5a1 1 0 0 0-1-1zm0 7a1 1 0 1 0 0 2 1 1 0 0 0 0-2z" fill="currentColor"/>
+          </svg>
+          <div class="error-banner-content">
+            <span>{{ errorMessage() }}</span>
+            @if (isPasswordExpired()) {
+              <a routerLink="/auth/forgot-password" class="banner-reset-link">Reset your password now &rarr;</a>
+            }
+          </div>
+        </div>
+      }
+
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
+        <div class="form-field">
+          <label for="username">Username</label>
+          <input
+            id="username"
+            type="text"
+            formControlName="username"
+            placeholder="Enter your username"
+            autocomplete="username"
+            appDisallowSpaces
+            appTrimOnBlur
+            [attr.maxlength]="limits.USERNAME.MAX"
+            [attr.aria-invalid]="loginForm.get('username')?.touched && loginForm.get('username')?.invalid"
+          />
+          @if (loginForm.get('username')?.touched) {
+            @if (loginForm.get('username')?.hasError('required') || loginForm.get('username')?.hasError('whitespace')) {
+              <span class="field-error" role="alert">Username is required</span>
+            } @else if (loginForm.get('username')?.hasError('containsSpace')) {
+              <span class="field-error" role="alert">Username cannot contain spaces</span>
+            } @else if (loginForm.get('username')?.hasError('maxlength')) {
+              <span class="field-error" role="alert">Username cannot exceed {{ limits.USERNAME.MAX }} characters</span>
+            }
+          }
+        </div>
+
+        <div class="form-field">
+          <div class="label-row">
+            <label for="password">Password</label>
+            <a routerLink="/auth/forgot-password" class="forgot-password-link">Forgot Password?</a>
+          </div>
+          <div class="password-input-wrapper">
+            <input
+              id="password"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              [attr.maxlength]="limits.PASSWORD.MAX"
+              (keydown)="onPasswordKey($event)"
+              (keyup)="onPasswordKey($event)"
+              (blur)="onPasswordBlur()"
+              [attr.aria-invalid]="loginForm.get('password')?.touched && loginForm.get('password')?.invalid"
+            />
+            <button
+              type="button"
+              class="btn-toggle-password"
+              (click)="togglePasswordVisibility()"
+              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+              tabindex="-1"
+            >
+              <i [class]="showPassword() ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
+            </button>
+          </div>
+          @if (capsLockOn()) {
+            <div class="caps-lock-warning" role="alert">
+              <i class="fa-solid fa-arrow-up-caps-lock"></i>
+              <span>Caps Lock is ON</span>
+            </div>
+          }
+          @if (loginForm.get('password')?.touched && loginForm.get('password')?.hasError('required')) {
+            <span class="field-error" role="alert">Password is required</span>
+          }
+        </div>
+
+        <!-- CAPTCHA Block -->
+        <div class="form-field captcha-field-group">
+          <label for="captcha">Security Verification</label>
+          <div class="captcha-row">
+            <app-captcha (captchaCode)="onCaptchaCodeChange($event)"></app-captcha>
+            <input
+              id="captcha"
+              type="text"
+              formControlName="captcha"
+              placeholder="Enter CAPTCHA"
+              maxlength="10"
+              appDisallowSpaces
+              appTrimOnBlur
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              [attr.aria-invalid]="loginForm.get('captcha')?.touched && loginForm.get('captcha')?.invalid"
+            />
+          </div>
+          @if (loginForm.get('captcha')?.touched && loginForm.get('captcha')?.hasError('required')) {
+            <span class="field-error" role="alert">CAPTCHA is required</span>
+          }
+        </div>
+
+        <button
+          type="submit"
+          class="btn-login"
+          [disabled]="isLoading()"
+          [attr.aria-busy]="isLoading()"
+        >
+          @if (isLoading()) {
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Signing in...</span>
+          } @else {
+            <span>Access Records</span>
+          }
+        </button>
+      </form>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,1787 @@
+<div class="dashboard">
+  <!-- Page Header -->
+  <div class="dashboard-header">
+    <div class="header-title-block">
+      <div class="welcome-row">
+        <h1 class="dashboard-title">
+          @if (isSupervisor()) {
+            Supervisor Dashboard
+          } @else if (isMaker()) {
+            Maker Operations Dashboard
+          } @else if (isDeptAdmin()) {
+            Department Admin Dashboard
+          } @else if (isDeptChecker() || isAgencyChecker()) {
+            Verification & Quality Dashboard
+          } @else {
+            Executive Dashboard
+          }
+        </h1>
+        <span class="role-badge" [ngClass]="getRoleBadgeClass()">
+          <i class="fa-solid" [ngClass]="getRoleBadgeIcon()"></i>
+          {{ roleDisplayName() }}
+        </span>
+      </div>
+      <p class="dashboard-subtitle">
+        @if (isSupervisor()) {
+          Physical Document Intake, Registry & Return Custody Tracking &mdash; Nahar Developers
+        } @else if (isMaker()) {
+          Scanning, OCR Processing & Metadata Upload Workspace &mdash; Nahar Developers
+        } @else if (isDeptAdmin()) {
+          Department Verification Allocation & Custody &mdash; {{ currentUser()?.departmentName || 'Nahar Developers' }}
+        } @else if (isDeptChecker() || isAgencyChecker()) {
+          Quality Control, Metadata Verification & Compliance &mdash; Nahar Developers
+        } @else {
+          Digitization of Official Records &mdash; Nahar Developers
+        }
+      </p>
+    </div>
+    <div class="header-actions">
+      <app-date-range-selector (rangeChange)="onRangeChange($event)"></app-date-range-selector>
+    </div>
+  </div>
+
+  @if (loading() && !stats() && !agencyMetrics() && !supervisorKpis() && !makerMetrics()) {
+    <div class="loading-container">
+      <div class="loading-spinner"></div>
+      <p>Loading dashboard...</p>
+    </div>
+  }
+
+  <!-- ======================================================== -->
+  <!-- 1. SUPERVISOR TAILORED VIEW (Role ID: 9)                 -->
+  <!-- ======================================================== -->
+  @if (isSupervisor()) {
+    <div class="supervisor-dashboard">
+      <!-- 4 Role-Specific KPI Cards -->
+      <section class="stats-row supervisor-stats-row">
+        <app-stats-card
+          [value]="(supervisorKpis()?.myTotalIndexCount ?? supervisorKpis()?.totalIndexCount) ?? 0"
+          label="Received by Me"
+          [badge]="'Total: ' + (supervisorKpis()?.totalIndexCount ?? 0)"
+          badgeType="info"
+          subtitle="Registered physical files by you"
+          icon="docs"
+          iconBg="#3B82F6">
+        </app-stats-card>
+        <app-stats-card
+          [value]="(supervisorKpis()?.myTodayIndexCount ?? supervisorKpis()?.todayIndexCount) ?? 0"
+          label="Received Today (By Me)"
+          [badge]="'Total: ' + (supervisorKpis()?.todayIndexCount ?? 0)"
+          badgeType="success"
+          subtitle="Files registered by you today"
+          icon="active"
+          iconBg="#22c55e">
+        </app-stats-card>
+        <app-stats-card
+          [value]="(supervisorKpis()?.myReturnedCount ?? supervisorKpis()?.returnedCount) ?? 0"
+          label="Returned (My Intake)"
+          [badge]="'Total: ' + (supervisorKpis()?.returnedCount ?? 0)"
+          badgeType="success"
+          subtitle="Dispatched back to department"
+          icon="active"
+          iconBg="#10b981">
+        </app-stats-card>
+        <app-stats-card
+          [value]="(supervisorKpis()?.myPendingReturnCount ?? supervisorKpis()?.pendingReturnCount) ?? 0"
+          label="Pending Return (My Intake)"
+          [badge]="'Total: ' + (supervisorKpis()?.pendingReturnCount ?? 0)"
+          badgeType="warning"
+          subtitle="Currently in scanning custody"
+          icon="deed"
+          iconBg="#f59e0b">
+        </app-stats-card>
+      </section>
+
+      <!-- Supervisor Quick Actions & Export Toolbar -->
+      <div class="supervisor-export-toolbar">
+        <div class="toolbar-title">
+          <i class="fa-solid fa-file-invoice text-primary"></i>
+          <div>
+            <strong>Physical Intake & Custody Reports</strong>
+            <span class="toolbar-sub">Instant export of active registry records and custody audit</span>
+          </div>
+        </div>
+        <div class="toolbar-actions">
+          <button class="btn btn-export-excel" (click)="downloadSupervisorExcel()" title="Download report as CSV / Excel">
+            <i class="fa-solid fa-file-excel"></i>
+            <span>Download Excel</span>
+          </button>
+          <button class="btn btn-export-pdf" (click)="downloadSupervisorPdf()" title="Download or print executive PDF report">
+            <i class="fa-solid fa-file-pdf"></i>
+            <span>Download PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 1. Physical Document Return Status Card with Pie Chart (Expanded Full Width) -->
+      <div class="card status-overview-card full-width-card">
+        <div class="card-header-clean">
+          <h3 class="card-title">
+            <i class="fa-solid fa-chart-pie text-primary"></i>
+            Physical Document Custody & Return Status
+          </h3>
+          <span class="status-summary-tag">
+            {{ supervisorReturnRate() }}% Returned
+          </span>
+        </div>
+
+        <div class="custody-pie-content">
+          <!-- Left: Interactive Donut / Pie Chart -->
+          <div class="chart-box custody-chart-box">
+            <div class="chart-canvas-wrapper pie-wrapper">
+              <canvas
+                baseChart
+                [data]="custodyPieChartData()"
+                [options]="custodyPieChartOptions"
+                type="doughnut">
+              </canvas>
+            </div>
+          </div>
+
+          <!-- Right: Visual Progress Bar & Detail Rows -->
+          <div class="custody-stats-side">
+            <!-- Visual Progress Bar -->
+            <div class="custody-progress-wrapper">
+              <div class="custody-progress-bar">
+                <div
+                  class="progress-fill returned-fill"
+                  [style.width.%]="supervisorReturnRate()"
+                  title="Returned to Dept: {{ supervisorReturnRate() }}%">
+                </div>
+                <div
+                  class="progress-fill pending-fill"
+                  [style.width.%]="supervisorPendingRate()"
+                  title="Pending Return: {{ supervisorPendingRate() }}%">
+                </div>
+              </div>
+            </div>
+
+            <!-- Detail Breakdown Rows -->
+            <div class="custody-breakdown-list">
+              <div class="custody-item returned-item">
+                <div class="item-left">
+                  <span class="custody-indicator returned-dot"></span>
+                  <div>
+                    <span class="custody-label">Returned to Department Custody</span>
+                    <p class="custody-desc">Physical documents verified, scanned, and safely handed back.</p>
+                  </div>
+                </div>
+                <div class="item-right">
+                  <span class="custody-count">{{ supervisorKpis()?.returnedCount ?? 0 }}</span>
+                  <span class="custody-pct">{{ supervisorReturnRate() }}%</span>
+                </div>
+              </div>
+
+              <div class="custody-item pending-item">
+                <div class="item-left">
+                  <span class="custody-indicator pending-dot"></span>
+                  <div>
+                    <span class="custody-label">Pending Physical Return</span>
+                    <p class="custody-desc">Currently in scanning custody or awaiting department return date.</p>
+                  </div>
+                </div>
+                <div class="item-right">
+                  <span class="custody-count">{{ supervisorKpis()?.pendingReturnCount ?? 0 }}</span>
+                  <span class="custody-pct">{{ supervisorPendingRate() }}%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Visual Intake Analytics: Bar Chart & Trend Graph -->
+      <div class="supervisor-analytics-row">
+        <!-- Bar Chart: Department-Wise Physical Intake Distribution -->
+        <div class="card chart-card">
+          <div class="card-header-clean chart-header-with-actions">
+            <div class="header-left-title">
+              <h3 class="card-title">
+                <i class="fa-solid fa-chart-column text-primary"></i>
+                Department-Wise Physical Intake
+              </h3>
+              @if (totalDeptCount() > 0) {
+                <span class="dept-count-badge" title="Total active departments with physical records">
+                  {{ totalDeptCount() }} Total
+                </span>
+              }
+            </div>
+
+            <div class="chart-header-controls">
+              <!-- Filter Segmented Toggle (Top 10 / Top 20 / All) -->
+              <div class="chart-toggle-group" role="group" aria-label="Department display filter">
+                <button
+                  type="button"
+                  class="toggle-btn"
+                  [class.active]="deptIntakeChartFilter() === 'top10'"
+                  (click)="setDeptIntakeChartFilter('top10')"
+                  title="Show Top 10 highest volume departments + Others">
+                  Top 10
+                </button>
+                <button
+                  type="button"
+                  class="toggle-btn"
+                  [class.active]="deptIntakeChartFilter() === 'top20'"
+                  (click)="setDeptIntakeChartFilter('top20')"
+                  title="Show Top 20 highest volume departments + Others">
+                  Top 20
+                </button>
+                <button
+                  type="button"
+                  class="toggle-btn"
+                  [class.active]="deptIntakeChartFilter() === 'all'"
+                  (click)="setDeptIntakeChartFilter('all')"
+                  title="Show all departments with horizontal scroll">
+                  All
+                </button>
+              </div>
+              <span class="chart-badge">Indexed Volume</span>
+            </div>
+          </div>
+          <div class="chart-canvas-wrapper bar-wrapper">
+            <div class="chart-scroll-inner" [style.min-width.px]="deptCanvasMinWidth()">
+              <canvas
+                baseChart
+                [data]="deptIntakeBarChartData()"
+                [options]="deptIntakeBarChartOptions"
+                type="bar">
+              </canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Line Graph: Daily Intake Activity Trend -->
+        <div class="card chart-card">
+          <div class="card-header-clean">
+            <h3 class="card-title">
+              <i class="fa-solid fa-chart-line text-success"></i>
+              Intake Velocity Timeline (7 Days)
+            </h3>
+            <span class="chart-badge trend-badge">Intake Velocity</span>
+          </div>
+          <div class="chart-canvas-wrapper line-wrapper">
+            <canvas
+              baseChart
+              [data]="intakeTrendGraphData()"
+              [options]="intakeTrendGraphOptions"
+              type="line">
+            </canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Recent Physical Intake Records Card (Expanded Full Width to Cover the Gap) -->
+      <div class="card recent-intake-card full-width-card">
+        <div class="card-header-clean">
+          <h3 class="card-title">
+            <i class="fa-solid fa-table-list text-success"></i>
+            Recent Physical Intake Records
+          </h3>
+          <div class="header-action-group">
+            <a routerLink="/supervisor/document-indexing" class="header-link">
+              View Full Registry <i class="fa-solid fa-arrow-right"></i>
+            </a>
+          </div>
+        </div>
+
+        @if (recentIndexedRecords().length > 0) {
+          <div class="table-responsive">
+            <table class="dashboard-mini-table">
+              <thead>
+                <tr>
+                  <th style="width: 48px;">#</th>
+                  <th>File Number</th>
+                  <th>File Subject / Title</th>
+                  <th>Block</th>
+                  <th>Department</th>
+                  <th>Intake Date</th>
+                  <th>Scan By / Date</th>
+                  <th>Return Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (record of recentIndexedRecords(); track record.docIndexId; let i = $index) {
+                  <tr>
+                    <td>
+                      <span class="mini-sno">{{ i + 1 }}</span>
+                    </td>
+                    <td>
+                      <span class="mini-file-badge">
+                        #{{ record.fileNumber }}
+                      </span>
+                    </td>
+                    <td>
+                      <span class="mini-title-cell" [title]="record.fileName">
+                        {{ record.fileName }}
+                      </span>
+                    </td>
+                    <td>
+                      <span class="mini-dept-chip">
+                        {{ getBlockName(record) }}
+                      </span>
+                    </td>
+                    <td>
+                      <span class="mini-dept-chip">
+                        {{ record.departmentName || 'General' }}
+                      </span>
+                    </td>
+                    <td>
+                      <span class="mini-date">
+                        {{ record.docReceivedDate | date: 'dd-MM-yyyy' }}
+                      </span>
+                    </td>
+                    <td>
+                      <span class="mini-date">
+                        {{ record.scanBy || '-' }}
+                        @if (record.scanDate) {
+                          <small> ({{ record.scanDate | date: 'dd-MM-yyyy' }})</small>
+                        }
+                      </span>
+                    </td>
+                    <td>
+                      @if (record.docReturnDate) {
+                        <span
+                          class="mini-status"
+                          [class.scheduled]="isFutureDate(record.docReturnDate)"
+                          [class.returned]="!isFutureDate(record.docReturnDate)"
+                          [title]="(isFutureDate(record.docReturnDate) ? 'Scheduled to return on ' : 'Returned on ') + (record.docReturnDate | date: 'mediumDate')"
+                        >
+                          <i class="fa-solid" [class.fa-calendar-days]="isFutureDate(record.docReturnDate)" [class.fa-circle-check]="!isFutureDate(record.docReturnDate)"></i>
+                          {{ isFutureDate(record.docReturnDate) ? 'Return on' : 'Returned' }} ({{ record.docReturnDate | date: 'dd/MM' }})
+                        </span>
+                      } @else {
+                        <span class="mini-status pending">
+                          <i class="fa-solid fa-hourglass-half"></i> Pending Return
+                        </span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="empty-state-box">
+            <i class="fa-solid fa-inbox empty-icon"></i>
+            <p>No physical intake entries registered yet.</p>
+            <a routerLink="/supervisor/document-indexing" class="btn btn-sm btn-primary">
+              <i class="fa-solid fa-plus"></i> Register First Document
+            </a>
+          </div>
+        }
+      </div>
+
+      <!-- 3. Operations & Reports and Supervisor Profile Cards (BELOW) -->
+      <section class="supervisor-bottom-grid">
+        <!-- Operations & Reports -->
+        <div class="card action-card">
+          <div class="card-header-clean">
+            <h3 class="card-title">
+              <i class="fa-solid fa-bolt text-amber"></i>
+              Operations & Reports
+            </h3>
+          </div>
+          <div class="quick-nav-list">
+            <a routerLink="/supervisor/document-indexing" class="quick-nav-item primary-nav">
+              <div class="nav-icon-box">
+                <i class="fa-solid fa-file-circle-plus"></i>
+              </div>
+              <div class="nav-info">
+                <span class="nav-title">Register Physical Document</span>
+                <span class="nav-desc">Record incoming physical file from department</span>
+              </div>
+              <i class="fa-solid fa-chevron-right nav-arrow"></i>
+            </a>
+
+            <a routerLink="/supervisor/document-indexing" class="quick-nav-item">
+              <div class="nav-icon-box">
+                <i class="fa-solid fa-table-cells"></i>
+              </div>
+              <div class="nav-info">
+                <span class="nav-title">Document Receiving Registry</span>
+                <span class="nav-desc">Filter, search, and update document return dates</span>
+              </div>
+              <i class="fa-solid fa-chevron-right nav-arrow"></i>
+            </a>
+
+            <a routerLink="/reports" class="quick-nav-item">
+              <div class="nav-icon-box">
+                <i class="fa-solid fa-file-invoice"></i>
+              </div>
+              <div class="nav-info">
+                <span class="nav-title">Physical Intake Reports</span>
+                <span class="nav-desc">Audit trail & physical custody export reports</span>
+              </div>
+              <i class="fa-solid fa-chevron-right nav-arrow"></i>
+            </a>
+
+            <a routerLink="/search" class="quick-nav-item">
+              <div class="nav-icon-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+              </div>
+              <div class="nav-info">
+                <span class="nav-title">Registry Global Search</span>
+                <span class="nav-desc">Locate documents by file number, name, or year</span>
+              </div>
+              <i class="fa-solid fa-chevron-right nav-arrow"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Supervisor Role Summary Card -->
+        <div class="card supervisor-profile-card">
+          <div class="profile-header">
+            <div class="profile-avatar">
+              <i class="fa-solid fa-user-tie"></i>
+            </div>
+            <div>
+              <span class="profile-name">{{ currentUser()?.fullName || currentUser()?.username }}</span>
+              <span class="profile-role">Intake Supervisor</span>
+            </div>
+          </div>
+          <div class="profile-meta">
+            <div class="meta-row">
+              <span>Department Scope:</span>
+              <strong>{{ currentUser()?.departmentName || 'All Branches' }}</strong>
+            </div>
+            <div class="meta-row">
+              <span>Intake Responsibilities:</span>
+              <strong>Physical Custody & Return Dates</strong>
+            </div>
+            <div class="meta-row">
+              <span>Supervision Status:</span>
+              <strong class="text-success"><i class="fa-solid fa-shield-halved"></i> Active & Authorized</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  }
+
+  <!-- ======================================================== -->
+  <!-- 2. CHECKER VIEW (Agency ID: 8 & Dept ID: 5)               -->
+  <!-- ======================================================== -->
+  @else if (isAgencyChecker() || isDeptChecker()) {
+    <div class="agency-dashboard">
+      <!-- 6 Top KPI Cards for Checker -->
+      <!-- 6 Top KPI Cards for Checker (Records + Verified Page Counts) -->
+      <section class="stats-row">
+        <app-stats-card
+          [value]="agencyMetrics()?.availableQueueCount ?? agencyQueueTotal()"
+          [label]="isDeptChecker() ? 'Dept. Verification Queue' : 'Available QC Queue'"
+          [subtitle]="(agencyMetrics()?.availableQueuePages ?? 0) + ' pages pending review'"
+          icon="docs"
+          iconBg="#8b5cf6">
+        </app-stats-card>
+        <app-stats-card
+          [value]="agencyMetrics()?.myBucketCount ?? 0"
+          [label]="isDeptChecker() ? 'Active Assigned Files' : 'In My Bucket / Claimed'"
+          [subtitle]="(agencyMetrics()?.myBucketPages ?? 0) + ' pages in active review'"
+          icon="active"
+          iconBg="#3B82F6">
+        </app-stats-card>
+        <app-stats-card
+          [value]="agencyMetrics()?.approvedTodayCount ?? 0"
+          label="Approved Today"
+          [subtitle]="(agencyMetrics()?.approvedTodayPages ?? 0) + ' pages approved today'"
+          icon="active"
+          iconBg="#10b981">
+        </app-stats-card>
+        <app-stats-card
+          [value]="agencyMetrics()?.rejectedTodayCount ?? 0"
+          label="Reverted / Defective"
+          [subtitle]="(agencyMetrics()?.rejectedTodayPages ?? 0) + ' pages returned/defective'"
+          icon="deed"
+          iconBg="#ef4444">
+        </app-stats-card>
+        <app-stats-card
+          [value]="agencyTotalReviewedToday()"
+          label="Total Reviewed Today"
+          [subtitle]="((agencyMetrics()?.approvedTodayPages ?? 0) + (agencyMetrics()?.rejectedTodayPages ?? 0)) + ' pages checked today'"
+          icon="pages"
+          iconBg="#06b6d4">
+        </app-stats-card>
+        <app-stats-card
+          [value]="agencySlaBreachedCount()"
+          label="SLA Breached / Overdue"
+          subtitle="Requires immediate review"
+          icon="deed"
+          iconBg="#f59e0b">
+        </app-stats-card>
+      </section>
+
+      <!-- Checker Audit & Export Toolbar -->
+      <div class="supervisor-export-toolbar checker-toolbar">
+        <div class="toolbar-title">
+          <i class="fa-solid fa-clipboard-check text-primary"></i>
+          <div>
+            <strong>{{ isDeptChecker() ? 'Department Quality & Compliance Audit Reports' : 'Quality Control & Compliance Audit Reports' }}</strong>
+            <span class="toolbar-sub">{{ isDeptChecker() ? 'Export active department verification queue, audit trail, and verification compliance report' : 'Export active QC queue, reviewer audit trail, and compliance pass rate summary' }}</span>
+          </div>
+        </div>
+        <div class="toolbar-actions">
+          <button class="btn btn-export-excel" (click)="downloadCheckerExcel()" title="Export verification queue and reviews to Excel">
+            <i class="fa-solid fa-file-excel"></i>
+            <span>Download Excel</span>
+          </button>
+          <button class="btn btn-export-pdf" (click)="downloadCheckerPdf()" title="Download printable verification audit summary report">
+            <i class="fa-solid fa-file-pdf"></i>
+            <span>Download PDF</span>
+          </button>
+          <a [routerLink]="isDeptChecker() ? '/workflow/department-checker' : '/workflow/agency-checker'" class="btn btn-sm btn-primary" style="margin-left: 0.5rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.85rem; border-radius: 6px; font-weight: 600; font-size: 0.82rem; color: #fff; background: #2563eb;">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            <span>{{ isDeptChecker() ? 'Open Verification Workspace' : 'Open QC Workspace' }}</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Card 1: QC Decision Breakdown Donut Card (Full-Width) -->
+      <div class="card status-overview-card full-width-card">
+        <div class="card-header-clean">
+          <h3 class="card-title">
+            <i class="fa-solid fa-chart-pie text-success"></i>
+            {{ isDeptChecker() ? 'Department Verification Decision Breakdown' : 'Quality Control Decision Breakdown' }}
+          </h3>
+          <span class="status-summary-tag">
+            {{ agencyApprovalRate() }}% Pass Rate
+          </span>
+        </div>
+        <div class="custody-pie-content maker-qc-content">
+          <div class="chart-box custody-chart-box">
+            <div class="chart-canvas-wrapper pie-wrapper">
+              <canvas
+                baseChart
+                [data]="agencyQcDecisionChartData()"
+                [options]="agencyQcDecisionChartOptions"
+                type="doughnut">
+              </canvas>
+            </div>
+          </div>
+          <div class="custody-stats-side">
+            <div class="custody-breakdown-list">
+              <div class="custody-item returned-item">
+                <div class="item-left">
+                  <span class="custody-indicator returned-dot"></span>
+                  <div>
+                    <span class="custody-label">Approved Submissions</span>
+                    <p class="custody-desc">Passed legibility, page count matching, and metadata validation.</p>
+                  </div>
+                </div>
+                <div class="item-right">
+                  <span class="custody-count text-success">{{ agencyMetrics()?.approvedTodayCount ?? 0 }}</span>
+                </div>
+              </div>
+
+              <div class="custody-item pending-item">
+                <div class="item-left">
+                  <span class="custody-indicator pending-dot" style="background-color: #3b82f6;"></span>
+                  <div>
+                    <span class="custody-label">{{ isDeptChecker() ? 'Assigned in Verification Queue' : 'Claimed In My Bucket' }}</span>
+                    <p class="custody-desc">Locked for inspection by current inspector.</p>
+                  </div>
+                </div>
+                <div class="item-right">
+                  <span class="custody-count" style="color: #3b82f6;">{{ agencyMetrics()?.myBucketCount ?? agencyQueueTotal() }}</span>
+                </div>
+              </div>
+
+              <div class="custody-item rejected-item">
+                <div class="item-left">
+                  <span class="custody-indicator rejected-dot"></span>
+                  <div>
+                    <span class="custody-label">Flagged / Defective Rejections</span>
+                    <p class="custody-desc">Returned with correction remarks and rejection category.</p>
+                  </div>
+                </div>
+                <div class="item-right">
+                  <span class="custody-count text-danger">{{ agencyMetrics()?.rejectedTodayCount ?? 0 }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Department-Wise Queue Distribution Bar Chart -->
+      <div class="card chart-card full-width-card" style="margin-top: 1.5rem;">
+        <div class="card-header-clean">
+          <h3 class="card-title">
+            <i class="fa-solid fa-chart-column text-primary"></i>
+            {{ isDeptChecker() ? 'Department-Wise Assigned Queue Distribution' : 'Department-Wise Document Queue Distribution' }}
+          </h3>
+          <span class="chart-badge">Files in Verification</span>
+        </div>
+        <div class="chart-box" style="height: 280px; padding: 0.5rem 0;">
+          <canvas
+            baseChart
+            [data]="agencyDeptDistChartData()"
+            [options]="agencyDeptDistChartOptions"
+            type="bar">
+          </canvas>
+        </div>
+      </div>
+
+      <!-- Card 3: 7-Day Verification Velocity Line Graph -->
+      <div class="card chart-card full-width-card" style="margin-top: 1.5rem;">
+        <div class="card-header-clean">
+          <h3 class="card-title">
+            <i class="fa-solid fa-chart-line text-purple"></i>
+            7-Day QC Verification Velocity & Throughput
+          </h3>
+          <span class="chart-badge">Daily Review Pace</span>
+        </div>
+        <div class="chart-box" style="height: 260px; padding: 0.5rem 0;">
+          <canvas
+            baseChart
+            [data]="agencyVelocityChartData()"
+            [options]="agencyVelocityChartOptions"
+            type="line">
+          </canvas>
+        </div>
+      </div>
+
+      <!-- Full-Width Interactive QC Queue & Inspection Mini-Table -->
+      <div class="card recent-intake-card full-width-card" style="margin-top: 1.5rem;">
+        <div class="card-header-clean">
+          <div class="header-tab-group" style="display: flex; align-items: center; gap: 0.75rem;">
+            @if (isDeptChecker()) {
+              <button class="tab-btn active">
+                <i class="fa-solid fa-list-check"></i> Assigned Verification Queue ({{ agencyQueueTotal() }})
+              </button>
+            } @else {
+              <button
+                class="tab-btn"
+                [class.active]="agencyActiveTab() === 'available'"
+                (click)="onAgencyTabChange('available')">
+                <i class="fa-solid fa-inbox"></i> Available Queue ({{ agencyMetrics()?.availableQueueCount ?? 0 }})
+              </button>
+              <button
+                class="tab-btn"
+                [class.active]="agencyActiveTab() === 'my-bucket'"
+                (click)="onAgencyTabChange('my-bucket')">
+                <i class="fa-solid fa-bucket"></i> My Claimed Bucket ({{ agencyMetrics()?.myBucketCount ?? 0 }})
+              </button>
+            }
+          </div>
+          <div class="header-action-group" style="display: flex; align-items: center; gap: 1rem;">
+            @if (agencyQueueLoading()) {
+              <span class="table-loading-tag" style="font-size: 0.75rem; color: #2563eb; font-weight: 600; display: inline-flex; align-items: center; gap: 0.35rem;">
+                <i class="fa-solid fa-circle-notch fa-spin"></i> Loading Queue...
+              </span>
+            }
+            <a [routerLink]="isDeptChecker() ? '/workflow/department-checker' : '/workflow/agency-checker'" class="header-link">
+              {{ isDeptChecker() ? 'Open Full Department Workspace' : 'Open Full QC Workspace' }} <i class="fa-solid fa-arrow-right"></i>
+            </a>
+          </div>
+        </div>
+
+        @if (agencyQueueDocs().length > 0) {
+          <div class="table-responsive" [class.table-loading]="agencyQueueLoading()">
+            <table class="dashboard-mini-table">
+              <thead>
+                <tr>
+                  <th>Doc ID / File #</th>
+                  <th>Document Subject</th>
+                  <th>Department</th>
+                  <th>Pages</th>
+                  <th>Digitized By</th>
+                  <th>Aging / SLA</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (doc of agencyQueueDocs(); track (doc.documentId || doc.id || $index)) {
+                  <tr>
+                    <td>
+                      <span class="mini-file-badge">
+                        #{{ doc.documentId || doc.id || doc.fileNumber || 'N/A' }}
+                      </span>
+                    </td>
+                    <td>
+                      <span class="mini-title-cell" [title]="doc.title || doc.fileName">
+                        {{ doc.title || doc.fileName || 'Untitled Document' }}
+                      </span>
+                    </td>
+                    <td>
+                      <span class="mini-dept-chip">
+                        {{ doc.departmentName || 'General' }}
+                      </span>
+                    </td>
+                    <td>
+                      <span class="badge" style="background: #f1f5f9; color: #334155; font-weight: 600; font-size: 0.75rem;">
+                        {{ doc.scannedPageCount || doc.totalPages || 1 }} pgs
+                      </span>
+                    </td>
+                    <td>
+                      <span class="mini-title-cell" style="font-size: 0.8rem; color: #64748b;">
+                        <i class="fa-solid fa-user-pen" style="margin-right: 4px;"></i>
+                        {{ doc.scannedByUserName || doc.uploaderName || 'Maker' }}
+                      </span>
+                    </td>
+                    <td>
+                      @if (doc.isSlaBreached || (doc.agingHours && doc.agingHours > 24)) {
+                        <span class="mini-status" style="background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; font-weight: 700;">
+                          <i class="fa-solid fa-triangle-exclamation"></i> Overdue ({{ doc.agingHours ? (doc.agingHours | number:'1.0-1') + 'h' : '>24h' }})
+                        </span>
+                      } @else {
+                        <span class="mini-status pending">
+                          <i class="fa-solid fa-clock"></i> {{ doc.agingHours ? (doc.agingHours | number:'1.0-1') + 'h' : 'Fresh' }}
+                        </span>
+                      }
+                    </td>
+                    <td>
+                      <a
+                        [routerLink]="isDeptChecker() ? ['/workflow/department-checker'] : ['/workflow/agency-checker']"
+                        [queryParams]="{ docId: doc.documentId || doc.id }"
+                        class="btn-sm-review"
+                        [title]="isDeptChecker() ? 'Open document in Department verification workspace' : 'Open document in dual-pane QC review workspace'">
+                        <i class="fa-solid fa-clipboard-check"></i> Review
+                      </a>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination Controls -->
+          @if (!agencyQueueLoading() && agencyQueueTotal() > 0) {
+            <div class="pagination">
+              <div class="pagination-info">
+                Showing {{ agencyQueuePaginationStart() }} to {{ agencyQueuePaginationEnd() }} of {{ agencyQueueTotal() }} records
+              </div>
+              <div class="pagination-controls">
+                <button
+                  class="btn-page"
+                  [disabled]="agencyQueuePage() === 1"
+                  (click)="goToAgencyPage(1)"
+                  title="First Page">
+                  &laquo;
+                </button>
+                <button
+                  class="btn-page"
+                  [disabled]="agencyQueuePage() === 1"
+                  (click)="goToAgencyPage(agencyQueuePage() - 1)"
+                  title="Previous Page">
+                  &lsaquo;
+                </button>
+                @for (p of agencyQueueVisiblePages(); track p) {
+                  <button
+                    class="btn-page"
+                    [class.active]="p === agencyQueuePage()"
+                    (click)="goToAgencyPage(p)">
+                    {{ p }}
+                  </button>
+                }
+                <button
+                  class="btn-page"
+                  [disabled]="agencyQueuePage() === agencyQueueTotalPages()"
+                  (click)="goToAgencyPage(agencyQueuePage() + 1)"
+                  title="Next Page">
+                  &rsaquo;
+                </button>
+                <button
+                  class="btn-page"
+                  [disabled]="agencyQueuePage() === agencyQueueTotalPages()"
+                  (click)="goToAgencyPage(agencyQueueTotalPages())"
+                  title="Last Page">
+                  &raquo;
+                </button>
+              </div>
+            </div>
+          }
+        } @else {
+          <div class="empty-state-box">
+            <i class="fa-solid fa-clipboard-check empty-icon"></i>
+            <p>No documents currently in {{ isDeptChecker() ? 'your department verification queue' : (agencyActiveTab() === 'my-bucket' ? 'your personal bucket' : 'the QC queue') }}.</p>
+            <a [routerLink]="isDeptChecker() ? '/workflow/department-checker' : '/workflow/agency-checker'" class="btn btn-sm btn-primary">
+              <i class="fa-solid fa-rotate"></i> Refresh {{ isDeptChecker() ? 'Verification Workspace' : 'QC Queue' }}
+            </a>
+          </div>
+        }
+      </div>
+
+      <!-- Bottom Quick Operations Grid & Inspector Profile -->
+      <section class="supervisor-bottom-grid" style="margin-top: 1.5rem;">
+        <div class="card action-card">
+          <div class="card-header-clean">
+            <h3 class="card-title">
+              <i class="fa-solid fa-bolt text-amber"></i>
+              Quick QC Operations
+            </h3>
+          </div>
+          <div class="quick-nav-list">
+            <a [routerLink]="isDeptChecker() ? '/workflow/department-checker' : '/workflow/agency-checker'" class="quick-nav-item primary-nav">
+              <div class="nav-icon-box">
+                <i class="fa-solid fa-clipboard-check"></i>
+              </div>
+              <div class="nav-info">
+                <span class="nav-title">{{ isDeptChecker() ? 'Department Checker Queue' : 'Agency Checker Queue' }}</span>
+                <span class="nav-desc">{{ isDeptChecker() ? 'Verify and authenticate documents for final approval' : 'Verify metadata side-by-side with original scanned documents' }}</span>
+              </div>
+              <i class="fa-solid fa-chevron-right nav-arrow"></i>
+            </a>
+
+            <a routerLink="/documents" class="quick-nav-item">
+              <div class="nav-icon-box">
+                <i class="fa-solid fa-table-list"></i>
+              </div>
+              <div class="nav-info">
+                <span class="nav-title">Document Status & Directory</span>
+                <span class="nav-desc">Check real-time digitization statuses across the organization</span>
+              </div>
+              <i class="fa-solid fa-chevron-right nav-arrow"></i>
+            </a>
+
+            <a routerLink="/search" class="quick-nav-item">
+              <div class="nav-icon-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+              </div>
+              <div class="nav-info">
+                <span class="nav-title">Full-Text & OCR Search</span>
+                <span class="nav-desc">Inspect OCR text layers and extracted indices</span>
+              </div>
+              <i class="fa-solid fa-chevron-right nav-arrow"></i>
+            </a>
+
+            <a routerLink="/documents/guidelines" class="quick-nav-item">
+              <div class="nav-icon-box">
+                <i class="fa-solid fa-camera"></i>
+              </div>
+              <div class="nav-info">
+                <span class="nav-title">Scan Guidelines & Standards</span>
+                <span class="nav-desc">DPI, margin alignment, and contrast quality acceptance thresholds</span>
+              </div>
+              <i class="fa-solid fa-chevron-right nav-arrow"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Checker Role Profile Card -->
+        <div class="card supervisor-profile-card">
+          <div class="profile-header">
+            <div class="profile-avatar" style="background: linear-gradient(135deg, #6366f1, #4f46e5);">
+              <i class="fa-solid fa-clipboard-check"></i>
+            </div>
+            <div>
+              <span class="profile-name">{{ currentUser()?.fullName || currentUser()?.username }}</span>
+              <span class="profile-role">{{ isDeptChecker() ? 'Department Quality Inspector' : 'Agency Quality Inspector' }}</span>
+            </div>
+          </div>
+          <div class="profile-meta">
+            <div class="meta-row">
+              <span>Verification Level:</span>
+              <strong>{{ isDeptChecker() ? 'Level 5 — Departmental Verification & Approval' : 'Level 8 — Agency Quality Assurance' }}</strong>
+            </div>
+            <div class="meta-row">
+              <span>Primary Responsibilities:</span>
+              <strong>{{ isDeptChecker() ? 'Department Validation, Physical Cross-Check, Final Approval' : 'Metadata Verification, Legibility, SLA Audit' }}</strong>
+            </div>
+            <div class="meta-row">
+              <span>Inspector Clearance:</span>
+              <strong class="text-success"><i class="fa-solid fa-shield-halved"></i> QC Certified & Authorized</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  }
+
+  <!-- ======================================================== -->
+  <!-- 3. MAKER VIEW (Role ID: 4 & 7)                           -->
+  <!-- ======================================================== -->
+  @else if (isMaker()) {
+    <div class="maker-dashboard">
+      <!-- 6 Top KPI Cards for Maker (Combined File Uploads + Dedicated Scanned Pages Metric) -->
+      <section class="stats-row">
+        <app-stats-card
+          [value]="makerMetrics()?.myTotalUploaded ?? 0"
+          label="My Uploaded Files"
+          [badge]="(makerMetrics()?.uploadedByMeToday ?? 0) + ' Today'"
+          badgeType="info"
+          subtitle="Files digitized by me"
+          icon="docs"
+          iconBg="#3B82F6">
+        </app-stats-card>
+        <app-stats-card
+          [value]="makerMetrics()?.myTotalPages ?? 0"
+          label="My Scanned Pages"
+          [badge]="(makerMetrics()?.myPagesToday ?? 0) + ' Today'"
+          badgeType="success"
+          subtitle="Pages digitized & OCR'd"
+          icon="pages"
+          iconBg="#22c55e">
+        </app-stats-card>
+        <app-stats-card
+          [value]="makerMetrics()?.totalUploadedAllMakers ?? 0"
+          label="Total (All Makers)"
+          [subtitle]="(makerMetrics()?.totalPagesAllMakers ?? 0) + ' total pages digitized'"
+          icon="docs"
+          iconBg="#8b5cf6">
+        </app-stats-card>
+        <app-stats-card
+          [value]="makerMetrics()?.pendingAtChecker ?? 0"
+          label="Pending at Checker"
+          [subtitle]="(makerMetrics()?.pendingPagesAtChecker ?? 0) + ' pages in QC queue'"
+          icon="active"
+          iconBg="#f97316">
+        </app-stats-card>
+        <app-stats-card
+          [value]="makerMetrics()?.approvedCount ?? 0"
+          label="Approved Documents"
+          [subtitle]="(makerMetrics()?.approvedPages ?? 0) + ' pages verified & passed'"
+          icon="active"
+          iconBg="#10b981">
+        </app-stats-card>
+        <app-stats-card
+          [value]="makerMetrics()?.rejectedCount ?? 0"
+          label="Rejected / Action Req."
+          [subtitle]="(makerMetrics()?.rejectedPages ?? 0) + ' pages returned for re-scan'"
+          icon="deed"
+          iconBg="#ef4444">
+        </app-stats-card>
+      </section>
+
+      <!-- Maker Export & Productivity Toolbar -->
+      <div class="supervisor-export-toolbar maker-toolbar">
+        <div class="toolbar-title">
+          <i class="fa-solid fa-file-circle-check text-primary"></i>
+          <div>
+            <strong>Digitization & Scanning Audit Reports</strong>
+            <span class="toolbar-sub">Export operator upload metrics, physical index matching, and QC review status</span>
+          </div>
+        </div>
+        <div class="toolbar-actions">
+          <button class="btn btn-export-excel" (click)="downloadMakerExcel()" title="Export uploaded files log to Excel">
+            <i class="fa-solid fa-file-excel"></i>
+            <span>Download Excel</span>
+          </button>
+          <button class="btn btn-export-pdf" (click)="downloadMakerPdf()" title="Download printable Maker productivity report">
+            <i class="fa-solid fa-file-pdf"></i>
+            <span>Download PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Card 1: QC Verification & Acceptance Donut Card (Full-Width) -->
+      <div class="card status-overview-card full-width-card">
+        <div class="card-header-clean">
+          <h3 class="card-title">
+            <i class="fa-solid fa-chart-pie text-success"></i>
+            QC Verification & Approval Status
+          </h3>
+          <span class="status-summary-tag">
+            {{ makerApprovalRate() }}% Pass Rate
+          </span>
+        </div>
+        <div class="custody-pie-content maker-qc-content">
+          <div class="chart-box custody-chart-box">
+            <div class="chart-canvas-wrapper pie-wrapper">
+              <canvas
+                baseChart
+                [data]="makerQcStatusChartData()"
+                [options]="makerQcStatusChartOptions"
+                type="doughnut">
+              </canvas>
+            </div>
+          </div>
+          <div class="custody-stats-side">
+            <div class="custody-breakdown-list">
+              <div class="custody-item returned-item">
+                <div class="item-left">
+                  <span class="custody-indicator returned-dot"></span>
+                  <div>
+                    <span class="custody-label">Approved Documents</span>
+                    <p class="custody-desc">Passed QC review and verified against physical records.</p>
+                  </div>
+                </div>
+                <div class="item-right">
+                  <span class="custody-count">{{ makerMetrics()?.approvedCount ?? 0 }}</span>
+                </div>
+              </div>
+
+              <div class="custody-item pending-item">
+                <div class="item-left">
+                  <span class="custody-indicator pending-dot"></span>
+                  <div>
+                    <span class="custody-label">Pending Checker Review</span>
+                    <p class="custody-desc">Queued in Checker verification basket.</p>
+                  </div>
+                </div>
+                <div class="item-right">
+                  <span class="custody-count">{{ makerMetrics()?.pendingAtChecker ?? 0 }}</span>
+                </div>
+              </div>
+
+              @if ((makerMetrics()?.rejectedCount ?? 0) > 0) {
+                <div class="custody-item rejected-item">
+                  <div class="item-left">
+                    <span class="custody-indicator rejected-dot"></span>
+                    <div>
+                      <span class="custody-label">Action Required / Rejected</span>
+                      <p class="custody-desc">Returned by Checker for re-scanning or metadata fix.</p>
+                    </div>
+                  </div>
+                  <div class="item-right">
+                    <span class="custody-count text-danger">{{ makerMetrics()?.rejectedCount ?? 0 }}</span>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Category-Wise Upload Distribution Bar Chart (Full-Width: Plenty of room to remove scroll) -->
+      <div class="card chart-card full-width-card" style="margin-top: 1.5rem;">
+        <div class="card-header-clean">
+          <h3 class="card-title">
+            <i class="fa-solid fa-chart-column text-primary"></i>
+            Category-Wise Digitization Distribution
+          </h3>
+          <span class="chart-badge">Files Digitized</span>
+        </div>
+        <div class="chart-canvas-wrapper bar-wrapper" style="height: 270px;">
+          <div class="chart-scroll-inner" [style.min-width.px]="makerCategoryCanvasMinWidth()">
+            <canvas
+              baseChart
+              [data]="makerCategoryChartData()"
+              [options]="makerCategoryChartOptions"
+              type="bar">
+            </canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full-Width Scanning Velocity Timeline Graph -->
+      <div class="card chart-card full-width-card" style="margin-top: 1.5rem;">
+        <div class="card-header-clean">
+          <h3 class="card-title">
+            <i class="fa-solid fa-chart-line text-primary"></i>
+            Operator Scanning Velocity Timeline (7 Days)
+          </h3>
+          <span class="chart-badge trend-badge">Daily Velocity</span>
+        </div>
+        <div class="chart-canvas-wrapper line-wrapper" style="height: 240px;">
+          <canvas
+            baseChart
+            [data]="makerUploadTrendChartData()"
+            [options]="makerUploadTrendChartOptions"
+            type="line">
+          </canvas>
+        </div>
+      </div>
+
+      <!-- Full-Width Recent Uploaded Documents Mini-Table -->
+      <div class="card recent-intake-card full-width-card" style="margin-top: 1.5rem;">
+        <div class="card-header-clean">
+          <h3 class="card-title">
+            <i class="fa-solid fa-table-list text-primary"></i>
+            Recent Digitized Documents & QC Status
+          </h3>
+          <div class="header-action-group" style="display: flex; align-items: center; gap: 1rem;">
+            @if (makerDocsLoading()) {
+              <span class="table-loading-tag" style="font-size: 0.75rem; color: #2563eb; font-weight: 600; display: inline-flex; align-items: center; gap: 0.35rem;">
+                <i class="fa-solid fa-circle-notch fa-spin"></i> Loading...
+              </span>
+            }
+            <a routerLink="/documents" class="header-link">
+              View All Documents <i class="fa-solid fa-arrow-right"></i>
+            </a>
+          </div>
+        </div>
+
+        @if (recentMakerDocs().length > 0) {
+          <div class="table-responsive" [class.table-loading]="makerDocsLoading()">
+            <table class="dashboard-mini-table">
+              <thead>
+                <tr>
+                  <th class="th-sno">S.No</th>
+                  <th>File Number</th>
+                  <th>Document Title</th>
+                  <th>Category</th>
+                  <th>Pages</th>
+                  <th>QC Status</th>
+                  <th>Upload Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (doc of recentMakerDocs(); track (doc.id || doc.iDocId || $index); let i = $index) {
+                  <tr>
+                    <td class="td-sno">
+                      <span class="sno-pill">{{ (makerDocsPage() - 1) * makerDocsPageSize() + i + 1 }}</span>
+                    </td>
+                    <td>
+                      <span class="mini-file-badge">
+                        #{{ doc.fileNumber || doc.sFileNumber || 'N/A' }}
+                      </span>
+                    </td>
+                    <td>
+                      <span class="mini-title-cell" [title]="doc.title || doc.sDocTitle || doc.fileName || doc.sFileName">
+                        {{ doc.title || doc.sDocTitle || doc.fileName || doc.sFileName || 'Untitled Record' }}
+                      </span>
+                    </td>
+                    <td>
+                      <span class="mini-dept-chip">
+                        {{ doc.categoryName || 'General' }}
+                      </span>
+                    </td>
+                    <td>
+                      <span class="badge" style="background: #f1f5f9; color: #334155; font-weight: 600; font-size: 0.75rem;">
+                        {{ doc.totalPages || doc.iTotalPages || 1 }} pgs
+                      </span>
+                    </td>
+                    <td>
+                      @if (doc.digitizationStatus === 'Approved' || doc.status === 'Approved') {
+                        <span class="mini-status returned">
+                          <i class="fa-solid fa-circle-check"></i> Approved
+                        </span>
+                      } @else if (doc.digitizationStatus?.includes('Reject') || doc.status?.includes('Reject')) {
+                        <span class="mini-status" style="background: #fef2f2; color: #dc2626; border: 1px solid #fecaca;">
+                          <i class="fa-solid fa-circle-xmark"></i> Action Required
+                        </span>
+                      } @else {
+                        <span class="mini-status pending">
+                          <i class="fa-solid fa-hourglass-half"></i> Under QC Review
+                        </span>
+                      }
+                    </td>
+                    <td>
+                      <span class="mini-date">
+                        {{ (doc.createdAt || doc.dtCreatedDate) | date: 'dd MMM yyyy' }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Canonical Pagination for Maker Documents -->
+          @if (!makerDocsLoading() && makerDocsTotal() > 0) {
+            <div class="pagination">
+              <div class="pagination-info">
+                Showing {{ makerDocsPaginationStart() }} to {{ makerDocsPaginationEnd() }} of {{ makerDocsTotal() }} records
+              </div>
+              <div class="pagination-controls">
+                <button
+                  class="btn-page"
+                  [disabled]="makerDocsPage() === 1"
+                  (click)="goToMakerDocsPage(1)"
+                  title="First Page">
+                  &laquo;
+                </button>
+                <button
+                  class="btn-page"
+                  [disabled]="makerDocsPage() === 1"
+                  (click)="goToMakerDocsPage(makerDocsPage() - 1)"
+                  title="Previous Page">
+                  &lsaquo;
+                </button>
+                @for (p of makerDocsVisiblePages(); track p) {
+                  <button
+                    class="btn-page"
+                    [class.active]="p === makerDocsPage()"
+                    (click)="goToMakerDocsPage(p)">
+                    {{ p }}
+                  </button>
+                }
+                <button
+                  class="btn-page"
+                  [disabled]="makerDocsPage() === makerDocsTotalPages()"
+                  (click)="goToMakerDocsPage(makerDocsPage() + 1)"
+                  title="Next Page">
+                  &rsaquo;
+                </button>
+                <button
+                  class="btn-page"
+                  [disabled]="makerDocsPage() === makerDocsTotalPages()"
+                  (click)="goToMakerDocsPage(makerDocsTotalPages())"
+                  title="Last Page">
+                  &raquo;
+                </button>
+              </div>
+            </div>
+          }
+        } @else {
+          <div class="empty-state-box">
+            <i class="fa-solid fa-cloud-arrow-up empty-icon"></i>
+            <p>No document uploads recorded yet.</p>
+            <a routerLink="/documents/upload" class="btn btn-sm btn-primary">
+              <i class="fa-solid fa-upload"></i> Upload First Document
+            </a>
+          </div>
+        }
+      </div>
+
+      <!-- Bottom Quick Operations Grid -->
+      <section class="supervisor-bottom-grid" style="margin-top: 1.5rem;">
+        <div class="card action-card">
+          <div class="card-header-clean">
+            <h3 class="card-title">
+              <i class="fa-solid fa-bolt text-amber"></i>
+              Quick Scanning Operations
+            </h3>
+          </div>
+          <div class="quick-nav-list">
+            <a routerLink="/documents/upload" class="quick-nav-item primary-nav">
+              <div class="nav-icon-box">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+              </div>
+              <div class="nav-info">
+                <span class="nav-title">Upload New Document</span>
+                <span class="nav-desc">Scan, attach metadata, and link to physical file #</span>
+              </div>
+              <i class="fa-solid fa-chevron-right nav-arrow"></i>
+            </a>
+
+            <a routerLink="/documents" class="quick-nav-item">
+              <div class="nav-icon-box">
+                <i class="fa-solid fa-table-list"></i>
+              </div>
+              <div class="nav-info">
+                <span class="nav-title">Document Status & Directory</span>
+                <span class="nav-desc">Track real-time status and view document records</span>
+              </div>
+              <i class="fa-solid fa-chevron-right nav-arrow"></i>
+            </a>
+
+            <a routerLink="/search" class="quick-nav-item">
+              <div class="nav-icon-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+              </div>
+              <div class="nav-info">
+                <span class="nav-title">Full-Text Registry Search</span>
+                <span class="nav-desc">Search files by metadata fields, OCR text, or date</span>
+              </div>
+              <i class="fa-solid fa-chevron-right nav-arrow"></i>
+            </a>
+
+            <a routerLink="/documents" [queryParams]="{ status: 'rejected' }" class="quick-nav-item">
+              <div class="nav-icon-box" style="background: #fee2e2; color: #dc2626;">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+              </div>
+              <div class="nav-info">
+                <span class="nav-title">Action Required Queue</span>
+                <span class="nav-desc">Fix metadata or re-scan files rejected by checker</span>
+              </div>
+              <i class="fa-solid fa-chevron-right nav-arrow"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Maker Profile & Digitization Scope Card -->
+        <div class="card supervisor-profile-card">
+          <div class="profile-header">
+            <div class="profile-avatar" style="background: #eff6ff; color: #2563eb;">
+              <i class="fa-solid fa-laptop-file"></i>
+            </div>
+            <div>
+              <span class="profile-name">{{ currentUser()?.fullName || currentUser()?.username }}</span>
+              <span class="profile-role">Scanning & Digitization Operator</span>
+            </div>
+          </div>
+          <div class="profile-meta">
+            <div class="meta-row">
+              <span>Operational Role:</span>
+              <strong>Agency Maker (Scanner)</strong>
+            </div>
+            <div class="meta-row">
+              <span>Department Scope:</span>
+              <strong>{{ currentUser()?.departmentName || 'All Departments' }}</strong>
+            </div>
+            <div class="meta-row">
+              <span>QC Verification Rate:</span>
+              <strong class="text-success"><i class="fa-solid fa-circle-check"></i> {{ makerApprovalRate() }}% Acceptance</strong>
+            </div>
+            <div class="meta-row">
+              <span>System Status:</span>
+              <strong class="text-success"><i class="fa-solid fa-shield-halved"></i> Active & Authorized</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  }
+
+  <!-- ======================================================== -->
+  <!-- 4. DEPARTMENT ADMIN VIEW (Role ID: 2 & 3)                 -->
+  <!-- ======================================================== -->
+  @else if (isDeptAdmin()) {
+    <div class="dept-admin-dashboard">
+      <!-- 6 Top KPI Cards for Department Admin -->
+      <section class="stats-row">
+        <app-stats-card
+          [value]="deptAdminQueueTotal()"
+          label="Pending Dept Allocation"
+          icon="docs"
+          iconBg="#f59e0b">
+        </app-stats-card>
+        <app-stats-card
+          [value]="deptAdminCheckers().length"
+          label="Active Dept Checkers"
+          icon="active"
+          iconBg="#10b981">
+        </app-stats-card>
+        <app-stats-card
+          [value]="deptAdminSlaBreachedCount()"
+          label="SLA Breached / Overdue"
+          icon="deed"
+          iconBg="#ef4444">
+        </app-stats-card>
+        <app-stats-card
+          [value]="currentUser()?.departmentName || 'General Dept'"
+          label="Department Scope"
+          icon="category"
+          iconBg="#8b5cf6">
+        </app-stats-card>
+        <app-stats-card
+          [value]="deptAdminAllocationRate() + '%'"
+          label="Allocation Efficiency"
+          icon="active"
+          iconBg="#06b6d4">
+        </app-stats-card>
+        <app-stats-card
+          [value]="deptAdminMetrics()?.pendingCount ?? deptAdminQueueTotal()"
+          label="Total Dept Workload"
+          icon="docs"
+          iconBg="#3b82f6">
+        </app-stats-card>
+      </section>
+
+      <!-- Department Admin Audit & Export Toolbar -->
+      <div class="supervisor-export-toolbar checker-toolbar">
+        <div class="toolbar-title">
+          <i class="fa-solid fa-building-shield text-primary"></i>
+          <div>
+            <strong>Department File Dispatch & Checker Workload Audit</strong>
+            <span class="toolbar-sub">Export active allocation queue, checker capacity reports, and dispatch logs</span>
+          </div>
+        </div>
+        <div class="toolbar-actions">
+          <button class="btn btn-export-excel" (click)="downloadDeptAdminExcel()" title="Export allocation queue to Excel">
+            <i class="fa-solid fa-file-excel"></i>
+            <span>Download Excel</span>
+          </button>
+          <button class="btn btn-export-pdf" (click)="downloadDeptAdminPdf()" title="Download printable department audit summary report">
+            <i class="fa-solid fa-file-pdf"></i>
+            <span>Download PDF</span>
+          </button>
+          <a routerLink="/workflow/department-admin" class="btn btn-sm btn-primary" style="margin-left: 0.5rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.85rem; border-radius: 6px; font-weight: 600; font-size: 0.82rem; color: #fff; background: #2563eb;">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            <span>Open Allocation Workspace</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Card 1: Team Capacity & Workload Balance Donut Card -->
+      <div class="card status-overview-card full-width-card">
+        <div class="card-header-clean">
+          <h3 class="card-title">
+            <i class="fa-solid fa-chart-pie text-success"></i>
+            Department Checker Team Capacity & Readiness
+          </h3>
+          <span class="status-summary-tag">
+            {{ deptAdminCheckers().length }} Active Staff Available
+          </span>
+        </div>
+        <div class="custody-pie-content maker-qc-content">
+          <div class="chart-box custody-chart-box">
+            <div class="chart-canvas-wrapper pie-wrapper">
+              <canvas
+                baseChart
+                [data]="deptAdminTeamChartData()"
+                [options]="deptAdminTeamChartOptions"
+                type="doughnut">
+              </canvas>
+            </div>
+          </div>
+          <div class="custody-stats-side">
+            <div class="custody-breakdown-list">
+              <div class="custody-item pending-item">
+                <div class="item-left">
+                  <span class="custody-indicator pending-dot" style="background-color: #f59e0b;"></span>
+                  <div>
+                    <span class="custody-label">Pending Allocation</span>
+                    <p class="custody-desc">Documents waiting for department checker assignment.</p>
+                  </div>
+                </div>
+                <div class="item-right">
+                  <span class="custody-count" style="color: #f59e0b;">{{ deptAdminQueueTotal() }}</span>
+                </div>
+              </div>
+
+              <div class="custody-item returned-item">
+                <div class="item-left">
+                  <span class="custody-indicator returned-dot"></span>
+                  <div>
+                    <span class="custody-label">Active Checkers Online</span>
+                    <p class="custody-desc">Authorized personnel ready to receive document verification batches.</p>
+                  </div>
+                </div>
+                <div class="item-right">
+                  <span class="custody-count text-success">{{ deptAdminCheckers().length }}</span>
+                </div>
+              </div>
+
+              <div class="custody-item returned-item" style="border-left-color: #06b6d4;">
+                <div class="item-left">
+                  <span class="custody-indicator returned-dot" style="background-color: #06b6d4;"></span>
+                  <div>
+                    <span class="custody-label">Dispatch Readiness</span>
+                    <p class="custody-desc">Overall department processing and dispatch capacity rate.</p>
+                  </div>
+                </div>
+                <div class="item-right">
+                  <span class="custody-count" style="color: #06b6d4;">{{ deptAdminAllocationRate() }}%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Department-Wise Queue Distribution Bar Chart -->
+      <div class="card chart-card full-width-card" style="margin-top: 1.5rem;">
+        <div class="card-header-clean">
+          <h3 class="card-title">
+            <i class="fa-solid fa-chart-column text-primary"></i>
+            Department-Wise Document Queue Distribution
+          </h3>
+          <span class="chart-badge">Awaiting Allocation</span>
+        </div>
+        <div class="chart-box" style="height: 280px; padding: 0.5rem 0;">
+          <canvas
+            baseChart
+            [data]="deptAdminDeptDistChartData()"
+            [options]="deptAdminDeptDistChartOptions"
+            type="bar">
+          </canvas>
+        </div>
+      </div>
+
+      <!-- Card 3: 7-Day Inflow & Allocation Velocity Line Graph -->
+      <div class="card chart-card full-width-card" style="margin-top: 1.5rem;">
+        <div class="card-header-clean">
+          <h3 class="card-title">
+            <i class="fa-solid fa-chart-line text-purple"></i>
+            7-Day Inflow & Allocation Velocity
+          </h3>
+          <span class="chart-badge">Daily Incoming Flow</span>
+        </div>
+        <div class="chart-box" style="height: 260px; padding: 0.5rem 0;">
+          <canvas
+            baseChart
+            [data]="deptAdminVelocityChartData()"
+            [options]="deptAdminVelocityChartOptions"
+            type="line">
+          </canvas>
+        </div>
+      </div>
+
+      <!-- Full-Width Interactive Allocation Queue Mini-Table -->
+      <div class="card recent-intake-card full-width-card" style="margin-top: 1.5rem;">
+        <div class="card-header-clean">
+          <div class="header-tab-group" style="display: flex; align-items: center; gap: 0.75rem;">
+            <button class="tab-btn active">
+              <i class="fa-solid fa-inbox"></i> Pending Allocation Queue ({{ deptAdminQueueTotal() }})
+            </button>
+          </div>
+          <div class="header-action-group" style="display: flex; align-items: center; gap: 1rem;">
+            @if (deptAdminQueueLoading()) {
+              <span class="table-loading-tag" style="font-size: 0.75rem; color: #2563eb; font-weight: 600; display: inline-flex; align-items: center; gap: 0.35rem;">
+                <i class="fa-solid fa-circle-notch fa-spin"></i> Loading Queue...
+              </span>
+            }
+            <a routerLink="/workflow/department-admin" class="header-link">
+              Open Full Allocation Workspace <i class="fa-solid fa-arrow-right"></i>
+            </a>
+          </div>
+        </div>
+
+        @if (deptAdminQueueDocs().length > 0) {
+          <div class="table-responsive" [class.table-loading]="deptAdminQueueLoading()">
+            <table class="dashboard-mini-table">
+              <thead>
+                <tr>
+                  <th>Doc ID / File #</th>
+                  <th>Document Subject</th>
+                  <th>Department</th>
+                  <th>Pages</th>
+                  <th>Digitized By</th>
+                  <th>Aging / SLA</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (doc of deptAdminQueueDocs(); track (doc.documentId || doc.id || $index)) {
+                  <tr>
+                    <td>
+                      <span class="mini-file-badge">
+                        #{{ doc.documentId || doc.id || doc.fileNumber || 'N/A' }}
+                      </span>
+                    </td>
+                    <td>
+                      <span class="mini-title-cell" [title]="doc.title || doc.fileName">
+                        {{ doc.title || doc.fileName || 'Untitled Document' }}
+                      </span>
+                    </td>
+                    <td>
+                      <span class="mini-dept-chip">
+                        {{ doc.departmentName || 'General' }}
+                      </span>
+                    </td>
+                    <td>
+                      <span class="badge" style="background: #f1f5f9; color: #334155; font-weight: 600; font-size: 0.75rem;">
+                        {{ doc.scannedPageCount || doc.totalPages || 1 }} pgs
+                      </span>
+                    </td>
+                    <td>
+                      <span class="mini-title-cell" style="font-size: 0.8rem; color: #64748b;">
+                        <i class="fa-solid fa-user-pen" style="margin-right: 4px;"></i>
+                        {{ doc.scannedByUserName || doc.uploaderName || 'Maker' }}
+                      </span>
+                    </td>
+                    <td>
+                      @if (doc.isSlaBreached || (doc.agingHours && doc.agingHours > 24)) {
+                        <span class="mini-status" style="background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; font-weight: 700;">
+                          <i class="fa-solid fa-triangle-exclamation"></i> Overdue ({{ doc.agingHours ? (doc.agingHours | number:'1.0-1') + 'h' : '>24h' }})
+                        </span>
+                      } @else {
+                        <span class="mini-status pending">
+                          <i class="fa-solid fa-clock"></i> {{ doc.agingHours ? (doc.agingHours | number:'1.0-1') + 'h' : 'Fresh' }}
+                        </span>
+                      }
+                    </td>
+                    <td>
+                      <a
+                        [routerLink]="['/workflow/department-admin']"
+                        [queryParams]="{ docId: doc.documentId || doc.id }"
+                        class="btn-sm-review"
+                        title="Allocate file to a department checker">
+                        <i class="fa-solid fa-user-check"></i> Allocate
+                      </a>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination Controls -->
+          @if (!deptAdminQueueLoading() && deptAdminQueueTotal() > 0) {
+            <div class="pagination">
+              <div class="pagination-info">
+                Showing {{ deptAdminQueuePaginationStart() }} to {{ deptAdminQueuePaginationEnd() }} of {{ deptAdminQueueTotal() }} records
+              </div>
+              <div class="pagination-controls">
+                <button
+                  class="btn-page"
+                  [disabled]="deptAdminQueuePage() === 1"
+                  (click)="goToDeptAdminPage(1)"
+                  title="First Page">
+                  &laquo;
+                </button>
+                <button
+                  class="btn-page"
+                  [disabled]="deptAdminQueuePage() === 1"
+                  (click)="goToDeptAdminPage(deptAdminQueuePage() - 1)"
+                  title="Previous Page">
+                  &lsaquo;
+                </button>
+                @for (p of deptAdminQueueVisiblePages(); track p) {
+                  <button
+                    class="btn-page"
+                    [class.active]="p === deptAdminQueuePage()"
+                    (click)="goToDeptAdminPage(p)">
+                    {{ p }}
+                  </button>
+                }
+                <button
+                  class="btn-page"
+                  [disabled]="deptAdminQueuePage() === deptAdminQueueTotalPages()"
+                  (click)="goToDeptAdminPage(deptAdminQueuePage() + 1)"
+                  title="Next Page">
+                  &rsaquo;
+                </button>
+                <button
+                  class="btn-page"
+                  [disabled]="deptAdminQueuePage() === deptAdminQueueTotalPages()"
+                  (click)="goToDeptAdminPage(deptAdminQueueTotalPages())"
+                  title="Last Page">
+                  &raquo;
+                </button>
+              </div>
+            </div>
+          }
+        } @else {
+          <div class="empty-state-box">
+            <i class="fa-solid fa-inbox empty-icon"></i>
+            <p>No documents currently awaiting department allocation.</p>
+            <a routerLink="/workflow/department-admin" class="btn btn-sm btn-primary">
+              <i class="fa-solid fa-rotate"></i> Refresh Allocation Workspace
+            </a>
+          </div>
+        }
+      </div>
+
+      <!-- Bottom Quick Operations Grid & Admin Profile -->
+      <section class="supervisor-bottom-grid" style="margin-top: 1.5rem;">
+        <div class="card action-card">
+          <div class="card-header-clean">
+            <h3 class="card-title">
+              <i class="fa-solid fa-bolt text-amber"></i>
+              Quick Department Operations
+            </h3>
+          </div>
+          <div class="quick-nav-list">
+            <a routerLink="/workflow/department-admin" class="quick-nav-item primary-nav">
+              <div class="nav-icon-box">
+                <i class="fa-solid fa-user-check"></i>
+              </div>
+              <div class="nav-info">
+                <span class="nav-title">Department Allocation Desk</span>
+                <span class="nav-desc">Assign pending document batches to specific department checkers</span>
+              </div>
+              <i class="fa-solid fa-chevron-right nav-arrow"></i>
+            </a>
+
+            <a routerLink="/documents" class="quick-nav-item">
+              <div class="nav-icon-box">
+                <i class="fa-solid fa-table-list"></i>
+              </div>
+              <div class="nav-info">
+                <span class="nav-title">Document Status & Directory</span>
+                <span class="nav-desc">Check real-time digitization statuses across the organization</span>
+              </div>
+              <i class="fa-solid fa-chevron-right nav-arrow"></i>
+            </a>
+
+            <a routerLink="/search" class="quick-nav-item">
+              <div class="nav-icon-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+              </div>
+              <div class="nav-info">
+                <span class="nav-title">Full-Text & OCR Search</span>
+                <span class="nav-desc">Inspect OCR text layers and extracted indices</span>
+              </div>
+              <i class="fa-solid fa-chevron-right nav-arrow"></i>
+            </a>
+
+            <a routerLink="/documents/guidelines" class="quick-nav-item">
+              <div class="nav-icon-box">
+                <i class="fa-solid fa-camera"></i>
+              </div>
+              <div class="nav-info">
+                <span class="nav-title">Scan Guidelines & Standards</span>
+                <span class="nav-desc">DPI, margin alignment, and contrast quality acceptance thresholds</span>
+              </div>
+              <i class="fa-solid fa-chevron-right nav-arrow"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Department Admin Profile Card -->
+        <div class="card supervisor-profile-card">
+          <div class="profile-header">
+            <div class="profile-avatar" style="background: linear-gradient(135deg, #0284c7, #0369a1);">
+              <i class="fa-solid fa-building-shield"></i>
+            </div>
+            <div>
+              <span class="profile-name">{{ currentUser()?.fullName || currentUser()?.username }}</span>
+              <span class="profile-role">Department Administrator</span>
+            </div>
+          </div>
+          <div class="profile-meta">
+            <div class="meta-row">
+              <span>Operational Scope:</span>
+              <strong>{{ currentUser()?.departmentName || 'All Departments' }}</strong>
+            </div>
+            <div class="meta-row">
+              <span>Admin Clearance:</span>
+              <strong>Level 2/3 &mdash; Executive Department Clearance</strong>
+            </div>
+            <div class="meta-row">
+              <span>Allocation Efficiency:</span>
+              <strong class="text-success"><i class="fa-solid fa-circle-check"></i> {{ deptAdminAllocationRate() }}% Capacity</strong>
+            </div>
+            <div class="meta-row">
+              <span>System Status:</span>
+              <strong class="text-success"><i class="fa-solid fa-shield-halved"></i> Active & Authorized</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  }
+
+  <!-- ======================================================== -->
+  <!-- 5. SUPER ADMIN / EXECUTIVE VIEW (Role ID: 1 & Fallback)   -->
+  <!-- ======================================================== -->
+  @else {
+    @if (stats(); as s) {
+      <section class="stats-row">
+        <app-stats-card
+          [value]="s.totalDocuments ?? 0"
+          label="Total Documents"
+          icon="docs"
+          iconBg="#3B82F6">
+        </app-stats-card>
+        <app-stats-card
+          [value]="formatStorage(s.storageUsedBytes ?? 0)"
+          label="Storage Used"
+          icon="storage"
+          iconBg="#22c55e"
+          [subtitle]="storageSubtitle()">
+        </app-stats-card>
+        <app-stats-card
+          [value]="s.activeDocuments ?? 0"
+          label="Active Docs"
+          icon="active"
+          iconBg="#22c55e">
+        </app-stats-card>
+        <app-stats-card
+          [value]="s.deedRegister ?? 0"
+          label="Deed Register"
+          icon="deed"
+          iconBg="#f97316">
+        </app-stats-card>
+        <app-stats-card
+          [value]="s.categories ?? 0"
+          label="Categories"
+          icon="category"
+          iconBg="#8b5cf6">
+        </app-stats-card>
+        <app-stats-card
+          [value]="s.presentToday ?? 0"
+          label="Present Today"
+          icon="attendance"
+          iconBg="#ec4899">
+        </app-stats-card>
+      </section>
+
+      <!-- Document Status -->
+      <section class="charts-row three-col">
+        <div class="card status-card">
+          <h3 class="card-title">
+            <i class="fa-solid fa-file-lines text-primary" style="margin-right: 6px;"></i>
+            Document Status
+          </h3>
+          @if (s.statusWiseDocuments) {
+            <div class="status-items">
+              <div class="status-item">
+                <div class="status-item-header">
+                  <span class="status-label active-label">
+                    <i class="fa-solid fa-circle-check text-success" style="margin-right: 4px;"></i>
+                    Active
+                  </span>
+                  <span class="status-count">{{ s.activeDocuments ?? 0 }}</span>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+    }
+  }
+</div>

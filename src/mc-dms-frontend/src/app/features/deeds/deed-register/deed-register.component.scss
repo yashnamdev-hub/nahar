@@ -1,0 +1,307 @@
+@use '../../../../styles/variables' as vars;
+
+.deed-register {
+  padding: vars.$spacing-lg;
+}
+
+// Page Header
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: vars.$spacing-lg;
+}
+
+.header-text {
+  flex: 1;
+}
+
+.page-title {
+  font-family: 'Georgia', serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: vars.$text-primary;
+  margin: 0 0 4px 0;
+}
+
+.page-subtitle {
+  font-size: 14px;
+  color: vars.$text-secondary;
+  margin: 0;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: vars.$spacing-sm;
+  padding: 10px 20px;
+  background-color: vars.$primary-navy;
+  color: vars.$text-inverse;
+  border: none;
+  border-radius: vars.$radius-md;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+  white-space: nowrap;
+
+  &:hover {
+    background-color: vars.$primary-navy-light;
+  }
+
+  .btn-icon {
+    font-size: 18px;
+    font-weight: 700;
+  }
+}
+
+// Search Section
+.search-section {
+  margin-bottom: vars.$spacing-lg;
+}
+
+// Table Card
+.table-card {
+  background: vars.$bg-card;
+  border-radius: vars.$radius-lg;
+  box-shadow: vars.$shadow-sm;
+  overflow: hidden;
+}
+
+// Loading State
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: vars.$spacing-2xl;
+  color: vars.$text-muted;
+
+  .spinner {
+    width: 32px;
+    height: 32px;
+    border: 3px solid vars.$border-default;
+    border-top-color: vars.$accent-blue;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-bottom: vars.$spacing-md;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// Table
+.table-container {
+  overflow-x: auto;
+}
+
+.deeds-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+
+  thead {
+    background-color: vars.$bg-page;
+  }
+
+  th {
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 600;
+    color: vars.$text-secondary;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid vars.$border-default;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 12px 16px;
+    border-bottom: 1px solid vars.$border-light;
+    color: vars.$text-primary;
+    vertical-align: middle;
+  }
+
+  tbody tr {
+    transition: background-color 0.15s ease;
+
+    &:hover {
+      background-color: vars.$bg-page;
+    }
+  }
+}
+
+.col-deed-no {
+  min-width: 140px;
+}
+
+.col-parties {
+  min-width: 260px;
+}
+
+.col-date {
+  min-width: 130px;
+  white-space: nowrap;
+}
+
+.col-book-page {
+  min-width: 120px;
+  white-space: nowrap;
+}
+
+.col-actions {
+  min-width: 80px;
+  text-align: center;
+}
+
+// Deed Number
+.deed-number {
+  font-weight: 600;
+  color: vars.$accent-blue;
+}
+
+// Parties Cell
+.parties-cell {
+  display: flex;
+  align-items: center;
+  gap: vars.$spacing-sm;
+  flex-wrap: wrap;
+}
+
+.grantor {
+  font-weight: 500;
+  color: vars.$text-primary;
+}
+
+.arrow {
+  color: vars.$text-muted;
+  font-size: 12px;
+}
+
+.grantee {
+  font-weight: 500;
+  color: vars.$text-primary;
+}
+
+// Action Buttons
+.action-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.btn-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: vars.$radius-sm;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background-color 0.15s ease;
+  background-color: transparent;
+
+  &:hover {
+    background-color: vars.$bg-page;
+  }
+}
+
+.btn-view:hover {
+  background-color: rgba(59, 130, 246, 0.1);
+}
+
+// Empty State
+.empty-state {
+  text-align: center;
+  padding: vars.$spacing-2xl vars.$spacing-md !important;
+}
+
+.empty-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: vars.$spacing-sm;
+}
+
+.empty-icon {
+  font-size: 48px;
+  opacity: 0.5;
+}
+
+.empty-text {
+  color: vars.$text-muted;
+  font-size: 14px;
+  margin: 0;
+}
+
+// Pagination
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-top: 1px solid vars.$border-default;
+}
+
+.pagination-info {
+  font-size: 13px;
+  color: vars.$text-secondary;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid vars.$border-default;
+  border-radius: vars.$radius-sm;
+  background: vars.$bg-card;
+  color: vars.$text-primary;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover:not(:disabled):not(.active) {
+    border-color: vars.$accent-blue;
+    color: vars.$accent-blue;
+  }
+
+  &.active {
+    background-color: vars.$accent-blue;
+    border-color: vars.$accent-blue;
+    color: vars.$text-inverse;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+// Responsive
+@media (max-width: vars.$breakpoint-md) {
+  .page-header {
+    flex-direction: column;
+    gap: vars.$spacing-md;
+  }
+
+  .btn-primary {
+    align-self: flex-start;
+  }
+}

@@ -1,0 +1,1980 @@
+<div class="reports-page">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-text">
+      <h1 class="page-title">Reports & Performance Audit</h1>
+      <p class="page-subtitle">
+        System productivity, department intake analytics, user work audits, and page volume tracking.
+        @if (isAdmin() || isSupervisor() || isSuperAdmin()) {
+        <span class="scope-badge scope-all">All zones & departments</span>
+        } @else if (isDeptAdmin() || isDepartmentHead()) {
+        <span class="scope-badge">Department scope</span>
+        } @else if (isMaker()) {
+        <span class="scope-badge">My Work Scope</span>
+        } @else if (isAgencyChecker() || isDeptChecker()) {
+        <span class="scope-badge">QA Review Scope</span>
+        }
+      </p>
+    </div>
+    <div class="export-actions">
+      <button class="btn-export" (click)="onExportPdf()" title="Export current report to PDF">
+        <span class="export-icon">📄</span> Export PDF
+      </button>
+      <button class="btn-export" (click)="onExportExcel()" title="Export current report to Excel">
+        <span class="export-icon">📊</span> Export Excel
+      </button>
+      <button class="btn-export btn-export-xml" (click)="onExportXml()"
+        title="Export current report to XML for Data Portability (RFP Req #25)">
+        <span class="export-icon">🏷️</span> Export XML
+      </button>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <div class="reports-tabs-nav">
+    @for (tab of visibleReportTabs(); track tab.value) {
+    <button type="button" class="report-tab-btn" [class.active]="selectedReportType() === tab.value"
+      (click)="onReportTypeChange(tab.value)">
+      <span class="tab-icon">{{ tab.icon }}</span>
+      <span class="tab-label">{{ tab.label }}</span>
+      @if (tab.badge) {
+      <span class="tab-badge" [class.badge-admin]="tab.badge === 'Admin'">{{ tab.badge }}</span>
+      }
+    </button>
+    }
+  </div>
+
+  <!-- Filters Bar -->
+  <div class="filters-card">
+    <div class="filters-row">
+      <!-- Date Presets -->
+      <div class="date-presets-group">
+        <span class="filter-label">Quick Range</span>
+        <div class="preset-buttons">
+          <button type="button" class="btn-preset" [class.active]="activePreset() === 'today'"
+            (click)="setDatePreset('today')">Today</button>
+          <button type="button" class="btn-preset" [class.active]="activePreset() === '7days'"
+            (click)="setDatePreset('7days')">7 Days</button>
+          <button type="button" class="btn-preset" [class.active]="activePreset() === '30days'"
+            (click)="setDatePreset('30days')">30 Days</button>
+          <button type="button" class="btn-preset" [class.active]="activePreset() === 'thisMonth'"
+            (click)="setDatePreset('thisMonth')">This Month</button>
+        </div>
+      </div>
+
+      <!-- Date Inputs -->
+      <div class="filter-group">
+        <label class="filter-label" for="fromDate">From Date</label>
+        <input id="fromDate" type="date" class="filter-input" [ngModel]="fromDate()"
+          (ngModelChange)="onFromDateChange($event)" />
+      </div>
+
+      <div class="filter-group">
+        <label class="filter-label" for="toDate">To Date</label>
+        <input id="toDate" type="date" class="filter-input" [ngModel]="toDate()"
+          (ngModelChange)="onToDateChange($event)" />
+      </div>
+
+      <!-- Report specific filters for Admin User Productivity (Only for Admins/Supervisors, hidden for individual Maker/Checker) -->
+      @if (selectedReportType() === 'admin-user-productivity' && (isAdmin() || isSupervisor() || isSuperAdmin() ||
+      (!isMaker() && !isAgencyChecker() && !isDeptChecker()))) {
+      <div class="filter-group flex-grow">
+        <label class="filter-label" for="searchUser">Search User / Mobile</label>
+        <div class="search-input-wrapper">
+          <span class="search-icon">🔍</span>
+          <input id="searchUser" type="text" class="filter-input search-input"
+            placeholder="Search by name, phone, email..." [ngModel]="searchUserText()"
+            (ngModelChange)="searchUserText.set($event)" />
+          @if (searchUserText()) {
+          <button type="button" class="clear-btn" (click)="searchUserText.set('')">✕</button>
+          }
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <label class="filter-label" for="roleFilter">Role</label>
+        <select id="roleFilter" class="filter-select" [ngModel]="selectedRole()"
+          (ngModelChange)="selectedRole.set($event)">
+          <option value="all">All Roles</option>
+          @for (role of availableRoles(); track role) {
+          <option [value]="role">{{ role }}</option>
+          }
+        </select>
+      </div>
+
+      @if (!isDeptAdmin()) {
+      <div class="filter-group">
+        <label class="filter-label" for="deptFilter">Department</label>
+        <select id="deptFilter" class="filter-select" [ngModel]="selectedDept()"
+          (ngModelChange)="selectedDept.set($event)">
+          <option value="all">All Departments</option>
+          @for (dept of availableDepts(); track dept) {
+          <option [value]="dept">{{ dept }}</option>
+          }
+        </select>
+      </div>
+      }
+
+      <div class="filter-group">
+        <label class="filter-label" for="statusFilter">Status</label>
+        <select id="statusFilter" class="filter-select" [ngModel]="selectedActiveStatus()"
+          (ngModelChange)="selectedActiveStatus.set($event)">
+          <option value="all">All Status</option>
+          <option value="active">Active Only</option>
+          <option value="inactive">Inactive Only</option>
+        </select>
+      </div>
+      }
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+  <div class="loading-state">
+    <div class="spinner"></div>
+    <span>Generating report & aggregating page counts...</span>
+  </div>
+  } @else {
+
+  <!-- ========================================================================= -->
+  <!-- 1. ADMIN USER PRODUCTIVITY & WORK REPORT                                  -->
+  <!-- ========================================================================= -->
+  <!-- ========================================================================= -->
+  <!-- 1. ADMIN USER PRODUCTIVITY / OPERATOR BILLING & AUDIT STATEMENT           -->
+  <!-- ========================================================================= -->
+  @if (selectedReportType() === 'admin-user-productivity') {
+
+  @if (isMaker() && !isAdmin() && !isSupervisor() && !isSuperAdmin()) {
+  <!-- ========================================================================= -->
+  <!-- MAKER CREATED DOCUMENTS REPORT — PURE ITEM LIST (NO CARDS / NO GRAPHS)    -->
+  <!-- ========================================================================= -->
+  <div class="table-card maker-doc-list-card">
+    <div class="table-header">
+      <div class="table-header-left">
+        <h3 class="table-title">My Created Documents Report</h3>
+        <span class="table-badge">{{ makerDocTotal() }} Documents Total</span>
+        <span class="table-sub-info font-mono text-muted">
+          (Range: {{ fromDate() }} to {{ toDate() }})
+        </span>
+      </div>
+
+      <div class="table-header-right">
+        <!-- Search and Status Filters -->
+        <div class="maker-filter-row">
+          <div class="search-input-wrapper-sm">
+            <span class="search-icon">🔍</span>
+            <input type="text" class="filter-input-sm" placeholder="Search Title / File No..."
+              [ngModel]="makerDocSearch()" (ngModelChange)="makerDocSearch.set($event)"
+              (keyup.enter)="onMakerSearch()" />
+            @if (makerDocSearch()) {
+            <button type="button" class="clear-btn-sm" (click)="makerDocSearch.set(''); onMakerSearch()">✕</button>
+            }
+          </div>
+
+          <select class="filter-select-sm" [ngModel]="makerDocStatus()" (ngModelChange)="onMakerStatusChange($event)">
+            <option value="all">All Statuses</option>
+            <option value="Active">Active</option>
+            <option value="Approved">Approved</option>
+            <option value="Pending Agency Check">Pending Agency Check</option>
+            <option value="Under Agency Review">Under Agency Review</option>
+            <option value="Pending Department Check">Pending Department Check</option>
+            <option value="Under Department Review">Under Department Review</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+
+          <button type="button" class="btn-filter-apply" (click)="onMakerSearch()" title="Apply Search">
+            Search
+          </button>
+        </div>
+
+        <!-- Export Buttons -->
+        <div class="table-export-group">
+          <button type="button" class="btn-table-export" (click)="onExportPdf()" title="Download PDF Report">
+            <span>📄 PDF</span>
+          </button>
+          <button type="button" class="btn-table-export" (click)="onExportExcel()" title="Download Excel Report">
+            <span>📊 Excel</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width: 50px;">#</th>
+            <th>DOCUMENT TITLE</th>
+            <th>FILE / DEED NO.</th>
+            <th>CATEGORY</th>
+            <th class="text-right highlight-col">SCANNED PAGES</th>
+            <th>STATUS</th>
+            <th>CREATED / UPLOAD DATE</th>
+            <th class="text-right">FILE SIZE</th>
+            <th class="text-center" style="width: 90px;">ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (doc of makerDocuments(); track doc.id; let idx = $index) {
+          <tr>
+            <td class="text-muted font-mono">{{ (makerDocPage() - 1) * makerDocPageSize() + idx + 1 }}</td>
+            <td class="doc-title-cell">
+              <strong class="doc-title-text">{{ doc.title || 'Untitled Document' }}</strong>
+              <span class="doc-file-name text-muted">{{ doc.filename }}</span>
+            </td>
+            <td class="font-mono">{{ doc.fileNumber || '-' }}</td>
+            <td>
+              @if (doc.categoryName) {
+              <span class="badge-category">{{ doc.categoryName }}</span>
+              } @else {
+              <span class="text-muted">-</span>
+              }
+            </td>
+            <td class="text-right highlight-col font-mono">
+              <div class="page-count-pill">
+                <span class="pages-num">{{ doc.totalPages || doc.processedPages || 1 }}</span>
+                <span class="pages-lbl">pg</span>
+              </div>
+            </td>
+            <td>
+              <span class="status-pill"
+                [class.pill-active]="(doc.digitizationStatus || doc.status) === 'Approved' || (doc.digitizationStatus || doc.status) === 'Active'"
+                [class.pill-pending]="(doc.digitizationStatus || doc.status)?.includes('Pending') || (doc.digitizationStatus || doc.status)?.includes('Under')"
+                [class.pill-rejected]="(doc.digitizationStatus || doc.status)?.includes('Rejected')">
+                {{ doc.digitizationStatus || doc.status || 'Active' }}
+              </span>
+            </td>
+            <td class="text-muted font-mono">
+              {{ doc.createdAt ? (doc.createdAt | date:'medium') : '-' }}
+            </td>
+            <td class="text-right font-mono text-muted">
+              {{ doc.fileSizeBytes ? (doc.fileSizeBytes / 1024 | number:'1.0-0') + ' KB' : '-' }}
+            </td>
+            <td class="text-center">
+              <button type="button" class="btn-action-icon" (click)="downloadDoc(doc)" title="Download Original File">
+                <i class="fa-solid fa-download"></i>
+              </button>
+            </td>
+          </tr>
+          } @empty {
+          <tr>
+            <td colspan="9" class="empty-state-cell">
+              <div class="empty-wrap">
+                <span class="empty-icon">📂</span>
+                <p>No documents found for the selected date range and filters.</p>
+              </div>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Canonical Pagination Bar -->
+    @if (!loading() && makerDocTotal() > 0) {
+    <div class="pagination">
+      <div class="pagination-info">
+        Showing {{ makerPaginationStart() }} to {{ makerPaginationEnd() }} of {{ makerDocTotal() }} records
+      </div>
+      <div class="page-size-selector">
+        <span>Rows:</span>
+        <select [ngModel]="makerDocPageSize()" (ngModelChange)="onMakerPageSizeChange($event)">
+          @for (size of pageSizeOptions; track size) {
+          <option [value]="size">{{ size }}</option>
+          }
+        </select>
+      </div>
+      <div class="pagination-controls">
+        <button type="button" class="btn-page" [disabled]="makerDocPage() <= 1 || loading()" (click)="goToMakerPage(1)"
+          title="First Page">
+          &laquo;
+        </button>
+        <button type="button" class="btn-page" [disabled]="makerDocPage() <= 1 || loading()"
+          (click)="goToMakerPage(makerDocPage() - 1)" title="Previous Page">
+          &lsaquo;
+        </button>
+        @for (p of makerVisiblePages(); track p) {
+        <button type="button" class="btn-page" [class.active]="p === makerDocPage()" [disabled]="loading()"
+          (click)="goToMakerPage(p)">
+          {{ p }}
+        </button>
+        }
+        <button type="button" class="btn-page" [disabled]="makerDocPage() >= totalMakerPages() || loading()"
+          (click)="goToMakerPage(makerDocPage() + 1)" title="Next Page">
+          &rsaquo;
+        </button>
+        <button type="button" class="btn-page" [disabled]="makerDocPage() >= totalMakerPages() || loading()"
+          (click)="goToMakerPage(totalMakerPages())" title="Last Page">
+          &raquo;
+        </button>
+      </div>
+    </div>
+    }
+  </div>
+
+  } @else if ((isAgencyChecker() || isDeptChecker()) && !isAdmin() && !isSupervisor() && !isSuperAdmin()) {
+  <!-- ========================================================================= -->
+  <!-- FORMAL QA AUDIT & VERIFICATION STATEMENT (FOR CHECKER)                     -->
+  <!-- ========================================================================= -->
+  <div class="statement-card">
+    <div class="statement-header">
+      <div class="statement-branding">
+        <div class="gov-seal">
+          <img src="assets/nahar-mark.png" alt="Nahar Developers Logo" class="statement-logo-img" />
+        </div>
+        <div class="gov-title-block">
+          <span class="gov-authority">NAHAR DEVELOPERS</span>
+          <h2 class="statement-title">
+            Official Quality Assurance & Verification Audit Statement
+          </h2>
+          <span class="statement-ref">Document Management System (DMS) &bull; Work Performance & Audit Record</span>
+        </div>
+      </div>
+      <div class="statement-actions">
+        <button type="button" class="btn-statement-pdf" (click)="onExportPdf()" title="Download Official PDF Statement">
+          <span>📄 Download PDF Statement</span>
+        </button>
+        <button type="button" class="btn-statement-excel" (click)="onExportExcel()" title="Export Excel Sheet">
+          <span>📊 Export Excel Sheet</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Statement Metadata Grid -->
+    <div class="statement-meta-grid">
+      <div class="meta-item">
+        <span class="meta-label">QA AUDIT USER</span>
+        <strong class="meta-value">{{ currentUser()?.fullName || currentUser()?.username }}</strong>
+        <span class="meta-sub">ID: #{{ currentUser()?.id || currentUser()?.userId }} &bull; &#64;{{
+          currentUser()?.username }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">DESIGNATION & ROLE</span>
+        <strong class="meta-value">{{ roleDisplayName() }}</strong>
+        <span class="meta-sub">{{ currentUser()?.departmentName || 'Nahar Developers' }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">AUDIT STATEMENT PERIOD</span>
+        <strong class="meta-value">{{ fromDate() }} to {{ toDate() }}</strong>
+        <span class="meta-sub">Configured Date Range</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">STATEMENT STATUS</span>
+        <strong class="meta-value text-success">Verified Record</strong>
+        <span class="meta-sub">Real-time DB Synchronization</span>
+      </div>
+    </div>
+
+    <!-- Statement Metrics Matrix -->
+    @if (filteredAdminUsers().length > 0) {
+    <div class="statement-matrix">
+      <div class="matrix-card highlight-total">
+        <span class="matrix-label">Total Verified Pages</span>
+        <div class="matrix-val">{{ (filteredAdminUsers()[0].checkerReviewedPages || 0) | number }}</div>
+        <span class="matrix-note">Audited pages in selected period</span>
+      </div>
+      <div class="matrix-card highlight-approved">
+        <span class="matrix-label">Approved Output Pages</span>
+        <div class="matrix-val">{{ (filteredAdminUsers()[0].approvedPages || 0) | number }}</div>
+        <span class="matrix-note">{{ filteredAdminUsers()[0].approvedFilesCount || 0 }} files approved</span>
+      </div>
+      <div class="matrix-card highlight-pending">
+        <span class="matrix-label">Under QC Review Pages</span>
+        <div class="matrix-val">{{ (filteredAdminUsers()[0].pendingPages || 0) | number }}</div>
+        <span class="matrix-note">{{ filteredAdminUsers()[0].pendingFilesCount || 0 }} files in verification</span>
+      </div>
+      <div class="matrix-card highlight-rejected">
+        <span class="matrix-label">Rejected Pages</span>
+        <div class="matrix-val">{{ (filteredAdminUsers()[0].rejectedPages || 0) | number }}</div>
+        <span class="matrix-note">{{ filteredAdminUsers()[0].rejectedFilesCount || 0 }} files returned</span>
+      </div>
+      <div class="matrix-card highlight-files">
+        <span class="matrix-label">QA Reviewed Files</span>
+        <div class="matrix-val">{{ (filteredAdminUsers()[0].checkerReviewedFiles || 0) | number }}</div>
+        <span class="matrix-note">Total review audits done</span>
+      </div>
+    </div>
+    }
+
+    <!-- Official Itemized Verification Row -->
+    <div class="statement-table-wrapper">
+      <div class="section-heading-row"
+        style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+        <h4 class="section-heading" style="margin-bottom: 0;">Detailed Operator Audit Record</h4>
+        <span class="abbr-legend-badge" title="f = Files, p = Pages, QC = Quality Check (Verification)">
+          <i class="fa-solid fa-circle-info"></i> Legend: <strong>f</strong> = Files, <strong>p</strong> = Pages,
+          <strong>QC</strong> = Quality Check
+        </span>
+      </div>
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>USER DETAILS</th>
+              <th>ROLE & DEPARTMENT</th>
+              <th>CONTACT INFO</th>
+              <th>STATUS & LAST LOGIN</th>
+              <th class="text-right">TOTAL FILES</th>
+              <th class="text-right highlight-col">PAGES SCANNED</th>
+              <th class="text-right" title="Pages digitized today">TODAY</th>
+              <th class="text-center"
+                title="Quality Check Outcome: Files and Pages Approved, Pending, and Rejected (f = Files, p = Pages)">
+                QC OUTCOME (FILES / PAGES)
+              </th>
+              <th class="text-right"
+                title="Checker Review Audit: Total files and pages reviewed by this checker (f = Files, p = Pages)">
+                CHECKER REVIEWS
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of filteredAdminUsers(); track user.userId) {
+            <tr>
+              <td class="user-cell">
+                <div class="user-avatar-wrap">
+                  <div class="user-avatar-circle">
+                    {{ user.fullName ? user.fullName[0].toUpperCase() : 'U' }}
+                  </div>
+                  <div class="user-meta">
+                    <span class="user-full-name">{{ user.fullName || 'Unnamed' }}</span>
+                    <span class="user-username">&#64;{{ user.username }} (ID: {{ user.userId }})</span>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="role-dept-meta">
+                  <span class="badge-role" [class.badge-maker]="user.roleName.includes('Maker')"
+                    [class.badge-checker]="user.roleName.includes('Checker')">
+                    {{ user.roleName }}
+                  </span>
+                  <span class="dept-text">{{ user.departmentName || 'All Departments' }}</span>
+                  @if (user.zoneName) {
+                  <span class="zone-text">{{ user.zoneName }}</span>
+                  }
+                </div>
+              </td>
+              <td class="contact-cell">
+                @if (user.phone) {
+                <div class="contact-line">
+                  <span class="contact-icon">📞</span>
+                  <a href="tel:{{ user.phone }}" class="phone-link">{{ user.phone }}</a>
+                </div>
+                } @else {
+                <span class="text-muted">No mobile</span>
+                }
+                @if (user.whatsappNumber) {
+                <div class="contact-line">
+                  <span class="contact-icon">💬</span>
+                  <span class="wa-badge">WA: {{ user.whatsappNumber }}</span>
+                </div>
+                }
+                @if (user.email) {
+                <div class="contact-line text-muted email-line">
+                  <span>✉️</span>
+                  <span>{{ user.email }}</span>
+                </div>
+                }
+              </td>
+              <td>
+                <div class="status-meta">
+                  <span class="status-pill" [class.pill-active]="user.isActive" [class.pill-inactive]="!user.isActive">
+                    {{ user.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                  <span class="login-date">
+                    {{ user.lastLoginAt ? (user.lastLoginAt | date:'mediumDate') : 'Never logged in' }}
+                  </span>
+                </div>
+              </td>
+              <td class="text-right number-cell font-mono">{{ user.uploadedFilesCount | number }}</td>
+              <td class="text-right highlight-col font-mono">
+                <div class="page-count-pill">
+                  <span class="pages-num">{{ user.totalScannedPages | number }}</span>
+                  <span class="pages-lbl">pages</span>
+                </div>
+              </td>
+              <td class="text-right font-mono text-today">
+                @if (user.pagesToday > 0) {
+                <span class="badge-today-val">+{{ user.pagesToday }}</span>
+                } @else {
+                <span class="text-muted">0</span>
+                }
+              </td>
+              <td class="text-center qc-outcome-cell">
+                <div class="qc-metrics-row">
+                  <span class="qc-badge qc-approved"
+                    [title]="user.approvedFilesCount + ' Approved Files / ' + user.approvedPages + ' Approved Pages (f = Files, p = Pages)'">
+                    ✅ {{ user.approvedFilesCount }}f / {{ user.approvedPages }}p
+                  </span>
+                  <span class="qc-badge qc-pending"
+                    [title]="user.pendingFilesCount + ' Pending Files / ' + user.pendingPages + ' Pending Pages (f = Files, p = Pages)'">
+                    ⏳ {{ user.pendingFilesCount }}f / {{ user.pendingPages }}p
+                  </span>
+                  <span class="qc-badge qc-rejected"
+                    [title]="user.rejectedFilesCount + ' Rejected Files / ' + user.rejectedPages + ' Rejected Pages (f = Files, p = Pages)'">
+                    ❌ {{ user.rejectedFilesCount }}f / {{ user.rejectedPages }}p
+                  </span>
+                </div>
+              </td>
+              <td class="text-right font-mono">
+                @if (user.checkerReviewedFiles > 0) {
+                <span class="checker-audit-badge"
+                  [title]="user.checkerReviewedFiles + ' Files Reviewed (' + user.checkerReviewedPages + ' Pages Reviewed)'">
+                  {{ user.checkerReviewedFiles }}f ({{ user.checkerReviewedPages }}p)
+                </span>
+                } @else {
+                <span class="text-muted" title="No checker reviews recorded">-</span>
+                }
+              </td>
+            </tr>
+            } @empty {
+            <tr>
+              <td colspan="9" class="empty-state-cell">
+                <div class="empty-wrap">
+                  <span class="empty-icon">🔍</span>
+                  <p>No activity recorded for this period.</p>
+                </div>
+              </td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Statement Footer / Authorization Note -->
+    <div class="statement-footer">
+      <div class="footer-note">
+        <img src="assets/nahar-mark.png" alt="" class="footer-logo-sm" />
+        Official computer-generated performance and verification statement from Nahar Developers Document
+        Management System (DMS).
+      </div>
+      <div class="footer-timestamp">
+        Statement generated on {{ todayFormatted() }}
+      </div>
+    </div>
+  </div>
+
+  } @else {
+  <!-- ========================================================================= -->
+  <!-- ADMIN / SUPERVISOR / MANAGEMENT MULTI-USER DIRECTORY & ANALYTICS          -->
+  <!-- ========================================================================= -->
+  <!-- Summary KPI Grid -->
+  <div class="kpi-grid">
+    <div class="kpi-card highlight-blue">
+      <div class="kpi-icon-wrap">👥</div>
+      <div class="kpi-content">
+        <span class="kpi-title">Total Users</span>
+        <div class="kpi-value-row">
+          <span class="kpi-val">{{ totalUsersCount() }}</span>
+          <span class="kpi-sub-badge badge-active">{{ totalActiveUsers() }} Active</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-card highlight-pages">
+      <div class="kpi-icon-wrap">📄</div>
+      <div class="kpi-content">
+        <span class="kpi-title">Total Pages Scanned So Far</span>
+        <div class="kpi-value-row">
+          <span class="kpi-val">{{ totalScannedPagesAllUsers() | number }}</span>
+          <span class="kpi-unit">pages</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-card highlight-today">
+      <div class="kpi-icon-wrap">⚡</div>
+      <div class="kpi-content">
+        <span class="kpi-title">Pages Done Today</span>
+        <div class="kpi-value-row">
+          <span class="kpi-val">{{ totalPagesTodayAllUsers() | number }}</span>
+          <span class="kpi-sub-badge badge-today">Today</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-card highlight-green">
+      <div class="kpi-icon-wrap">✅</div>
+      <div class="kpi-content">
+        <span class="kpi-title">Approved Pages</span>
+        <div class="kpi-value-row">
+          <span class="kpi-val">{{ totalApprovedPagesAllUsers() | number }}</span>
+          <span class="kpi-unit">pages</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-card highlight-red">
+      <div class="kpi-icon-wrap">❌</div>
+      <div class="kpi-content">
+        <span class="kpi-title">Rejected Pages</span>
+        <div class="kpi-value-row">
+          <span class="kpi-val">{{ totalRejectedPagesAllUsers() | number }}</span>
+          <span class="kpi-unit">pages</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-card highlight-amber">
+      <div class="kpi-icon-wrap">⏳</div>
+      <div class="kpi-content">
+        <span class="kpi-title">Pending Pages</span>
+        <div class="kpi-value-row">
+          <span class="kpi-val">{{ totalPendingPagesAllUsers() | number }}</span>
+          <span class="kpi-unit">in queue</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts Section -->
+  <div class="charts-grid">
+    @if (barChartData()) {
+    <div class="chart-card">
+      <div class="chart-header">
+        <h3 class="chart-title">Top Users by Digitized Pages</h3>
+        <span class="chart-subtitle">Scanned volume vs today's output</span>
+      </div>
+      <div class="chart-container">
+        <canvas baseChart [type]="'bar'" [data]="barChartData()!" [options]="barChartOptions"></canvas>
+      </div>
+    </div>
+    }
+
+    @if (pieChartData()) {
+    <div class="chart-card">
+      <div class="chart-header">
+        <h3 class="chart-title">Output Quality & Status Ratio</h3>
+        <span class="chart-subtitle">Approved, Pending and Rejected page breakdown</span>
+      </div>
+      <div class="chart-container">
+        <canvas baseChart [type]="'pie'" [data]="pieChartData()!" [options]="pieChartOptions"></canvas>
+      </div>
+    </div>
+    }
+  </div>
+
+  <!-- Data Table Card -->
+  <div class="table-card">
+    <div class="table-header">
+      <div class="table-header-left">
+        <h3 class="table-title">User Work & Page Audit Directory</h3>
+        <span class="table-badge">{{ filteredAdminUsers().length }} Users Shown</span>
+      </div>
+      <div class="table-header-right">
+        <div class="table-legend">
+          <span class="legend-item"><span class="dot dot-green"></span> Approved</span>
+          <span class="legend-item"><span class="dot dot-amber"></span> Pending QC</span>
+          <span class="legend-item"><span class="dot dot-red"></span> Rejected</span>
+        </div>
+        <div class="table-export-group">
+          <button type="button" class="btn-table-export" (click)="onExportPdf()" title="Download Directory PDF">
+            <span>📄 PDF</span>
+          </button>
+          <button type="button" class="btn-table-export" (click)="onExportExcel()" title="Download Directory Excel">
+            <span>📊 Excel</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="section-heading-row"
+      style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+      <h4 class="section-heading" style="margin-bottom: 0;">Agency Staff Productivity Record</h4>
+      <span class="abbr-legend-badge" title="f = Files, p = Pages, QC = Quality Check (Verification)">
+        <i class="fa-solid fa-circle-info"></i> Legend: <strong>f</strong> = Files, <strong>p</strong> = Pages,
+        <strong>QC</strong> = Quality Check
+      </span>
+    </div>
+
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>USER DETAILS</th>
+            <th>ROLE & DEPARTMENT</th>
+            <th>CONTACT INFO</th>
+            <th>STATUS & LAST LOGIN</th>
+            <th class="text-right">FILES</th>
+            <th class="text-right highlight-col">PAGES SCANNED (SO FAR)</th>
+            <th class="text-right" title="Pages digitized today">TODAY</th>
+            <th class="text-center"
+              title="Quality Check Outcome: Files and Pages Approved, Pending, and Rejected (f = Files, p = Pages)">
+              QC OUTCOME (FILES / PAGES)
+            </th>
+            <th class="text-right"
+              title="Checker Review Audit: Total files and pages reviewed by this checker (f = Files, p = Pages)">
+              CHECKER REVIEWS
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of paginatedAdminUsers(); track user.userId) {
+          <tr>
+            <td class="user-cell">
+              <div class="user-avatar-wrap">
+                <div class="user-avatar-circle">
+                  {{ user.fullName ? user.fullName[0].toUpperCase() : 'U' }}
+                </div>
+                <div class="user-meta">
+                  <span class="user-full-name">{{ user.fullName || 'Unnamed' }}</span>
+                  <span class="user-username">&#64;{{ user.username }} (ID: {{ user.userId }})</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="role-dept-meta">
+                <span class="badge-role" [class.badge-maker]="user.roleName.includes('Maker')"
+                  [class.badge-checker]="user.roleName.includes('Checker')">
+                  {{ user.roleName }}
+                </span>
+                <span class="dept-text">{{ user.departmentName || 'All Departments' }}</span>
+                @if (user.zoneName) {
+                <span class="zone-text">{{ user.zoneName }}</span>
+                }
+              </div>
+            </td>
+            <td class="contact-cell">
+              @if (user.phone) {
+              <div class="contact-line">
+                <span class="contact-icon">📞</span>
+                <a href="tel:{{ user.phone }}" class="phone-link">{{ user.phone }}</a>
+              </div>
+              } @else {
+              <span class="text-muted">No mobile</span>
+              }
+              @if (user.whatsappNumber) {
+              <div class="contact-line">
+                <span class="contact-icon">💬</span>
+                <span class="wa-badge">WA: {{ user.whatsappNumber }}</span>
+              </div>
+              }
+              @if (user.email) {
+              <div class="contact-line text-muted email-line">
+                <span>✉️</span>
+                <span>{{ user.email }}</span>
+              </div>
+              }
+            </td>
+            <td>
+              <div class="status-meta">
+                <span class="status-pill" [class.pill-active]="user.isActive" [class.pill-inactive]="!user.isActive">
+                  {{ user.isActive ? 'Active' : 'Inactive' }}
+                </span>
+                <span class="login-date">
+                  {{ user.lastLoginAt ? (user.lastLoginAt | date:'mediumDate') : 'Never logged in' }}
+                </span>
+              </div>
+            </td>
+            <td class="text-right number-cell font-mono">{{ user.uploadedFilesCount | number }}</td>
+            <td class="text-right highlight-col font-mono">
+              <div class="page-count-pill">
+                <span class="pages-num">{{ user.totalScannedPages | number }}</span>
+                <span class="pages-lbl">pages</span>
+              </div>
+            </td>
+            <td class="text-right font-mono text-today">
+              @if (user.pagesToday > 0) {
+              <span class="badge-today-val">+{{ user.pagesToday }}</span>
+              } @else {
+              <span class="text-muted">0</span>
+              }
+            </td>
+            <td class="text-center qc-outcome-cell">
+              <div class="qc-metrics-row">
+                <span class="qc-badge qc-approved"
+                  [title]="user.approvedFilesCount + ' Approved Files / ' + user.approvedPages + ' Approved Pages (f = Files, p = Pages)'">
+                  ✅ {{ user.approvedFilesCount }}f / {{ user.approvedPages }}p
+                </span>
+                <span class="qc-badge qc-pending"
+                  [title]="user.pendingFilesCount + ' Pending Files / ' + user.pendingPages + ' Pending Pages (f = Files, p = Pages)'">
+                  ⏳ {{ user.pendingFilesCount }}f / {{ user.pendingPages }}p
+                </span>
+                <span class="qc-badge qc-rejected"
+                  [title]="user.rejectedFilesCount + ' Rejected Files / ' + user.rejectedPages + ' Rejected Pages (f = Files, p = Pages)'">
+                  ❌ {{ user.rejectedFilesCount }}f / {{ user.rejectedPages }}p
+                </span>
+              </div>
+            </td>
+            <td class="text-right font-mono">
+              @if (user.checkerReviewedFiles > 0) {
+              <span class="checker-audit-badge"
+                [title]="user.checkerReviewedFiles + ' Files Reviewed (' + user.checkerReviewedPages + ' Pages Reviewed)'">
+                {{ user.checkerReviewedFiles }}f ({{ user.checkerReviewedPages }}p)
+              </span>
+              } @else {
+              <span class="text-muted" title="No checker reviews recorded">-</span>
+              }
+            </td>
+          </tr>
+          } @empty {
+          <tr>
+            <td colspan="9" class="empty-state-cell">
+              <div class="empty-wrap">
+                <span class="empty-icon">🔍</span>
+                <p>No user records matched your search or filters.</p>
+              </div>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    @if (filteredAdminUsers().length > 0) {
+    <div class="pagination">
+      <div class="pagination-info">
+        Showing {{ userAuditStartRecord() }} to {{ userAuditEndRecord() }} of {{ filteredAdminUsers().length }} users
+      </div>
+      <div class="pagination-controls">
+        <div class="page-size-selector">
+          <label for="userAuditPageSize">Rows per page:</label>
+          <select id="userAuditPageSize" [ngModel]="userAuditPageSize()"
+            (ngModelChange)="onUserAuditPageSizeChange($event)">
+            <option [ngValue]="10">10</option>
+            <option [ngValue]="25">25</option>
+            <option [ngValue]="50">50</option>
+            <option [ngValue]="100">100</option>
+          </select>
+        </div>
+        <div class="page-nav-group" style="display: flex; gap: 4px; align-items: center;">
+          <button type="button" class="btn-page" [disabled]="userAuditPage() === 1" (click)="goToUserAuditPage(1)"
+            title="First Page">&laquo;</button>
+          <button type="button" class="btn-page" [disabled]="userAuditPage() === 1"
+            (click)="goToUserAuditPage(userAuditPage() - 1)" title="Previous Page">&lsaquo;</button>
+          <span class="page-indicator" style="padding: 0 8px; font-weight: 600; color: #475569;">
+            Page {{ userAuditPage() }} of {{ totalUserAuditPages() }}
+          </span>
+          <button type="button" class="btn-page" [disabled]="userAuditPage() === totalUserAuditPages()"
+            (click)="goToUserAuditPage(userAuditPage() + 1)" title="Next Page">&rsaquo;</button>
+          <button type="button" class="btn-page" [disabled]="userAuditPage() === totalUserAuditPages()"
+            (click)="goToUserAuditPage(totalUserAuditPages())" title="Last Page">&raquo;</button>
+        </div>
+      </div>
+    </div>
+    }
+  </div>
+  }
+  }
+
+  <!-- ========================================================================= -->
+  <!-- 2. DEPARTMENT-WISE PROGRESS REPORT                                        -->
+  <!-- ========================================================================= -->
+  @if (selectedReportType() === 'dept-progress') {
+  <div class="kpi-grid">
+    <div class="kpi-card highlight-blue">
+      <div class="kpi-icon-wrap">🏢</div>
+      <div class="kpi-content">
+        <span class="kpi-title">Total Departments</span>
+        <div class="kpi-value-row">
+          <span class="kpi-val">{{ (deptProgressData() || []).length }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-card highlight-pages">
+      <div class="kpi-icon-wrap">📄</div>
+      <div class="kpi-content">
+        <span class="kpi-title">Total Scanned Pages</span>
+        <div class="kpi-value-row">
+          <span class="kpi-val">{{ totalDeptPages() | number }}</span>
+          <span class="kpi-unit">pages</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-card highlight-green">
+      <div class="kpi-icon-wrap">✅</div>
+      <div class="kpi-content">
+        <span class="kpi-title">Approved Pages</span>
+        <div class="kpi-value-row">
+          <span class="kpi-val">{{ totalDeptApprovedPages() | number }}</span>
+          <span class="kpi-unit">pages</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-card highlight-red">
+      <div class="kpi-icon-wrap">❌</div>
+      <div class="kpi-content">
+        <span class="kpi-title">Rejected Pages</span>
+        <div class="kpi-value-row">
+          <span class="kpi-val">{{ totalDeptRejectedPages() | number }}</span>
+          <span class="kpi-unit">pages</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-card highlight-amber">
+      <div class="kpi-icon-wrap">⏳</div>
+      <div class="kpi-content">
+        <span class="kpi-title">Pending Pages</span>
+        <div class="kpi-value-row">
+          <span class="kpi-val">{{ totalDeptPendingPages() | number }}</span>
+          <span class="kpi-unit">pages</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-card highlight-today">
+      <div class="kpi-icon-wrap">🎯</div>
+      <div class="kpi-content">
+        <span class="kpi-title">Overall Approval Rate</span>
+        <div class="kpi-value-row">
+          <span class="kpi-val">{{ overallCompletionRate() }}%</span>
+          <span class="kpi-sub-badge badge-today">Quality</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts Section -->
+  <div class="charts-grid">
+    @if (barChartData()) {
+    <div class="chart-card">
+      <h3 class="chart-title">Department Scanned vs Approved Pages</h3>
+      <div class="chart-container">
+        <canvas baseChart [type]="'bar'" [data]="barChartData()!" [options]="barChartOptions"></canvas>
+      </div>
+    </div>
+    }
+
+    @if (pieChartData()) {
+    <div class="chart-card">
+      <h3 class="chart-title">Volume Share by Department</h3>
+      <div class="chart-container">
+        <canvas baseChart [type]="'pie'" [data]="pieChartData()!" [options]="pieChartOptions"></canvas>
+      </div>
+    </div>
+    }
+  </div>
+
+  <div class="table-card">
+    <div class="table-header">
+      <div class="table-header-left">
+        <h3 class="table-title">Department Digitization Progress & Completion Directory</h3>
+        <span class="table-badge">{{ (deptProgressData() || []).length }} Departments</span>
+        <span class="abbr-legend-badge" title="F = Files, P = Pages, M = Makers (Scanners), C = Checkers (Reviewers)">
+          <i class="fa-solid fa-circle-info"></i> Legend: <strong>F</strong> = Files, <strong>P</strong> = Pages,
+          <strong>M</strong> = Makers, <strong>C</strong> = Checkers
+        </span>
+      </div>
+      <div class="table-export-group">
+        <button type="button" class="btn-table-export" (click)="onExportPdf()" title="Download PDF">
+          <span>📄 PDF</span>
+        </button>
+        <button type="button" class="btn-table-export" (click)="onExportExcel()" title="Download Excel">
+          <span>📊 Excel</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>DEPARTMENT</th>
+            <th>ZONE</th>
+            <th class="text-right">TOTAL FILES</th>
+            <th class="text-right highlight-col">SCANNED PAGES</th>
+            <th class="text-right text-green" title="Approved Files and Pages (F = Files, P = Pages)">
+              APPROVED (F / P)
+            </th>
+            <th class="text-right text-red" title="Rejected Files and Pages (F = Files, P = Pages)">
+              REJECTED (F / P)
+            </th>
+            <th class="text-right text-amber" title="Pending Files and Pages (F = Files, P = Pages)">
+              PENDING (F / P)
+            </th>
+            <th class="text-center" title="Active Staff in Department: M = Makers (Scanners), C = Checkers (Reviewers)">
+              ACTIVE STAFF
+            </th>
+            <th class="text-right" style="min-width: 140px;" title="Department completion percentage">
+              COMPLETION RATE
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (dept of deptProgressData() || []; track dept.departmentId) {
+          <tr>
+            <td class="dept-name font-bold">{{ dept.departmentName }}</td>
+            <td>{{ dept.zoneName || 'City Wide' }}</td>
+            <td class="text-right font-mono">{{ dept.totalFiles | number }}</td>
+            <td class="text-right highlight-col font-mono font-bold">{{ dept.totalPages | number }}</td>
+            <td class="text-right font-mono text-green">
+              <span class="abbr-metric"
+                [title]="dept.approvedFiles + ' Approved Files / ' + dept.approvedPages + ' Approved Pages (F = Files, P = Pages)'">
+                {{ dept.approvedFiles }}f / {{ dept.approvedPages }}p
+              </span>
+            </td>
+            <td class="text-right font-mono text-red">
+              <span class="abbr-metric"
+                [title]="dept.rejectedFiles + ' Rejected Files / ' + dept.rejectedPages + ' Rejected Pages (F = Files, P = Pages)'">
+                {{ dept.rejectedFiles }}f / {{ dept.rejectedPages }}p
+              </span>
+            </td>
+            <td class="text-right font-mono text-amber">
+              <span class="abbr-metric"
+                [title]="dept.pendingFiles + ' Pending Files / ' + dept.pendingPages + ' Pending Pages (F = Files, P = Pages)'">
+                {{ dept.pendingFiles }}f / {{ dept.pendingPages }}p
+              </span>
+            </td>
+            <td class="text-center font-mono">
+              <span class="staff-badge"
+                [title]="dept.activeMakers + ' Active Makers (Scanners) / ' + dept.activeCheckers + ' Active Checkers (Reviewers)'">
+                {{ dept.activeMakers }}M / {{ dept.activeCheckers }}C
+              </span>
+            </td>
+            <td class="text-right">
+              <div class="progress-wrap">
+                <div class="progress-bar-bg">
+                  <div class="progress-bar-fill" [style.width.%]="dept.completionRate"></div>
+                </div>
+                <span class="progress-text">{{ dept.completionRate }}%</span>
+              </div>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+
+  <!-- ========================================================================= -->
+  <!-- 3. DAILY INTAKE VS REJECTION REPORT                                       -->
+  <!-- ========================================================================= -->
+  @if (selectedReportType() === 'daily-intake-rejection') {
+  <div class="kpi-grid">
+    <div class="kpi-card highlight-blue">
+      <div class="kpi-icon-wrap">📥</div>
+      <div class="kpi-content">
+        <span class="kpi-title">Intake Scanned Pages</span>
+        <div class="kpi-value-row">
+          <span class="kpi-val">{{ totalDailyIntakePages() | number }}</span>
+          <span class="kpi-unit">pages</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-card highlight-green">
+      <div class="kpi-icon-wrap">✅</div>
+      <div class="kpi-content">
+        <span class="kpi-title">Approved Pages</span>
+        <div class="kpi-value-row">
+          <span class="kpi-val">{{ totalDailyApprovedPages() | number }}</span>
+          <span class="kpi-unit">pages</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-card highlight-red">
+      <div class="kpi-icon-wrap">❌</div>
+      <div class="kpi-content">
+        <span class="kpi-title">Rejected Pages</span>
+        <div class="kpi-value-row">
+          <span class="kpi-val">{{ totalDailyRejectedPages() | number }}</span>
+          <span class="kpi-unit">pages</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-card highlight-amber">
+      <div class="kpi-icon-wrap">⚠️</div>
+      <div class="kpi-content">
+        <span class="kpi-title">Rejection Rate</span>
+        <div class="kpi-value-row">
+          <span class="kpi-val">{{ avgRejectionRate() }}%</span>
+          <span class="kpi-sub-badge badge-today">Quality</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts Section -->
+  <div class="charts-grid">
+    @if (barChartData()) {
+    <div class="chart-card">
+      <h3 class="chart-title">Daily Intake Pages vs Approvals vs Rejections</h3>
+      <div class="chart-container">
+        <canvas baseChart [type]="'bar'" [data]="barChartData()!" [options]="barChartOptions"></canvas>
+      </div>
+    </div>
+    }
+
+    @if (pieChartData()) {
+    <div class="chart-card">
+      <h3 class="chart-title">Intake Quality Breakdown</h3>
+      <div class="chart-container">
+        <canvas baseChart [type]="'pie'" [data]="pieChartData()!" [options]="pieChartOptions"></canvas>
+      </div>
+    </div>
+    }
+  </div>
+
+  <div class="table-card">
+    <div class="table-header">
+      <div class="table-header-left">
+        <h3 class="table-title">Daily Intake vs Quality Trend Log</h3>
+        <span class="table-badge">{{ (dailyIntakeVsRejectionData() || []).length }} Days Logged</span>
+        <span class="abbr-legend-badge" title="f = Files, p = Pages, QC = Quality Check">
+          <i class="fa-solid fa-circle-info"></i> Legend: <strong>f</strong> = Files, <strong>p</strong> = Pages
+        </span>
+      </div>
+      <div class="table-export-group">
+        <button type="button" class="btn-table-export" (click)="onExportPdf()" title="Download PDF">
+          <span>📄 PDF</span>
+        </button>
+        <button type="button" class="btn-table-export" (click)="onExportExcel()" title="Download Excel">
+          <span>📊 Excel</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>DATE</th>
+            <th class="text-right highlight-col"
+              title="Physical Intake: Files received / Pages counted (f = Files, p = Pages)">
+              INTAKE (FILES / PAGES)
+            </th>
+            <th class="text-right text-green" title="Approved by Quality Check: Files / Pages (f = Files, p = Pages)">
+              APPROVED (FILES / PAGES)
+            </th>
+            <th class="text-right text-red" title="Rejected by Quality Check: Files / Pages (f = Files, p = Pages)">
+              REJECTED (FILES / PAGES)
+            </th>
+            <th class="text-right text-amber" title="Pending Quality Check: Files / Pages (f = Files, p = Pages)">
+              PENDING (FILES / PAGES)
+            </th>
+            <th class="text-right" title="Rejection Rate = (Rejected Files ÷ Total Reviewed) × 100">
+              REJECTION RATE (%)
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of dailyIntakeVsRejectionData() || []; track row.date) {
+          <tr>
+            <td class="font-bold">{{ row.date | date:'mediumDate' }}</td>
+            <td class="text-right highlight-col font-mono font-bold">
+              <span class="abbr-metric"
+                [title]="row.intakeFiles + ' Intake Files / ' + row.intakePages + ' Intake Pages (f = Files, p = Pages)'">
+                {{ row.intakeFiles }}f / {{ row.intakePages }}p
+              </span>
+            </td>
+            <td class="text-right font-mono text-green">
+              <span class="abbr-metric"
+                [title]="row.approvedFiles + ' Approved Files / ' + row.approvedPages + ' Approved Pages (f = Files, p = Pages)'">
+                {{ row.approvedFiles }}f / {{ row.approvedPages }}p
+              </span>
+            </td>
+            <td class="text-right font-mono text-red">
+              <span class="abbr-metric"
+                [title]="row.rejectedFiles + ' Rejected Files / ' + row.rejectedPages + ' Rejected Pages (f = Files, p = Pages)'">
+                {{ row.rejectedFiles }}f / {{ row.rejectedPages }}p
+              </span>
+            </td>
+            <td class="text-right font-mono text-amber">
+              <span class="abbr-metric"
+                [title]="row.pendingFiles + ' Pending Files / ' + row.pendingPages + ' Pending Pages (f = Files, p = Pages)'">
+                {{ row.pendingFiles }}f / {{ row.pendingPages }}p
+              </span>
+            </td>
+            <td class="text-right">
+              <span class="rate-pill" [class.rate-low]="row.rejectionRate <= 5"
+                [class.rate-med]="row.rejectionRate > 5 && row.rejectionRate <= 15"
+                [class.rate-high]="row.rejectionRate > 15" [title]="row.rejectionRate + '% Rejection Rate'">
+                {{ row.rejectionRate }}%
+              </span>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+
+  <!-- ========================================================================= -->
+  <!-- 4. EXISTING REPORTS (User Activity, Category Usage, Dept Stats)          -->
+  <!-- ========================================================================= -->
+  @if (selectedReportType() === 'user-activity' && userActivityData()) {
+  <div class="table-card">
+    <div class="table-header">
+      <div class="table-header-left">
+        <h3 class="table-title">User Activity Details</h3>
+        <span class="table-badge">{{ userActivityData()!.users.length }} Users</span>
+      </div>
+      <div class="table-export-group">
+        <button type="button" class="btn-table-export" (click)="onExportPdf()" title="Download PDF">
+          <span>📄 PDF</span>
+        </button>
+        <button type="button" class="btn-table-export" (click)="onExportExcel()" title="Download Excel">
+          <span>📊 Excel</span>
+        </button>
+      </div>
+    </div>
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>USER</th>
+            <th>DEPARTMENT</th>
+            <th class="text-right">LOGINS</th>
+            <th class="text-right">DOCS ACCESSED</th>
+            <th class="text-right">DOCS UPLOADED</th>
+            <th>LAST ACTIVE</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of userActivityData()!.users; track user.userId) {
+          <tr>
+            <td class="font-bold">{{ user.fullName }}</td>
+            <td>{{ user.department }}</td>
+            <td class="text-right font-mono">{{ user.loginCount }}</td>
+            <td class="text-right font-mono">{{ user.documentsAccessed }}</td>
+            <td class="text-right font-mono">{{ user.documentsUploaded }}</td>
+            <td>{{ user.lastActive | date:'medium' }}</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+
+  @if (selectedReportType() === 'category-usage' && categoryUsageData()) {
+  <div class="table-card">
+    <div class="table-header">
+      <div class="table-header-left">
+        <h3 class="table-title">Category Usage Details</h3>
+        <span class="table-badge">{{ categoryUsageData()!.totalDocuments }} Total Documents</span>
+      </div>
+      <div class="table-export-group">
+        <button type="button" class="btn-table-export" (click)="onExportPdf()" title="Download PDF">
+          <span>📄 PDF</span>
+        </button>
+        <button type="button" class="btn-table-export" (click)="onExportExcel()" title="Download Excel">
+          <span>📊 Excel</span>
+        </button>
+      </div>
+    </div>
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>CATEGORY</th>
+            <th class="text-right">DOCUMENTS</th>
+            <th class="text-right">VIEWS</th>
+            <th class="text-right">SHARE (%)</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (cat of categoryUsageData()!.categories; track cat.categoryId) {
+          <tr>
+            <td class="font-bold">{{ cat.categoryName }}</td>
+            <td class="text-right font-mono">{{ cat.documentCount }}</td>
+            <td class="text-right font-mono">{{ cat.viewCount }}</td>
+            <td class="text-right font-mono">{{ cat.percentage | number:'1.1-1' }}%</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+
+  @if (selectedReportType() === 'department-stats' && departmentStatsData()) {
+  <div class="table-card">
+    <div class="table-header">
+      <div class="table-header-left">
+        <h3 class="table-title">Department Statistics</h3>
+        <span class="table-badge">{{ departmentStatsData()!.totalUploaded }} Total Uploads</span>
+      </div>
+      <div class="table-export-group">
+        <button type="button" class="btn-table-export" (click)="onExportPdf()" title="Download PDF">
+          <span>📄 PDF</span>
+        </button>
+        <button type="button" class="btn-table-export" (click)="onExportExcel()" title="Download Excel">
+          <span>📊 Excel</span>
+        </button>
+      </div>
+    </div>
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>DEPARTMENT</th>
+            <th>ZONE</th>
+            <th class="text-right">SCANNED</th>
+            <th class="text-right">INDEXED</th>
+            <th class="text-right">UPLOADED</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (dept of departmentStatsData()!.departments; track dept.departmentId) {
+          <tr>
+            <td class="font-bold">{{ dept.departmentName }}</td>
+            <td>{{ dept.zone }}</td>
+            <td class="text-right font-mono">{{ dept.scannedCount }}</td>
+            <td class="text-right font-mono">{{ dept.indexedCount }}</td>
+            <td class="text-right font-mono">{{ dept.uploadedCount }}</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+
+  @if (selectedReportType() === 'document-audit') {
+  <div class="table-card audit-compliance-card">
+    <div class="table-header">
+      <div class="table-header-left">
+        <h3 class="table-title">🛡️ Document Audit Trail & Access Compliance Log</h3>
+        <span class="table-badge">{{ auditTotalCount() }} Audit Records</span>
+      </div>
+      <div class="table-export-group">
+        <button type="button" class="btn-table-export" (click)="onExportExcel()" title="Download Excel">
+          <span>📊 Export Excel (.xlsx)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Action & Search Filter Bar -->
+    <div class="audit-filter-bar">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" placeholder="Search by Deed No, User, IP, or Action..." [ngModel]="auditSearch()"
+          (ngModelChange)="auditSearch.set($event); onAuditSearch()" class="audit-search-input" />
+      </div>
+      <div class="filter-group">
+        <label class="filter-label">Action Filter:</label>
+        <select [ngModel]="auditActionType()" (ngModelChange)="onAuditActionTypeChange($event)" class="audit-select">
+          <option value="all">All Actions</option>
+          <option value="DOC_VIEW">Views</option>
+          <option value="DOC_DOWNLOAD">Downloads</option>
+          <option value="DOC_CREATE">Uploads / Creations</option>
+          <option value="DOC_DELETE">Deletions</option>
+          <option value="DOC_RESTORE">Restorations</option>
+          <option value="DOC_SHARE">Shared Links</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>TIME (IST)</th>
+            <th>ACTION</th>
+            <th>DOC ID / REF</th>
+            <th>DESCRIPTION</th>
+            <th>USER / ROLE</th>
+            <th>ZONE / DEPT</th>
+            <th>IP & NETWORK</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (auditTrailData().length === 0) {
+          <tr>
+            <td colspan="7" class="text-center py-8 text-secondary">
+              No document audit trail records match the selected filters.
+            </td>
+          </tr>
+          } @else {
+          @for (item of auditTrailData(); track item.auditTrailId) {
+          <tr>
+            <td class="font-mono text-sm whitespace-nowrap">
+              {{ item.createdAt | date:'dd-MMM-yyyy hh:mm a' }}
+            </td>
+            <td>
+              <span class="action-tag" [attr.data-action]="item.actionType">
+                {{ item.actionType }}
+              </span>
+            </td>
+            <td class="font-bold">
+              #{{ item.documentId }}
+              @if (item.documentNumber) {
+              <div class="text-xs text-secondary font-mono">{{ item.documentNumber }}</div>
+              }
+            </td>
+            <td class="text-sm max-w-xs">{{ item.actionDescription }}</td>
+            <td>
+              <div class="font-semibold">{{ item.userName || 'System / External' }}</div>
+              <div class="text-xs text-secondary">{{ item.userRole || 'User' }}</div>
+            </td>
+            <td>
+              <div>{{ item.zoneName || '-' }}</div>
+              <div class="text-xs text-secondary">{{ item.departmentName || '-' }}</div>
+            </td>
+            <td>
+              <div class="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded inline-block">{{ item.ipAddress }}</div>
+              <div class="text-xs mt-0.5"
+                [ngClass]="item.locationOrBranch?.includes('Ludhiana') || item.locationOrBranch?.includes('Intranet') ? 'text-emerald-700 font-medium' : 'text-slate-600'">
+                📍 {{ item.locationOrBranch || 'Verified Network' }}
+              </div>
+            </td>
+          </tr>
+          }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    @if (totalAuditPages() > 1) {
+    <div class="table-pagination">
+      <span class="pagination-info">Page {{ auditPage() }} of {{ totalAuditPages() }} ({{ auditTotalCount() }}
+        total)</span>
+      <div class="pagination-controls">
+        <button type="button" class="btn-page" [disabled]="auditPage() <= 1" (click)="goToAuditPage(auditPage() - 1)">
+          Previous
+        </button>
+        <button type="button" class="btn-page" [disabled]="auditPage() >= totalAuditPages()"
+          (click)="goToAuditPage(auditPage() + 1)">
+          Next
+        </button>
+      </div>
+    </div>
+    }
+  </div>
+  }
+
+  <!-- ========================================================================= -->
+  <!-- 8. PHYSICAL INTAKE & SCAN REPORT (BLOCK, SCAN BY, SCAN DATE)              -->
+  <!-- ========================================================================= -->
+  @if (selectedReportType() === 'physical-intake-scan') {
+  <div class="table-card">
+    <div class="table-header">
+      <div class="table-header-left">
+        <h3 class="table-title">🖨️ Physical Intake & Scan Report</h3>
+        <span class="table-badge">{{ intakeScanTotal() }} Files</span>
+      </div>
+
+      <div class="maker-filter-row" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+        <div class="search-input-wrapper-sm">
+          <span class="search-icon">🔍</span>
+          <input type="text" class="filter-input-sm" placeholder="Search File #, Title, Scan By..."
+            [ngModel]="intakeScanSearch()" (ngModelChange)="intakeScanSearch.set($event)"
+            (keyup.enter)="onIntakeScanFilterChange()" />
+          @if (intakeScanSearch()) {
+          <button type="button" class="clear-btn-sm"
+            (click)="intakeScanSearch.set(''); onIntakeScanFilterChange()">✕</button>
+          }
+        </div>
+
+        <select class="filter-select-sm" [ngModel]="intakeScanWardId()"
+          (ngModelChange)="intakeScanWardId.set($event); onIntakeScanFilterChange()">
+          <option value="all">All Blocks</option>
+          @for (b of intakeBlockOptions(); track b.id) {
+          <option [value]="b.id">{{ b.name }}</option>
+          }
+        </select>
+
+        <select class="filter-select-sm" [ngModel]="intakeScanDeptId()"
+          (ngModelChange)="intakeScanDeptId.set($event); onIntakeScanFilterChange()">
+          <option value="all">All Departments</option>
+          @for (d of intakeDeptOptions(); track d.id) {
+          <option [value]="d.id">{{ d.name }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>S.NO</th>
+            <th>FILE NUMBER</th>
+            <th>FILE TITLE / NAME</th>
+            <th>YEAR</th>
+            <th>ZONE</th>
+            <th>BLOCK</th>
+            <th>DEPARTMENT</th>
+            <th>CATEGORY</th>
+            <th>RECEIVED DATE</th>
+            <th>SCAN BY</th>
+            <th>SCAN DATE</th>
+            <th>RETURN DATE</th>
+            <th>RECEIVED BY</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (intakeScanRecords().length === 0) {
+          <tr>
+            <td colspan="13" class="text-center py-8 text-secondary">
+              No physical intake & scan records match the selected filters.
+            </td>
+          </tr>
+          } @else {
+          @for (item of intakeScanRecords(); track item.docIndexId; let i = $index) {
+          <tr>
+            <td class="font-mono text-sm">{{ (intakeScanPage() - 1) * intakeScanPageSize() + i + 1 }}</td>
+            <td class="font-mono font-bold">{{ item.fileNumber }}</td>
+            <td>{{ item.fileName || '—' }}</td>
+            <td>{{ item.year || '—' }}</td>
+            <td>{{ item.zoneName || '—' }}</td>
+            <td>{{ getIntakeBlockDisplay(item) }}</td>
+            <td>{{ item.departmentName || '—' }}</td>
+            <td>{{ item.categoryName || '—' }}</td>
+            <td class="font-mono text-sm whitespace-nowrap">{{ formatDdMmYyyy(item.docReceivedDate) }}</td>
+            <td>{{ item.scanBy || '—' }}</td>
+            <td class="font-mono text-sm whitespace-nowrap">{{ formatDdMmYyyy(item.scanDate) }}</td>
+            <td class="font-mono text-sm whitespace-nowrap">{{ item.docReturnDate ? formatDdMmYyyy(item.docReturnDate) :
+              'Pending' }}</td>
+            <td>{{ item.createdByName || 'Supervisor' }}</td>
+          </tr>
+          }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (totalIntakeScanPages() > 1) {
+    <div class="table-pagination">
+      <span class="pagination-info">Page {{ intakeScanPage() }} of {{ totalIntakeScanPages() }} ({{ intakeScanTotal() }}
+        total)</span>
+      <div class="pagination-controls">
+        <button type="button" class="btn-page" [disabled]="intakeScanPage() <= 1"
+          (click)="goToIntakeScanPage(intakeScanPage() - 1)">
+          Previous
+        </button>
+        <button type="button" class="btn-page" [disabled]="intakeScanPage() >= totalIntakeScanPages()"
+          (click)="goToIntakeScanPage(intakeScanPage() + 1)">
+          Next
+        </button>
+      </div>
+    </div>
+    }
+  </div>
+  }
+  <!-- ========================================================================= -->
+  <!-- 9. SCANNED BY & SCAN DATE STATS REPORT                                    -->
+  <!-- ========================================================================= -->
+  @if (selectedReportType() === 'scanned-by-report') {
+  <div class="kpi-grid">
+    <div class="kpi-card highlight-blue">
+      <div class="kpi-icon-wrap">📄</div>
+      <div class="kpi-content">
+        <span class="kpi-title">Total Files Scanned</span>
+        <div class="kpi-value-row">
+          <span class="kpi-val">{{ totalScannedFilesStat() | number }}</span>
+          <span class="kpi-unit">files</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-card highlight-purple">
+      <div class="kpi-icon-wrap">📑</div>
+      <div class="kpi-content">
+        <span class="kpi-title">Total Pages Scanned</span>
+        <div class="kpi-value-row">
+          <span class="kpi-val">{{ totalScannedPagesStat() | number }}</span>
+          <span class="kpi-unit">pages</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-card highlight-green">
+      <div class="kpi-icon-wrap">👤</div>
+      <div class="kpi-content">
+        <span class="kpi-title">Scanner Persons</span>
+        <div class="kpi-value-row">
+          <span class="kpi-val">{{ totalScannerPersonsStat() }}</span>
+          <span class="kpi-unit">scanners</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-card highlight-amber">
+      <div class="kpi-icon-wrap">📅</div>
+      <div class="kpi-content">
+        <span class="kpi-title">Active Scan Dates</span>
+        <div class="kpi-value-row">
+          <span class="kpi-val">{{ distinctScanDatesStat() }}</span>
+          <span class="kpi-unit">days</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-card highlight-today">
+      <div class="kpi-icon-wrap">🏆</div>
+      <div class="kpi-content">
+        <span class="kpi-title">Top Scanner</span>
+        <div class="kpi-value-row">
+          @if (topScannerStat(); as top) {
+          <span class="kpi-val" style="font-size: 1.05rem;">{{ top.scanBy }}</span>
+          <span class="kpi-sub-badge badge-today">{{ top.totalFilesScanned | number }} files</span>
+          } @else {
+          <span class="kpi-val">—</span>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  @if (barChartData()) {
+  <div class="charts-grid">
+    <div class="chart-card" style="grid-column: 1 / -1;">
+      <h3 class="chart-title">Files Scanned by Person</h3>
+      <div class="chart-container">
+        <canvas baseChart [type]="'bar'" [data]="barChartData()!" [options]="barChartOptions"></canvas>
+      </div>
+    </div>
+  </div>
+  }
+
+  <div class="table-card">
+    <div class="table-header">
+      <div class="table-header-left">
+        <h3 class="table-title">🧾 Scanned By Statistics</h3>
+        <span class="table-badge">
+          {{ scannedByViewMode() === 'by-person' ? (scannedByStatsData()?.byScanner?.length || 0) + ' Scanners' :
+          (scannedByStatsData()?.byDateAndScanner?.length || 0) + ' Date Entries' }}
+        </span>
+      </div>
+
+      <div class="table-header-right" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+        <div style="display: inline-flex; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden;">
+          <button type="button" class="btn-page" style="border: none; border-radius: 0; padding: 6px 12px;"
+            [style.background]="scannedByViewMode() === 'by-person' ? '#1e3a8a' : '#ffffff'"
+            [style.color]="scannedByViewMode() === 'by-person' ? '#ffffff' : '#334155'"
+            (click)="setScannedByViewMode('by-person')">
+            👤 By Scanner Person
+          </button>
+          <button type="button" class="btn-page" style="border: none; border-radius: 0; padding: 6px 12px;"
+            [style.background]="scannedByViewMode() === 'by-date' ? '#1e3a8a' : '#ffffff'"
+            [style.color]="scannedByViewMode() === 'by-date' ? '#ffffff' : '#334155'"
+            (click)="setScannedByViewMode('by-date')">
+            📅 Date-wise &amp; Person
+          </button>
+        </div>
+
+        <div class="search-input-wrapper-sm">
+          <span class="search-icon">🔍</span>
+          <input type="text" class="filter-input-sm" placeholder="Search Scanner Name..." [ngModel]="scannedBySearch()"
+            (ngModelChange)="scannedBySearch.set($event)" (keyup.enter)="onScannedByFilterChange()" />
+          @if (scannedBySearch()) {
+          <button type="button" class="clear-btn-sm"
+            (click)="scannedBySearch.set(''); onScannedByFilterChange()">✕</button>
+          }
+        </div>
+
+        <div style="display: inline-flex; align-items: center; gap: 6px;">
+          <label style="font-size: 0.78rem; color: #475569; font-weight: 600;">From:</label>
+          <input type="date" class="filter-input-sm" [ngModel]="fromDate()"
+            (ngModelChange)="onFromDateChange($event)" title="From Date (Range Start)" />
+          <label style="font-size: 0.78rem; color: #475569; font-weight: 600;">To:</label>
+          <input type="date" class="filter-input-sm" [ngModel]="toDate()"
+            (ngModelChange)="onToDateChange($event)" title="To Date (Range End)" />
+        </div>
+
+        <div class="table-export-group">
+          <button type="button" class="btn-table-export" (click)="onExportPdf()" title="Download PDF">
+            <span>📄 PDF</span>
+          </button>
+          <button type="button" class="btn-table-export" (click)="onExportExcel()" title="Download Excel (.xlsx)">
+            <span>📊 Excel</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-container">
+      @if (scannedByViewMode() === 'by-person') {
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width: 70px;">S.NO</th>
+            <th>SCANNED BY (PERSON)</th>
+            <th class="text-right">TOTAL FILES SCANNED</th>
+            <th class="text-right">TOTAL PAGES SCANNED</th>
+            <th class="text-right">ACTIVE SCAN DAYS</th>
+            <th>FIRST SCAN DATE</th>
+            <th>LAST SCAN DATE</th>
+            <th class="text-center">BREAKDOWN</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of paginatedScannedByPerson(); track row.scanBy; let i = $index) {
+          <tr>
+            <td class="font-mono text-sm">{{ (scannedByPage() - 1) * scannedByPageSize() + i + 1 }}</td>
+            <td class="font-bold">{{ row.scanBy }}</td>
+            <td class="text-right font-mono font-bold" style="font-size: 0.95rem;">
+              <button type="button" class="btn-stat-link" (click)="openScannedFilesModal(row.scanBy)"
+                title="Click to view files scanned by {{ row.scanBy }}">
+                {{ row.totalFilesScanned | number }}
+              </button>
+            </td>
+            <td class="text-right font-mono font-bold" style="color: #059669; font-size: 0.95rem;">
+              {{ (row.totalPagesScanned ?? row.totalFilesScanned) | number }}
+            </td>
+            <td class="text-right font-mono">{{ row.activeScanDays | number }}</td>
+            <td class="font-mono text-sm whitespace-nowrap">{{ formatDdMmYyyy(row.firstScanDate) }}</td>
+            <td class="font-mono text-sm whitespace-nowrap">{{ formatDdMmYyyy(row.lastScanDate) }}</td>
+            <td class="text-center">
+              <div style="display: flex; gap: 6px; justify-content: center; align-items: center;">
+                <button type="button" class="btn-view-files"
+                  (click)="openScannedFilesModal(row.scanBy)" title="View files scanned by {{ row.scanBy }}">
+                  📁 View Files
+                </button>
+                <button type="button" class="btn-page" style="padding: 4px 10px; font-size: 0.78rem;"
+                  (click)="onSelectScannerDrilldown(row.scanBy)" title="View Date Breakdown">
+                  View Dates →
+                </button>
+              </div>
+            </td>
+          </tr>
+          } @empty {
+          <tr>
+            <td colspan="8" class="text-center py-8 text-secondary">
+              No scan statistics found for the selected date range or filters.
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+      } @else {
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width: 70px;">S.NO</th>
+            <th>SCAN DATE</th>
+            <th>SCANNED BY (PERSON)</th>
+            <th class="text-right">FILES SCANNED</th>
+            <th class="text-right">PAGES SCANNED</th>
+            <th class="text-center" style="width: 130px;">ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of paginatedScannedByDate(); track (row.scanDate || '') + '_' + row.scanBy; let i = $index) {
+          <tr>
+            <td class="font-mono text-sm">{{ (scannedByPage() - 1) * scannedByPageSize() + i + 1 }}</td>
+            <td class="font-mono text-sm whitespace-nowrap">
+              @if (row.scanDate) {
+              <button type="button"
+                style="background: none; border: none; color: #1d4ed8; font-weight: 600; cursor: pointer; padding: 0; font-family: inherit;"
+                title="Filter by this date" (click)="onSelectDateDrilldown(row.scanDate)">
+                {{ formatDdMmYyyy(row.scanDate) }}
+              </button>
+              } @else {
+              <span>—</span>
+              }
+            </td>
+            <td class="font-bold">{{ row.scanBy }}</td>
+            <td class="text-right font-mono font-bold" style="font-size: 0.95rem;">
+              <button type="button" class="btn-stat-link" (click)="openScannedFilesModal(row.scanBy, row.scanDate)"
+                title="Click to view files scanned by {{ row.scanBy }} on this date">
+                {{ row.filesScanned | number }}
+              </button>
+            </td>
+            <td class="text-right font-mono font-bold" style="color: #059669; font-size: 0.95rem;">
+              {{ (row.pagesScanned ?? row.filesScanned) | number }}
+            </td>
+            <td class="text-center">
+              <button type="button" class="btn-view-files"
+                (click)="openScannedFilesModal(row.scanBy, row.scanDate)"
+                title="View files scanned by {{ row.scanBy }} on this date">
+                📁 View Files
+              </button>
+            </td>
+          </tr>
+          } @empty {
+          <tr>
+            <td colspan="6" class="text-center py-8 text-secondary">
+              No date-wise scan statistics found for the selected filters.
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+      }
+    </div>
+
+    <!-- Pagination -->
+    @if (scannedByCurrentListLength() > 0) {
+    <div class="pagination">
+      <div class="pagination-info">
+        Showing {{ scannedByStartRecord() }} to {{ scannedByEndRecord() }} of {{ scannedByCurrentListLength() }} {{
+        scannedByViewMode() === 'by-person' ? 'scanners' : 'date entries' }}
+      </div>
+      <div class="pagination-controls">
+        <div class="page-size-selector">
+          <label for="scannedByPageSize">Rows per page:</label>
+          <select id="scannedByPageSize" [ngModel]="scannedByPageSize()"
+            (ngModelChange)="onScannedByPageSizeChange($event)">
+            <option [ngValue]="10">10</option>
+            <option [ngValue]="25">25</option>
+            <option [ngValue]="50">50</option>
+            <option [ngValue]="100">100</option>
+          </select>
+        </div>
+        <div class="page-nav-group" style="display: flex; gap: 4px; align-items: center;">
+          <button type="button" class="btn-page" [disabled]="scannedByPage() === 1" (click)="goToScannedByPage(1)"
+            title="First Page">&laquo;</button>
+          <button type="button" class="btn-page" [disabled]="scannedByPage() === 1"
+            (click)="goToScannedByPage(scannedByPage() - 1)" title="Previous Page">&lsaquo;</button>
+          <span class="page-indicator" style="padding: 0 8px; font-weight: 600; color: #475569;">
+            Page {{ scannedByPage() }} of {{ totalScannedByPages() }}
+          </span>
+          <button type="button" class="btn-page" [disabled]="scannedByPage() === totalScannedByPages()"
+            (click)="goToScannedByPage(scannedByPage() + 1)" title="Next Page">&rsaquo;</button>
+          <button type="button" class="btn-page" [disabled]="scannedByPage() === totalScannedByPages()"
+            (click)="goToScannedByPage(totalScannedByPages())" title="Last Page">&raquo;</button>
+        </div>
+      </div>
+    </div>
+    }
+  </div>
+  }
+  }
+
+  <!-- ========================================================================= -->
+  <!-- SCANNED FILES MODAL DIALOG (ITEMIZED FILE LIST)                           -->
+  <!-- ========================================================================= -->
+  @if (scannedFilesModalOpen()) {
+  <div class="modal-backdrop" (click)="closeScannedFilesModal()">
+    <div class="modal-dialog-large" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-header-left">
+          <h2 class="modal-title">{{ scannedFilesModalTitle() }}</h2>
+          <div class="modal-badges">
+            <span class="badge-stat files-badge">
+              📄 {{ (scannedFilesData()?.totalCount || 0) | number }} Files
+            </span>
+            <span class="badge-stat pages-badge">
+              📑 {{ (scannedFilesData()?.totalPages || 0) | number }} Pages
+            </span>
+          </div>
+        </div>
+        <button type="button" class="modal-close-btn" (click)="closeScannedFilesModal()" title="Close dialog">
+          ✕
+        </button>
+      </div>
+
+      <div class="modal-toolbar">
+        <div class="search-input-wrapper-modal">
+          <span class="search-icon">🔍</span>
+          <input type="text" class="modal-search-input"
+            placeholder="Search by index number, file name, zone, block..."
+            [ngModel]="scannedFilesSearch()"
+            (ngModelChange)="scannedFilesSearch.set($event)"
+            (keyup.enter)="onScannedFilesSearch()" />
+          @if (scannedFilesSearch()) {
+          <button type="button" class="clear-btn-sm" (click)="scannedFilesSearch.set(''); onScannedFilesSearch()">✕</button>
+          }
+        </div>
+        <button type="button" class="btn-modal-apply" (click)="onScannedFilesSearch()" title="Apply search">
+          Search
+        </button>
+        <button type="button" class="btn-export-excel-modal" (click)="exportScannedFilesListExcel()" title="Export this files list to Excel">
+          📊 Export Excel
+        </button>
+      </div>
+
+      <div class="modal-body-table-wrapper">
+        @if (scannedFilesLoading()) {
+        <div class="modal-loading-state">
+          <div class="spinner"></div>
+          <span>Loading scanned files...</span>
+        </div>
+        } @else {
+        <table class="data-table modal-data-table">
+          <thead>
+            <tr>
+              <th style="width: 60px;">S.NO</th>
+              <th>INDEX NUMBER</th>
+              <th>FILE NAME</th>
+              <th class="text-right">PAGES</th>
+              <th>SCANNED BY</th>
+              <th>SCANNED DATE</th>
+              <th>ZONE</th>
+              <th>BLOCK</th>
+              <th>DEPARTMENT</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (file of scannedFilesData()?.items || []; track file.docIndexId; let i = $index) {
+            <tr>
+              <td class="font-mono text-sm text-center">
+                {{ (scannedFilesPage() - 1) * scannedFilesPageSize() + i + 1 }}
+              </td>
+              <td class="font-mono font-bold" style="color: #1e3a8a;">
+                {{ file.fileNumber || '—' }}
+              </td>
+              <td class="font-semibold text-primary">
+                {{ file.fileName || '—' }}
+              </td>
+              <td class="text-right font-mono font-bold" style="color: #059669; font-size: 0.95rem;">
+                {{ file.pageCount | number }}
+              </td>
+              <td>
+                <span class="scanner-tag">{{ file.scanBy || 'Not Specified' }}</span>
+              </td>
+              <td class="font-mono text-sm whitespace-nowrap">
+                {{ formatDdMmYyyy(file.scanDate) }}
+              </td>
+              <td>
+                {{ file.zoneName || '—' }}
+              </td>
+              <td>
+                <span class="block-badge">{{ file.wardName || '—' }}</span>
+              </td>
+              <td class="text-sm">
+                {{ file.departmentName || '—' }}
+              </td>
+            </tr>
+            } @empty {
+            <tr>
+              <td colspan="9" class="text-center py-8 text-secondary">
+                No scanned files found matching your search.
+              </td>
+            </tr>
+            }
+          </tbody>
+        </table>
+        }
+      </div>
+
+      <!-- Modal Footer with Pagination -->
+      <div class="modal-footer">
+        <div class="pagination-info">
+          Showing {{ scannedFilesStartRecord() }} to {{ scannedFilesEndRecord() }} of {{ scannedFilesData()?.totalCount || 0 }} files
+        </div>
+        <div class="pagination-controls">
+          <div class="page-size-selector">
+            <label for="scannedFilesPageSize">Rows:</label>
+            <select id="scannedFilesPageSize" [ngModel]="scannedFilesPageSize()"
+              (ngModelChange)="onScannedFilesPageSizeChange($event)">
+              <option [ngValue]="10">10</option>
+              <option [ngValue]="20">20</option>
+              <option [ngValue]="50">50</option>
+              <option [ngValue]="100">100</option>
+            </select>
+          </div>
+          <div class="page-nav-group" style="display: flex; gap: 4px; align-items: center;">
+            <button type="button" class="btn-page" [disabled]="scannedFilesPage() === 1" (click)="goToScannedFilesPage(1)"
+              title="First Page">&laquo;</button>
+            <button type="button" class="btn-page" [disabled]="scannedFilesPage() === 1"
+              (click)="goToScannedFilesPage(scannedFilesPage() - 1)" title="Previous Page">&lsaquo;</button>
+            <span class="page-indicator" style="padding: 0 8px; font-weight: 600; color: #475569;">
+              Page {{ scannedFilesPage() }} of {{ totalScannedFilesModalPages() }}
+            </span>
+            <button type="button" class="btn-page" [disabled]="scannedFilesPage() === totalScannedFilesModalPages()"
+              (click)="goToScannedFilesPage(scannedFilesPage() + 1)" title="Next Page">&rsaquo;</button>
+            <button type="button" class="btn-page" [disabled]="scannedFilesPage() === totalScannedFilesModalPages()"
+              (click)="goToScannedFilesPage(totalScannedFilesModalPages())" title="Last Page">&raquo;</button>
+          </div>
+          <button type="button" class="btn-modal-close" (click)="closeScannedFilesModal()">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+</div>

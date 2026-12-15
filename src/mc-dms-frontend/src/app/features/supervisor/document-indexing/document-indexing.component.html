@@ -1,0 +1,994 @@
+<div class="indexing-container">
+  <!-- Page Header -->
+  <header class="page-header">
+    <div class="header-left">
+      <div class="icon-badge">
+        <i class="fa-solid fa-folder-plus"></i>
+      </div>
+      <div>
+        <h1 class="page-title">Physical Intake & Document Receiving</h1>
+        <p class="page-subtitle">Log physical records, record document receiving, and track departmental return schedules.</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" (click)="toggleForm()">
+        <i class="fa-solid" [ngClass]="isFormOpen() ? 'fa-minus' : 'fa-plus'"></i>
+        <span>{{ isFormOpen() ? 'Collapse Intake Form' : 'New Physical Intake' }}</span>
+      </button>
+      <button class="btn btn-excel-import" (click)="openBulkImportModal()" title="Download Excel template and bulk import document indices">
+        <i class="fa-solid fa-file-excel"></i>
+        <span>Excel Bulk Intake</span>
+      </button>
+      <button class="btn btn-secondary" (click)="refreshAll()" [disabled]="loading()">
+        <i class="fa-solid fa-arrows-rotate" [class.fa-spin]="loading()"></i>
+        <span>Refresh</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- KPI Overview Metrics -->
+  <section class="kpi-grid">
+    <div class="kpi-card kpi-total">
+      <div class="kpi-icon">
+        <i class="fa-solid fa-folder-tree"></i>
+      </div>
+      <div class="kpi-info">
+        <span class="kpi-label">Received by Me</span>
+        <div class="kpi-value-wrap">
+          <span class="kpi-value">{{ (kpis().myTotalIndexCount ?? kpis().totalIndexCount) | number }}</span>
+          <span class="kpi-badge-total" title="Total physical files received across all supervisors">Total Received: {{ kpis().totalIndexCount | number }}</span>
+        </div>
+        <span class="kpi-desc">Physical files received & registered by you</span>
+      </div>
+    </div>
+
+    <div class="kpi-card kpi-today">
+      <div class="kpi-icon">
+        <i class="fa-solid fa-calendar-check"></i>
+      </div>
+      <div class="kpi-info">
+        <span class="kpi-label">Today's Intake (By Me)</span>
+        <div class="kpi-value-wrap">
+          <span class="kpi-value">{{ (kpis().myTodayIndexCount ?? kpis().todayIndexCount) | number }}</span>
+          <span class="kpi-badge-today" title="Total physical intake today across all supervisors">Today's Total: {{ kpis().todayIndexCount | number }}</span>
+        </div>
+        <span class="kpi-desc">Files registered by you today</span>
+      </div>
+    </div>
+
+    <div class="kpi-card kpi-returned">
+      <div class="kpi-icon">
+        <i class="fa-solid fa-check-double"></i>
+      </div>
+      <div class="kpi-info">
+        <span class="kpi-label">Returned to Dept</span>
+        <div class="kpi-value-wrap">
+          <span class="kpi-value">{{ (kpis().myReturnedCount ?? kpis().returnedCount) | number }}</span>
+          <span class="kpi-badge-returned" title="Total returned files across all supervisors">Total Returned: {{ kpis().returnedCount | number }}</span>
+        </div>
+        <span class="kpi-desc">Dispatched back from your intake</span>
+      </div>
+    </div>
+
+    <div class="kpi-card kpi-pending">
+      <div class="kpi-icon">
+        <i class="fa-solid fa-clock-rotate-left"></i>
+      </div>
+      <div class="kpi-info">
+        <span class="kpi-label">My Pending Return</span>
+        <div class="kpi-value-wrap">
+          <span class="kpi-value">{{ (kpis().myPendingReturnCount ?? kpis().pendingReturnCount) | number }}</span>
+          <span class="kpi-badge-pending" title="Total pending return files across all supervisors">Total Pending: {{ kpis().pendingReturnCount | number }}</span>
+        </div>
+        <span class="kpi-desc">In scanning custody from your intake</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Intake Form Section (Collapsible) -->
+  @if (isFormOpen()) {
+    <section class="form-card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <i class="fa-solid fa-pen-to-square"></i>
+          <div>
+            <h2 class="card-title">Physical Intake & File Receiving Form</h2>
+            <p class="card-subtitle">Complete physical document metadata. File Number uniquely maps with future scanning records.</p>
+          </div>
+        </div>
+      </div>
+
+      <form [formGroup]="indexForm" (ngSubmit)="onSubmit()" class="intake-form">
+        <div class="form-grid">
+          <!-- Zone Dropdown (Sticky across entries) -->
+          <div class="form-group">
+            <label for="zoneId">
+              Zone <span class="required">*</span>
+              <span class="sticky-hint" title="Retained for consecutive entries"><i class="fa-solid fa-thumbtack"></i> Sticky</span>
+            </label>
+            <div class="input-wrapper">
+              <i class="fa-solid fa-map-location-dot input-icon"></i>
+              <select
+                id="zoneId"
+                formControlName="zoneId"
+                class="form-control select-control"
+                [class.is-invalid]="f['zoneId'].touched && f['zoneId'].invalid"
+              >
+                @if (loadingZones()) {
+                  <option value="" disabled>Loading zones...</option>
+                } @else if (zones().length === 0) {
+                  <option value="" disabled>-- No zones available --</option>
+                } @else {
+                  <option value="" disabled>-- Select Zone --</option>
+                  @for (zone of zones(); track zone.id) {
+                    <option [value]="zone.id">{{ zone.name }}</option>
+                  }
+                }
+              </select>
+            </div>
+            @if (f['zoneId'].touched && f['zoneId'].invalid) {
+              <span class="error-msg">Zone selection is required.</span>
+            }
+          </div>
+
+          <!-- Block Dropdown (Sticky across entries) -->
+          <div class="form-group">
+            <label for="wardId">
+              Block <span class="required">*</span>
+              <span class="sticky-hint" title="Retained for consecutive entries"><i class="fa-solid fa-thumbtack"></i> Sticky</span>
+            </label>
+            <div class="input-wrapper">
+              <i class="fa-solid fa-location-crosshairs input-icon"></i>
+              <select
+                id="wardId"
+                formControlName="wardId"
+                class="form-control select-control"
+                [class.is-invalid]="f['wardId'].touched && f['wardId'].invalid"
+              >
+                @if (loadingWards()) {
+                  <option value="" disabled>Loading blocks...</option>
+                } @else if (!indexForm.get('zoneId')?.value) {
+                  <option value="" disabled>-- Select Zone first --</option>
+                } @else if (filteredWards().length === 0) {
+                  <option value="" disabled>-- No blocks for selected zone --</option>
+                } @else {
+                  <option value="" disabled>-- Select Block --</option>
+                  @for (ward of filteredWards(); track ward.id) {
+                    <option [value]="ward.id">{{ ward.name }}</option>
+                  }
+                }
+              </select>
+            </div>
+            @if (f['wardId'].touched && f['wardId'].invalid) {
+              <span class="error-msg">Block selection is required.</span>
+            }
+          </div>
+
+          <!-- File Number -->
+          <div class="form-group">
+            <label for="fileNumber">
+              File / Record Number <span class="required">*</span>
+            </label>
+            <div class="input-wrapper">
+              <i class="fa-solid fa-hashtag input-icon"></i>
+              <input
+                id="fileNumber"
+                type="text"
+                maxlength="100"
+                formControlName="fileNumber"
+                placeholder="e.g. NHR/ENG/2026/0481"
+                class="form-control"
+                [class.is-invalid]="f['fileNumber'].touched && f['fileNumber'].invalid"
+              />
+            </div>
+            @if (f['fileNumber'].touched && f['fileNumber'].invalid) {
+              <span class="error-msg">Valid File Number is required (max 100 characters).</span>
+            }
+          </div>
+
+          <!-- File Name / Subject -->
+          <div class="form-group span-2">
+            <label for="fileName">
+              File Title / Name
+            </label>
+            <div class="input-wrapper">
+              <i class="fa-solid fa-file-signature input-icon"></i>
+              <input
+                id="fileName"
+                type="text"
+                maxlength="500"
+                formControlName="fileName"
+                placeholder="e.g. Water Supply Project Tender & Clearance Deed (Optional)"
+                class="form-control"
+                [class.is-invalid]="f['fileName'].touched && f['fileName'].invalid"
+              />
+            </div>
+            @if (f['fileName'].touched && f['fileName'].invalid) {
+              <span class="error-msg">File title exceeds maximum length (500 characters).</span>
+            }
+          </div>
+
+          <!-- Year -->
+          <div class="form-group">
+            <label for="year">Document Year</label>
+            <div class="input-wrapper">
+              <i class="fa-solid fa-calendar input-icon"></i>
+              <input
+                id="year"
+                type="number"
+                min="1900"
+                [max]="currentYear"
+                formControlName="year"
+                [placeholder]="currentYear.toString()"
+                class="form-control"
+                [class.is-invalid]="f['year'].touched && f['year'].invalid"
+              />
+            </div>
+            @if (f['year'].touched && f['year'].invalid) {
+              @if (f['year'].hasError('max')) {
+                <span class="error-msg">Document Year cannot be greater than current year ({{ currentYear }}).</span>
+              } @else if (f['year'].hasError('min')) {
+                <span class="error-msg">Document Year must be 1900 or later.</span>
+              }
+            }
+          </div>
+
+          <!-- Department -->
+          <div class="form-group">
+            <label for="departmentId">Department <span class="required">*</span></label>
+            <div class="input-wrapper">
+              <i class="fa-solid fa-building-columns input-icon"></i>
+              <select
+                id="departmentId"
+                formControlName="departmentId"
+                class="form-control select-control"
+                [class.is-invalid]="f['departmentId'].touched && f['departmentId'].invalid"
+              >
+                <option value="" disabled>-- Select Department --</option>
+                @for (dept of departments(); track dept.id) {
+                  <option [value]="dept.id">{{ dept.name }}</option>
+                }
+              </select>
+            </div>
+            @if (f['departmentId'].touched && f['departmentId'].invalid) {
+              <span class="error-msg">Department selection is required.</span>
+            }
+          </div>
+
+          <!-- Category (Optional) -->
+          <div class="form-group">
+            <label for="categoryId">Category <span class="text-muted" style="font-size: 0.8rem; font-weight: normal;">(Optional)</span></label>
+            <div class="input-wrapper">
+              <i class="fa-solid fa-tag input-icon"></i>
+              <select
+                id="categoryId"
+                formControlName="categoryId"
+                class="form-control select-control"
+              >
+                @if (loadingCategories()) {
+                  <option value="" disabled>Loading categories...</option>
+                } @else if (categories().length === 0) {
+                  <option value="">-- No categories for selected department --</option>
+                } @else {
+                  <option value="">-- Select Category (Optional) --</option>
+                  @for (cat of categories(); track cat.id) {
+                    <option [value]="cat.id">{{ cat.name }}</option>
+                  }
+                }
+              </select>
+            </div>
+            <span class="field-hint" style="font-size: 0.75rem; color: #64748b; margin-top: 2px;">
+              Leave blank if category will be decided during scanning / metadata review.
+            </span>
+          </div>
+
+          <!-- Document Received Date -->
+          <div class="form-group">
+            <label for="docReceivedDate">Physical Received Date <span class="required">*</span></label>
+            <div class="input-wrapper">
+              <i class="fa-solid fa-inbox input-icon"></i>
+              <input
+                id="docReceivedDate"
+                type="date"
+                [max]="todayDate"
+                formControlName="docReceivedDate"
+                class="form-control"
+                [class.is-invalid]="f['docReceivedDate'].touched && f['docReceivedDate'].invalid"
+              />
+            </div>
+            @if (f['docReceivedDate'].touched && f['docReceivedDate'].invalid) {
+              @if (f['docReceivedDate'].hasError('maxDate')) {
+                <span class="error-msg">Physical Received Date cannot be greater than calendar date (today).</span>
+              } @else {
+                <span class="error-msg">Physical Received Date is required.</span>
+              }
+            }
+          </div>
+
+          <!-- Scan By (Optional) -->
+          <div class="form-group">
+            <label for="scanBy">Scan By</label>
+            <div class="input-wrapper">
+              <i class="fa-solid fa-user-gear input-icon"></i>
+              <input
+                id="scanBy"
+                type="text"
+                formControlName="scanBy"
+                class="form-control"
+                maxlength="150"
+                placeholder="Operator or scanner name"
+                [class.is-invalid]="f['scanBy'].touched && f['scanBy'].invalid"
+              />
+            </div>
+            @if (f['scanBy'].touched && f['scanBy'].hasError('maxlength')) {
+              <span class="error-msg">Scan By cannot exceed 150 characters.</span>
+            } @else {
+              <span class="field-help">Optional: operator or scanning agency name.</span>
+            }
+          </div>
+
+          <!-- Scan Date (Optional) -->
+          <div class="form-group">
+            <label for="scanDate">Scan Date</label>
+            <div class="input-wrapper">
+              <i class="fa-solid fa-calendar-day input-icon"></i>
+              <input
+                id="scanDate"
+                type="date"
+                [max]="todayDate"
+                formControlName="scanDate"
+                class="form-control"
+                [class.is-invalid]="f['scanDate'].touched && f['scanDate'].invalid"
+              />
+            </div>
+            @if (f['scanDate'].touched && f['scanDate'].hasError('maxDate')) {
+              <span class="error-msg">Scan Date cannot be greater than calendar date (today).</span>
+            } @else {
+              <span class="field-help">Optional: date when file was scanned.</span>
+            }
+          </div>
+
+          <!-- Document Return Date (Optional) -->
+          <!-- <div class="form-group">
+            <label for="docReturnDate">Expected / Actual Return Date (Optional)</label>
+            <div class="input-wrapper">
+              <i class="fa-solid fa-calendar-arrow-up input-icon"></i>
+              <input
+                id="docReturnDate"
+                type="date"
+                [min]="todayDate"
+                formControlName="docReturnDate"
+                class="form-control"
+                [class.is-invalid]="f['docReturnDate'].touched && f['docReturnDate'].invalid"
+              />
+            </div>
+            @if (f['docReturnDate'].touched && f['docReturnDate'].invalid) {
+              @if (f['docReturnDate'].hasError('minDate')) {
+                <span class="error-msg">Expected / Actual Return Date cannot be less than calendar date (today).</span>
+              }
+            } @else {
+              <span class="field-help">Leave empty if document is still in scanning process.</span>
+            }
+          </div> -->
+        </div>
+
+        @if (formError()) {
+          <div class="alert alert-danger">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <span>{{ formError() }}</span>
+          </div>
+        }
+
+        @if (formSuccess()) {
+          <div class="alert alert-success">
+            <i class="fa-solid fa-circle-check"></i>
+            <span>{{ formSuccess() }}</span>
+          </div>
+        }
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" [disabled]="submitting() || indexForm.invalid">
+            <i class="fa-solid" [ngClass]="submitting() ? 'fa-spinner fa-spin' : 'fa-check'"></i>
+            <span>{{ submitting() ? 'Saving Index Record...' : 'Save & Register Index' }}</span>
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="resetForm()" [disabled]="submitting()">
+            <i class="fa-solid fa-arrow-rotate-left"></i>
+            <span>Reset Fields</span>
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <!-- Registry / Data Grid Section -->
+  <section class="grid-card">
+    <div class="card-header flex-wrap">
+      <div class="card-title-group">
+        <i class="fa-solid fa-table-list"></i>
+        <div>
+          <h2 class="card-title">Document Receiving Registry</h2>
+          <p class="card-subtitle">Showing physical intake entries. Filter, search, and update document return dates.</p>
+        </div>
+      </div>
+
+      <!-- Search & Filters -->
+      <div class="filter-toolbar">
+        <div class="search-box">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input
+            type="text"
+            maxlength="100"
+            placeholder="Search File # or Name..."
+            [value]="searchTerm()"
+            (input)="onSearchInput($event)"
+            class="search-input"
+          />
+          @if (searchTerm()) {
+            <button class="clear-search-btn" (click)="clearSearch()">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          }
+        </div>
+
+        <div class="filter-select">
+          <select [value]="selectedDepartmentId() ?? ''" (change)="onDepartmentFilterChange($event)">
+            <option value="">All Departments</option>
+            @for (dept of departments(); track dept.id) {
+              <option [value]="dept.id">{{ dept.name }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="export-actions">
+          <button class="btn btn-export-excel btn-import-shortcut" (click)="openBulkImportModal()" title="Upload Excel spreadsheet to bulk create document indices">
+            <i class="fa-solid fa-file-arrow-up"></i>
+            <span>Import Excel</span>
+          </button>
+          <button class="btn btn-export-excel" (click)="downloadExcel()" title="Export filtered records to Excel/CSV">
+            <i class="fa-solid fa-file-excel"></i>
+            <span>Export Excel</span>
+          </button>
+          <button class="btn btn-export-pdf" (click)="downloadPdf()" title="Download printable PDF report">
+            <i class="fa-solid fa-file-pdf"></i>
+            <span>Export PDF</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Data Table -->
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="th-sno">S.No</th>
+            <th>File Number</th>
+            <th>File Name / Title</th>
+            <th>Year</th>
+            <th>Zone / Block</th>
+            <th>Department</th>
+            <th>Category</th>
+            <th>Received Date</th>
+            <th>Scan By</th>
+            <th>Scan Date</th>
+            <th>Return Status</th>
+            <th>Received By</th>
+            <th class="text-center th-actions">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            <tr>
+              <td colspan="13" class="loading-cell">
+                <i class="fa-solid fa-spinner fa-spin"></i>
+                <span>Loading received records...</span>
+              </td>
+            </tr>
+          } @else if (records().length === 0) {
+            <tr>
+              <td colspan="13" class="empty-cell">
+                <i class="fa-solid fa-inbox empty-icon"></i>
+                <p>No document index records found matching your criteria.</p>
+                <button class="btn btn-outline" (click)="toggleForm()">
+                  <i class="fa-solid fa-plus"></i>
+                  <span>Create First Index</span>
+                </button>
+              </td>
+            </tr>
+          } @else {
+            @for (record of records(); track record.docIndexId; let i = $index) {
+              <tr>
+                <td class="td-sno">
+                  <span class="sno-badge">{{ (currentPage() - 1) * pageSize() + i + 1 }}</span>
+                </td>
+                <td>
+                  <span class="file-badge">
+                    <i class="fa-solid fa-hashtag"></i>
+                    {{ record.fileNumber }}
+                  </span>
+                </td>
+                <td>
+                  <div class="file-name-cell" [title]="record.fileName || ''">
+                    {{ record.fileName || '—' }}
+                  </div>
+                </td>
+                <td>
+                  <span class="year-badge">{{ record.year || '—' }}</span>
+                </td>
+                <td>
+                  <div class="zone-ward-cell">
+                    <span class="zone-badge" [title]="record.zoneName || (record.zoneId ? 'Zone #' + record.zoneId : '')">
+                      <i class="fa-solid fa-map-pin"></i>
+                      {{ record.zoneName || (record.zoneId ? 'Z-' + record.zoneId : '-') }}
+                    </span>
+                    <span class="ward-badge" [title]="getBlockDisplay(record)">
+                      {{ getBlockDisplay(record) }}
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <span class="dept-chip">
+                    {{ record.departmentName || 'Dept #' + record.departmentId }}
+                  </span>
+                </td>
+                <td>
+                  <span class="cat-chip">
+                    {{ record.categoryName || '—' }}
+                  </span>
+                </td>
+                <td>
+                  <span class="date-text">
+                    {{ record.docReceivedDate | date: 'dd-MM-yyyy' }}
+                  </span>
+                </td>
+                <td>
+                  <span class="user-meta" [title]="record.scanBy || 'Not recorded'">
+                    {{ record.scanBy || '—' }}
+                  </span>
+                </td>
+                <td>
+                  <span class="date-text">
+                    {{ record.scanDate ? (record.scanDate | date: 'dd-MM-yyyy') : '—' }}
+                  </span>
+                </td>
+                <td>
+                  @if (record.docReturnDate) {
+                    <div
+                      class="status-returned"
+                      [class.status-future]="isFutureDate(record.docReturnDate)"
+                      [class.status-locked]="!isFutureDate(record.docReturnDate)"
+                      [title]="(isFutureDate(record.docReturnDate) ? 'Scheduled to return on ' : 'Returned on ') + (record.docReturnDate | date: 'mediumDate') + (!isFutureDate(record.docReturnDate) ? ' (Finalized - cannot be changed)' : '')"
+                    >
+                      <i class="fa-solid" [class.fa-calendar-days]="isFutureDate(record.docReturnDate)" [class.fa-circle-check]="!isFutureDate(record.docReturnDate)"></i>
+                      <span>{{ isFutureDate(record.docReturnDate) ? 'Return on' : 'Returned' }} ({{ record.docReturnDate | date: 'dd/MM' }})</span>
+                      @if (!isFutureDate(record.docReturnDate)) {
+                        <i class="fa-solid fa-lock lock-icon" title="Finalized - cannot be changed"></i>
+                      }
+                    </div>
+                  } @else if (canReturnDocument(record)) {
+                    <button
+                      type="button"
+                      class="status-pending-btn"
+                      (click)="openReturnModal(record)"
+                      title="Click to record return date"
+                    >
+                      <i class="fa-solid fa-hourglass-half"></i>
+                      <span>Pending Return</span>
+                      <i class="fa-solid fa-calendar-plus action-icon"></i>
+                    </button>
+                  } @else {
+                    <div
+                      class="status-pending-disabled"
+                      [title]="'Received by ' + getSupervisorName(record) + '. Only the intake supervisor or administrator can return this file.'"
+                    >
+                      <i class="fa-solid fa-clock"></i>
+                      <span>Pending Return</span>
+                      <span class="owner-pill">{{ getSupervisorName(record) }}</span>
+                    </div>
+                  }
+                </td>
+                <td>
+                  <span class="user-meta" [title]="'Received on ' + (record.createdDate | date: 'medium')">
+                    <i class="fa-solid fa-user-tie text-primary"></i>
+                    <span>{{ getSupervisorName(record) }}</span>
+                  </span>
+                </td>
+                <td class="text-center td-actions">
+                  @if (canDeleteIndex(record)) {
+                    <button
+                      type="button"
+                      class="btn-delete-index"
+                      (click)="confirmDeleteIndex(record)"
+                      [disabled]="record.hasDocument"
+                      [title]="record.hasDocument ? 'Cannot delete: A digitized document is already uploaded for this index.' : 'Delete this index entry directly'"
+                    >
+                      <i class="fa-solid fa-trash-can"></i>
+                      <span>Delete</span>
+                    </button>
+                  } @else {
+                    <span class="text-muted" title="Only the creator or admin can delete this index">-</span>
+                  }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination Controls -->
+    @if (!loading() && (totalCount() > 0 || records().length > 0)) {
+      <div class="pagination">
+        <div class="pagination-info">
+          Showing {{ paginationStart() }} to {{ paginationEnd() }} of {{ totalCount() }} records
+        </div>
+
+        <div class="pagination-controls">
+          <button
+            class="btn-page"
+            [disabled]="currentPage() <= 1 || loading()"
+            (click)="goToPage(1)"
+            title="First Page">
+            &laquo;
+          </button>
+          <button
+            class="btn-page"
+            [disabled]="currentPage() <= 1 || loading()"
+            (click)="goToPage(currentPage() - 1)"
+            title="Previous Page">
+            &lsaquo;
+          </button>
+
+          @for (p of visiblePages(); track p) {
+            <button
+              class="btn-page"
+              [class.active]="p === currentPage()"
+              [disabled]="loading()"
+              (click)="goToPage(p)">
+              {{ p }}
+            </button>
+          }
+
+          <button
+            class="btn-page"
+            [disabled]="currentPage() >= totalPages() || loading()"
+            (click)="goToPage(currentPage() + 1)"
+            title="Next Page">
+            &rsaquo;
+          </button>
+          <button
+            class="btn-page"
+            [disabled]="currentPage() >= totalPages() || loading()"
+            (click)="goToPage(totalPages())"
+            title="Last Page">
+            &raquo;
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- Edit Return Date Modal -->
+  @if (modalRecord()) {
+    <div class="modal-backdrop" (click)="closeReturnModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <i class="fa-solid fa-calendar-check text-primary"></i>
+            <div>
+              <h3 class="modal-title">Confirm Document Return</h3>
+              <p class="modal-subtitle">Physical document intake return custody confirmation.</p>
+            </div>
+          </div>
+          <button class="modal-close-btn" (click)="closeReturnModal()">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Permanent confirmation warning -->
+          <div class="confirm-alert-box">
+            <i class="fa-solid fa-triangle-exclamation alert-icon"></i>
+            <div class="alert-content">
+              <strong class="alert-title">Are you sure you want to mark this document as returned?</strong>
+              <p class="alert-desc">
+                Please verify the return date carefully. Once confirmed and saved, the return date is permanent and <strong>cannot be changed</strong>.
+              </p>
+            </div>
+          </div>
+
+          <div class="record-summary-box">
+            <div class="summary-row">
+              <span class="summary-label">File Number:</span>
+              <span class="summary-value font-mono">{{ modalRecord()!.fileNumber }}</span>
+            </div>
+            <div class="summary-row">
+              <span class="summary-label">File Title:</span>
+              <span class="summary-value">{{ modalRecord()!.fileName || '—' }}</span>
+            </div>
+            <div class="summary-row">
+              <span class="summary-label">Department:</span>
+              <span class="summary-value">{{ modalRecord()!.departmentName || 'General' }}</span>
+            </div>
+            <div class="summary-row">
+              <span class="summary-label">Received Date:</span>
+              <span class="summary-value">{{ modalRecord()!.docReceivedDate | date: 'dd MMM yyyy' }}</span>
+            </div>
+          </div>
+
+          <div class="form-group mt-4">
+            <label for="modalReturnDate">
+              Physical Return Date <span class="required">*</span>
+            </label>
+            <div class="input-wrapper">
+              <i class="fa-solid fa-calendar-day input-icon"></i>
+              <input
+                id="modalReturnDate"
+                type="date"
+                [min]="todayDate"
+                [(ngModel)]="modalReturnDateInput"
+                class="form-control"
+                [class.is-invalid]="modalReturnDateInput && modalReturnDateInput < todayDate"
+              />
+            </div>
+            @if (modalReturnDateInput && modalReturnDateInput < todayDate) {
+              <span class="error-msg">Return Date cannot be less than calendar date (today).</span>
+            }
+          </div>
+
+          @if (modalError()) {
+            <div class="alert alert-danger mt-3">
+              <i class="fa-solid fa-circle-exclamation"></i>
+              <span>{{ modalError() }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" (click)="closeReturnModal()" [disabled]="modalSaving()">
+            No, Cancel
+          </button>
+          <button
+            class="btn btn-primary"
+            (click)="saveReturnDate()"
+            [disabled]="modalSaving() || !modalReturnDateInput || modalReturnDateInput < todayDate"
+          >
+            <i class="fa-solid" [ngClass]="modalSaving() ? 'fa-spinner fa-spin' : 'fa-check-double'"></i>
+            <span>{{ modalSaving() ? 'Saving...' : 'Yes, Confirm Return' }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Bulk Excel Import Modal -->
+  @if (isBulkImportModalOpen()) {
+    <div class="modal-backdrop" (click)="closeBulkImportModal()">
+      <div class="modal-dialog modal-bulk-import" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <div class="modal-header-icon-excel">
+              <i class="fa-solid fa-file-excel"></i>
+            </div>
+            <div>
+              <h3 class="modal-title">Bulk Document Index Intake via Excel</h3>
+              <p class="modal-subtitle">Download predefined template, enter file details, and import bulk records instantly.</p>
+            </div>
+          </div>
+          <button class="modal-close-btn" (click)="closeBulkImportModal()" [disabled]="isUploadingImport()" title="Close dialog">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Step 1: Predefined Template Download -->
+          <div class="import-step-card">
+            <div class="step-badge">Step 1</div>
+            <div class="step-content">
+              <div class="step-header">
+                <h4 class="step-title">Download Predefined Excel Template</h4>
+                <p class="step-desc">
+                  Download our official spreadsheet template. It features standardized columns and a live <strong>Master Reference</strong> tab for valid Department, Category, Zone, and Block values.
+                </p>
+                <div class="step-warning-note">
+                  <i class="fa-solid fa-circle-info"></i>
+                  <span>Enter names/text values (e.g. <code>Zone A</code>, <code>Block 1</code>, <code>Engineering</code>) — do <strong>NOT</strong> enter numeric IDs! Dates should follow <code>DD-MM-YYYY</code>.</span>
+                </div>
+              </div>
+              <div class="step-action-row">
+                <button
+                  type="button"
+                  class="btn btn-template-download"
+                  (click)="downloadImportTemplate()"
+                  [disabled]="downloadingTemplate()"
+                >
+                  <i class="fa-solid" [ngClass]="downloadingTemplate() ? 'fa-spinner fa-spin' : 'fa-file-arrow-down'"></i>
+                  <span>{{ downloadingTemplate() ? 'Generating Template...' : 'Download Template (.xlsx)' }}</span>
+                </button>
+                <div class="template-features">
+                  <span class="feature-tag"><i class="fa-solid fa-check"></i> Fixed Intake Headers</span>
+                  <span class="feature-tag"><i class="fa-solid fa-check"></i> Live Master Lookups</span>
+                  <span class="feature-tag"><i class="fa-solid fa-check"></i> Sample Demonstration</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Upload Completed Spreadsheet -->
+          <div class="import-step-card">
+            <div class="step-badge">Step 2</div>
+            <div class="step-content">
+              <div class="step-header">
+                <h4 class="step-title">Upload Completed Excel Spreadsheet</h4>
+                <p class="step-desc">Select or drag & drop your completed Excel file to validate and register intake indices.</p>
+              </div>
+
+              <!-- Drag and Drop Zone -->
+              @if (!selectedImportFile()) {
+                <div
+                  class="dropzone-box"
+                  [class.dropzone-active]="isDraggingFile()"
+                  (dragover)="onFileDragOver($event)"
+                  (dragleave)="onFileDragLeave($event)"
+                  (drop)="onFileDrop($event)"
+                  (click)="bulkFileInput.click()"
+                >
+                  <input
+                    #bulkFileInput
+                    type="file"
+                    accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                    (change)="onImportFileChange($event)"
+                    style="display: none"
+                  />
+                  <div class="dropzone-icon">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                  </div>
+                  <div class="dropzone-text">
+                    <span class="dropzone-primary-text">Click to choose a file or drag & drop here</span>
+                    <span class="dropzone-sub-text">Supported formats: Microsoft Excel (.xlsx, .xls)</span>
+                  </div>
+                </div>
+              } @else {
+                <div class="selected-file-card">
+                  <div class="file-info-left">
+                    <div class="file-type-icon">
+                      <i class="fa-solid fa-file-excel"></i>
+                    </div>
+                    <div class="file-details">
+                      <span class="file-name">{{ selectedImportFile()!.name }}</span>
+                      <span class="file-size">{{ (selectedImportFile()!.size / 1024) | number: '1.0-1' }} KB</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn-remove-file"
+                    (click)="removeSelectedImportFile()"
+                    [disabled]="isUploadingImport()"
+                    title="Remove selected file"
+                  >
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span>Remove</span>
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Error Alert if any -->
+          @if (importError()) {
+            <div class="alert alert-danger mt-3">
+              <i class="fa-solid fa-circle-exclamation"></i>
+              <div>
+                <strong>Import Error:</strong>
+                <span> {{ importError() }}</span>
+              </div>
+            </div>
+          }
+
+          <!-- Step 3: Results & Validation Breakdown -->
+          @if (importResult(); as result) {
+            <div class="import-results-card mt-3">
+              <div class="results-stats-grid">
+                <div class="stat-pill stat-total">
+                  <span class="stat-label">Total Rows Parsed</span>
+                  <span class="stat-value">{{ result.totalRows }}</span>
+                </div>
+                <div class="stat-pill stat-success">
+                  <span class="stat-label">Successfully Created</span>
+                  <span class="stat-value">{{ result.successCount }}</span>
+                </div>
+                @if (result.skippedCount !== undefined && result.skippedCount > 0) {
+                  <div class="stat-pill stat-skipped">
+                    <span class="stat-label">Skipped (Existing)</span>
+                    <span class="stat-value">{{ result.skippedCount }}</span>
+                  </div>
+                }
+                <div class="stat-pill stat-failed" [class.stat-has-errors]="result.failureCount > 0">
+                  <span class="stat-label">Validation Failures</span>
+                  <span class="stat-value">{{ result.failureCount }}</span>
+                </div>
+              </div>
+
+              @if (result.updatedExcelBase64) {
+                <div class="updated-excel-banner mt-3">
+                  <div class="updated-excel-info">
+                    <i class="fa-solid fa-file-excel banner-icon"></i>
+                    <div>
+                      <strong>Updated Status Spreadsheet Generated</strong>
+                      <p>
+                        A <code>Status</code> column was updated in your spreadsheet (Green = SUCCESS, Blue = SKIPPED, Red = FAILED).
+                        The file has been automatically downloaded to your computer.
+                      </p>
+                    </div>
+                  </div>
+                  <button type="button" class="btn btn-outline-primary btn-sm btn-re-download" (click)="downloadUpdatedExcel()">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Re-Download Status Excel</span>
+                  </button>
+                </div>
+              }
+
+              @if (result.errors && result.errors.length > 0) {
+                <div class="error-breakdown-section">
+                  <div class="error-breakdown-header">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <h5>Row Validation Errors ({{ result.errors.length }})</h5>
+                  </div>
+                  <p class="error-breakdown-note">
+                    The following rows could not be registered due to validation errors. Please correct them in your spreadsheet:
+                  </p>
+                  <div class="error-table-wrapper">
+                    <table class="error-table">
+                      <thead>
+                        <tr>
+                          <th style="width: 80px;">Row #</th>
+                          <th style="width: 170px;">File Number</th>
+                          <th>Reason / Validation Feedback</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (err of result.errors; track err.rowNumber + '_' + err.fileNumber) {
+                          <tr>
+                            <td class="text-center">
+                              <span class="row-num-badge">Row {{ err.rowNumber }}</span>
+                            </td>
+                            <td>
+                              <span class="file-err-code">{{ err.fileNumber || '—' }}</span>
+                            </td>
+                            <td>
+                              <span class="error-desc-text">{{ err.errorMessage }}</span>
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="closeBulkImportModal()"
+            [disabled]="isUploadingImport()"
+          >
+            {{ importResult() ? 'Done / Close' : 'Cancel' }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary btn-import-submit"
+            (click)="submitBulkImport()"
+            [disabled]="!selectedImportFile() || isUploadingImport()"
+          >
+            <i class="fa-solid" [ngClass]="isUploadingImport() ? 'fa-spinner fa-spin' : 'fa-cloud-arrow-up'"></i>
+            <span>{{ isUploadingImport() ? 'Validating & Importing...' : 'Upload & Create Indices' }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

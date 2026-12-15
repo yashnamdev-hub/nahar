@@ -1,0 +1,825 @@
+@if (isOpen()) {
+  <div class="manual-backdrop" (click)="close()">
+    <div
+      class="manual-modal"
+      [class.fullscreen]="isFullscreen()"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-modal="true"
+    >
+      <!-- Modal Header -->
+      <header class="manual-header">
+        <div class="header-left">
+          <div class="header-icon">
+            <i class="fa-solid fa-book-open"></i>
+          </div>
+          <div>
+            <h2 class="header-title">
+              {{ isHindi() ? 'नाहर डेवलपर्स DMS' : 'Nahar Developers DMS' }}
+            </h2>
+            <p class="header-subtitle">
+              {{ isHindi() ? 'इंटरएक्टिव यूज़र मैनुअल एवं रोल-आधारित कार्यप्रणाली' : 'Interactive User Manual & Role-Based Workflow Guide' }}
+            </p>
+          </div>
+        </div>
+
+        <div class="header-center">
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input
+              type="text"
+              [placeholder]="isHindi() ? 'सर्च करें (उदा. OCR, रिजेक्शन, इंतकाल, ब्लॉक, प्रॉपर्टी)...' : 'Search guide (e.g. OCR, rejection, property tax, block)...'"
+              [ngModel]="searchText()"
+              (ngModelChange)="onSearchChange($event)"
+            />
+            @if (searchText()) {
+              <button class="clear-search" (click)="onSearchChange('')">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <!-- Bilingual Language Toggle -->
+          <div class="lang-switcher">
+            <button
+              class="lang-choice"
+              [class.active]="!isHindi()"
+              (click)="setLanguage('en')"
+              type="button"
+            >
+              EN
+            </button>
+            <button
+              class="lang-choice"
+              [class.active]="isHindi()"
+              (click)="setLanguage('hi')"
+              type="button"
+            >
+              हिन्दी
+            </button>
+          </div>
+
+          <!-- Audio Voice Narration -->
+          <button
+            class="action-btn audio-btn"
+            [class.speaking]="isSpeaking()"
+            (click)="toggleSpeech(isHindi() ? 'नाहर डेवलपर्स दस्तावेज़ प्रबंधन प्रणाली में आपका स्वागत है। यह इंटरएक्टिव यूजर मैनुअल आपको मेकर, चेकर और सुपरवाइज़र के सभी काम आसानी से समझाएगा।' : 'Welcome to Nahar Developers Document Management System. This interactive user manual explains all features for Maker, Checker, and Supervisor roles.')"
+            [title]="isSpeaking() ? (isHindi() ? 'आवाज रोकें' : 'Stop Audio') : (isHindi() ? 'ऑडियो गाइड सुनें' : 'Listen to Audio Guide')"
+            type="button"
+          >
+            @if (isSpeaking()) {
+              <span class="sound-wave">
+                <span></span><span></span><span></span>
+              </span>
+              <span>{{ isHindi() ? 'रुकें' : 'Stop' }}</span>
+            } @else {
+              <i class="fa-solid fa-volume-high"></i>
+              <span>{{ isHindi() ? 'ऑडियो सुनें' : 'Listen' }}</span>
+            }
+          </button>
+
+          <!-- Interactive Live Tour Button -->
+          <button
+            class="action-btn tour-btn"
+            (click)="startLiveTour()"
+            [title]="isHindi() ? 'लाइव स्क्रीन टूर शुरू करें' : 'Start Interactive Live Screen Tour'"
+          >
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>{{ isHindi() ? 'लाइव स्क्रीन टूर' : 'Live Screen Tour' }}</span>
+          </button>
+
+          <button
+            class="action-btn icon-only"
+            (click)="toggleFullscreen()"
+            [title]="isFullscreen() ? (isHindi() ? 'सामान्य आकार' : 'Exit Fullscreen') : (isHindi() ? 'फुल स्क्रीन' : 'Fullscreen')"
+          >
+            <i [class]="isFullscreen() ? 'fa-solid fa-compress' : 'fa-solid fa-expand'"></i>
+          </button>
+
+          <button class="action-btn icon-only close-btn" (click)="close()" [title]="isHindi() ? 'बंद करें (Esc)' : 'Close Manual (Esc)'">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Role / Section Navigation Tabs -->
+      <nav class="manual-tabs">
+        <button
+          class="tab-btn"
+          [class.active]="activeTab() === 'lifecycle'"
+          (click)="setTab('lifecycle')"
+        >
+          <i class="fa-solid fa-diagram-project"></i>
+          <span>{{ isHindi() ? 'सिस्टम जीवनचक्र' : 'System Lifecycle' }}</span>
+        </button>
+
+        <button
+          class="tab-btn maker-tab"
+          [class.active]="activeTab() === 'maker'"
+          (click)="setTab('maker')"
+        >
+          <i class="fa-solid fa-file-pen"></i>
+          <span>{{ isHindi() ? 'मेकर (ऑपरेटर)' : 'Maker (Operator)' }}</span>
+          <span class="tab-badge">{{ isHindi() ? 'अपलोड व OCR' : 'Intake & OCR' }}</span>
+        </button>
+
+        <button
+          class="tab-btn checker-tab"
+          [class.active]="activeTab() === 'checker'"
+          (click)="setTab('checker')"
+        >
+          <i class="fa-solid fa-clipboard-check"></i>
+          <span>{{ isHindi() ? 'चेकर (सत्यापन)' : 'Checker (QA)' }}</span>
+          <span class="tab-badge">{{ isHindi() ? 'सत्यापन' : 'Verification' }}</span>
+        </button>
+
+        <button
+          class="tab-btn supervisor-tab"
+          [class.active]="activeTab() === 'supervisor'"
+          (click)="setTab('supervisor')"
+        >
+          <i class="fa-solid fa-user-tie"></i>
+          <span>{{ isHindi() ? 'सुपरवाइज़र व एडमिन' : 'Supervisor & Admin' }}</span>
+          <span class="tab-badge">{{ isHindi() ? 'निगरानी' : 'Monitoring' }}</span>
+        </button>
+
+        <button
+          class="tab-btn"
+          [class.active]="activeTab() === 'shortcuts'"
+          (click)="setTab('shortcuts')"
+        >
+          <i class="fa-solid fa-keyboard"></i>
+          <span>{{ isHindi() ? 'शॉर्टकट कीज़' : 'Shortcuts & Pro-Tips' }}</span>
+        </button>
+
+        <button
+          class="tab-btn"
+          [class.active]="activeTab() === 'faq'"
+          (click)="setTab('faq')"
+        >
+          <i class="fa-solid fa-circle-question"></i>
+          <span>{{ isHindi() ? 'अक्सर पूछे जाने वाले सवाल' : 'FAQs' }}</span>
+        </button>
+      </nav>
+
+      <!-- Modal Body Content -->
+      <div class="manual-body">
+        <!-- ======================================================== -->
+        <!-- TAB 1: SYSTEM LIFECYCLE (WORKFLOW ARCHITECTURE)          -->
+        <!-- ======================================================== -->
+        @if (activeTab() === 'lifecycle') {
+          <section class="tab-content lifecycle-section">
+            <div class="section-intro">
+              <span class="badge-pill">
+                {{ isHindi() ? '100% पारदर्शी दस्तावेज़ प्रबंधन' : 'End-to-End Document Governance' }}
+              </span>
+              <h3>
+                {{ isHindi() ? 'दस्तावेज़ जीवनचक्र एवं त्रि-स्तरीय सत्यापन पाइपलाइन' : 'Document Lifecycle & Verification Pipeline' }}
+              </h3>
+              <p>
+                {{ isHindi() ? 'नाहर डेवलपर्स में अपलोड होने वाला प्रत्येक दस्तावेज़ एक सख्त मेकर-चेकर सत्यापन प्रक्रिया से गुजरता है ताकि कानूनी वैधता, सुरक्षा और 100% सही इंडेक्सिंग सुनिश्चित हो सके।' : 'Every document uploaded to Nahar Developers follows a strict multi-tier Maker-Checker verification workflow to ensure 100% legal integrity, data security, and accurate indexing.' }}
+              </p>
+            </div>
+
+            <!-- Flowchart Pipeline -->
+            <div class="workflow-flow">
+              <div class="flow-step step-inward">
+                <div class="step-num">1</div>
+                <div class="step-card">
+                  <div class="step-icon"><i class="fa-solid fa-truck-ramp-box"></i></div>
+                  <h4>{{ isHindi() ? 'भौतिक प्राप्ति' : 'Physical Intake' }}</h4>
+                  <p>{{ isHindi() ? 'सुपरवाइज़र ज़ोनल ऑफिस से आए बॉक्स का रिकॉर्ड दर्ज करता है और बारकोड लगाता है।' : 'Supervisor logs physical file boxes from Zonal offices and assigns batch barcodes.' }}</p>
+                  <span class="step-role supervisor-role">{{ isHindi() ? 'सुपरवाइज़र' : 'Supervisor' }}</span>
+                </div>
+              </div>
+
+              <div class="flow-connector"><i class="fa-solid fa-arrow-right"></i></div>
+
+              <div class="flow-step step-maker">
+                <div class="step-num">2</div>
+                <div class="step-card">
+                  <div class="step-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+                  <h4>{{ isHindi() ? 'स्कैन व AI OCR' : 'Scan & AI OCR' }}</h4>
+                  <p>{{ isHindi() ? 'मेकर PDF अपलोड करता है, AI OCR से पंजाबी/अंग्रेज़ी विवरण निकालता है और मेटाडेटा भरता है।' : 'Maker uploads PDF (200-300 DPI), runs AI OCR for Punjabi & English extraction, and fills dynamic metadata.' }}</p>
+                  <span class="step-role maker-role">{{ isHindi() ? 'मेकर' : 'Maker' }}</span>
+                </div>
+              </div>
+
+              <div class="flow-connector"><i class="fa-solid fa-arrow-right"></i></div>
+
+              <div class="flow-step step-checker">
+                <div class="step-num">3</div>
+                <div class="step-card">
+                  <div class="step-icon"><i class="fa-solid fa-user-check"></i></div>
+                  <h4>{{ isHindi() ? 'एजेंसी QA सत्यापन' : 'Agency QA Verification' }}</h4>
+                  <p>{{ isHindi() ? 'एजेंसी चेकर दोहरी स्क्रीन पर PDF और मेटाडेटा का मिलान करता है। सही होने पर पास करता है।' : 'Agency Checker reviews dual-pane PDF vs metadata. Approves valid records or returns with remarks.' }}</p>
+                  <span class="step-role checker-role">{{ isHindi() ? 'एजेंसी चेकर' : 'Agency Checker' }}</span>
+                </div>
+              </div>
+
+              <div class="flow-connector"><i class="fa-solid fa-arrow-right"></i></div>
+
+              <div class="flow-step step-allocation">
+                <div class="step-num">4</div>
+                <div class="step-card">
+                  <div class="step-icon"><i class="fa-solid fa-sitemap"></i></div>
+                  <h4>{{ isHindi() ? 'विभागीय आवंटन' : 'Department Allocation' }}</h4>
+                  <p>{{ isHindi() ? 'डिपार्टमेंट एडमिन फ़ाइलों को संबंधित विभाग के चेकर या HoD को आवंटित करता है।' : 'Dept Admin assigns verified batches to specific Department Verification Checkers/HoDs.' }}</p>
+                  <span class="step-role supervisor-role">{{ isHindi() ? 'डिपार्टमेंट एडमिन' : 'Dept Admin' }}</span>
+                </div>
+              </div>
+
+              <div class="flow-connector"><i class="fa-solid fa-arrow-right"></i></div>
+
+              <div class="flow-step step-dept-check">
+                <div class="step-num">5</div>
+                <div class="step-card">
+                  <div class="step-icon"><i class="fa-solid fa-stamp"></i></div>
+                  <h4>{{ isHindi() ? 'विभागीय मंज़ूरी' : 'Final Official Sanction' }}</h4>
+                  <p>{{ isHindi() ? 'विभागीय अधिकारी आधिकारिक डिजिटल मंज़ूरी देते हैं। फ़ाइल हमेशा के लिए लॉक हो जाती है।' : 'Department Checker gives official departmental sanction. Document is locked into permanent digital archive.' }}</p>
+                  <span class="step-role checker-role">{{ isHindi() ? 'विभागीय चेकर' : 'Dept Checker' }}</span>
+                </div>
+              </div>
+
+              <div class="flow-connector"><i class="fa-solid fa-arrow-right"></i></div>
+
+              <div class="flow-step step-archive">
+                <div class="step-num">6</div>
+                <div class="step-card">
+                  <div class="step-icon"><i class="fa-solid fa-box-archive"></i></div>
+                  <h4>{{ isHindi() ? 'डिजिटल वॉल्ट' : 'Permanent Digital Vault' }}</h4>
+                  <p>{{ isHindi() ? 'खोज, बारकोड, प्रॉपर्टी आईडी और सुरक्षित शेयर पोर्टल के लिए हमेशा उपलब्ध।' : 'Searchable via Full-Text Search, Barcode, Property ID, and controlled share portal.' }}</p>
+                  <span class="step-role archive-role">{{ isHindi() ? 'सुरक्षित संग्रह' : 'Archived' }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Start Cards -->
+            <div class="role-cards-grid">
+              <div class="role-summary-card maker-card" (click)="setTab('maker')">
+                <div class="card-icon"><i class="fa-solid fa-file-pen"></i></div>
+                <h4>{{ isHindi() ? 'मेकर / ऑपरेटर रोल' : 'Maker / Operator Role' }}</h4>
+                <p>{{ isHindi() ? 'स्कैन अपलोड करना, AI OCR चलाना, फ़ॉर्म भरना और रिजेक्ट हुई फाइलों को सुधारना।' : 'Upload scans, run AI OCR, enter metadata, and fix returned files.' }}</p>
+                <button class="card-btn">
+                  {{ isHindi() ? 'मेकर गाइड खोलें' : 'Open Maker Guide' }} <i class="fa-solid fa-arrow-right"></i>
+                </button>
+              </div>
+
+              <div class="role-summary-card checker-card" (click)="setTab('checker')">
+                <div class="card-icon"><i class="fa-solid fa-clipboard-check"></i></div>
+                <h4>{{ isHindi() ? 'चेकर (सत्यापन) रोल' : 'Checker (QA) Role' }}</h4>
+                <p>{{ isHindi() ? 'दोहरी स्क्रीन पर दस्तावेज़ जाँचना, सही होने पर पास करना या कारण लिखकर लौटाना।' : 'Verify dual-pane documents, approve entries, or reject with clear remarks.' }}</p>
+                <button class="card-btn">
+                  {{ isHindi() ? 'चेकर गाइड खोलें' : 'Open Checker Guide' }} <i class="fa-solid fa-arrow-right"></i>
+                </button>
+              </div>
+
+              <div class="role-summary-card supervisor-card" (click)="setTab('supervisor')">
+                <div class="card-icon"><i class="fa-solid fa-user-tie"></i></div>
+                <h4>{{ isHindi() ? 'सुपरवाइज़र व एडमिन रोल' : 'Supervisor & Admin Role' }}</h4>
+                <p>{{ isHindi() ? 'भौतिक फाइल प्राप्ति, कार्य आवंटन, ऑपरेटर कार्यक्षमता और DPR रिपोर्ट डाउनलोड करना।' : 'Manage physical receiving, batch allocation, operator KPIs, and DPR reports.' }}</p>
+                <button class="card-btn">
+                  {{ isHindi() ? 'सुपरवाइज़र गाइड खोलें' : 'Open Supervisor Guide' }} <i class="fa-solid fa-arrow-right"></i>
+                </button>
+              </div>
+            </div>
+          </section>
+        }
+
+        <!-- ======================================================== -->
+        <!-- TAB 2: MAKER (OPERATOR) COMPREHENSIVE MANUAL             -->
+        <!-- ======================================================== -->
+        @if (activeTab() === 'maker') {
+          <section class="tab-content role-section">
+            <div class="role-banner maker-banner">
+              <div class="banner-info">
+                <span class="badge-pill">{{ isHindi() ? 'रोल: मेकर / स्कैनिंग ऑपरेटर / स्टाफ' : 'Role: Maker / Scanning Operator / Staff' }}</span>
+                <h3>{{ isHindi() ? 'दस्तावेज़ अपलोड, AI OCR एवं मेटाडेटा इंडेक्सिंग गाइड' : 'Document Ingestion, AI OCR & Metadata Indexing Guide' }}</h3>
+                <p>
+                  {{ isHindi() ? 'आपकी मुख्य ज़िम्मेदारी उच्च-गुणवत्ता स्कैनिंग, AI OCR द्वारा पंजाबी/अंग्रेज़ी टेक्स्ट निकालना और अनिवार्य फ़ील्ड्स को सही भरना है।' : 'Your responsibility is to ensure high-fidelity scanning, trigger AI OCR extraction, and verify mandatory metadata fields.' }}
+                </p>
+              </div>
+              <div class="banner-actions">
+                <button class="action-pill primary" (click)="startLiveTour('maker')">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i>
+                  {{ isHindi() ? 'मेकर स्क्रीन टूर शुरू करें' : 'Start Maker Screen Tour' }}
+                </button>
+                <button class="action-pill outline" (click)="navigateTo('/documents/upload')">
+                  <i class="fa-solid fa-cloud-arrow-up"></i>
+                  {{ isHindi() ? 'अपलोड पेज पर जाएं' : 'Go to Upload' }}
+                </button>
+                <button class="action-pill outline" (click)="navigateTo('/documents/metadata-entry')">
+                  <i class="fa-solid fa-file-pen"></i>
+                  {{ isHindi() ? 'मेटाडेटा फ़ॉर्म पर जाएं' : 'Go to Metadata Form' }}
+                </button>
+              </div>
+            </div>
+
+            <div class="guide-cards-list">
+              <!-- Step 1: Scan Standards -->
+              <div class="guide-card">
+                <div class="card-header">
+                  <span class="step-badge">{{ isHindi() ? 'चरण 1' : 'Step 1' }}</span>
+                  <h4>{{ isHindi() ? 'स्कैनिंग एवं फ़ाइल तैयारी के दिशानिर्देश' : 'Scanning & File Preparation Guidelines' }}</h4>
+                  <button class="mini-speaker-btn" (click)="toggleSpeech(isHindi() ? 'दस्तावेज़ को 200 से 300 DPI पर स्कैन करें। पेज सीधा होना चाहिए, उल्टा या तिरछा नहीं।' : 'Scan documents at 200 to 300 DPI. Ensure upright page orientation.')" title="Listen">
+                    <i class="fa-solid fa-volume-high"></i>
+                  </button>
+                  <span class="status-tag success">200-300 DPI</span>
+                </div>
+                <div class="card-body">
+                  <div class="steps-grid">
+                    <div class="step-item">
+                      <i class="fa-solid fa-sliders"></i>
+                      <h5>{{ isHindi() ? 'रिज़ॉल्यूशन (DPI)' : 'Resolution' }}</h5>
+                      <p>{{ isHindi() ? 'दस्तावेज़ 200 से 300 DPI पर स्कैन करें। सामान्य फाइलों के लिए ग्रे-स्केल, स्टांप के लिए कलर।' : 'Scan documents at 200 to 300 DPI. Greyscale for clean orders; color for stamped deed registers.' }}</p>
+                    </div>
+                    <div class="step-item">
+                      <i class="fa-solid fa-arrows-spin"></i>
+                      <h5>{{ isHindi() ? 'दिशा (ओरिएंटेशन)' : 'Orientation' }}</h5>
+                      <p>{{ isHindi() ? 'पेज हमेशा सीधा रखें। उल्टा या तिरछा स्कैन करने पर OCR पंजाबी टेक्स्ट नहीं पढ़ पाएगा।' : 'Ensure pages are upright. Do not upload upside-down or sideways pages as OCR will fail.' }}</p>
+                    </div>
+                    <div class="step-item">
+                      <i class="fa-solid fa-file-pdf"></i>
+                      <h5>{{ isHindi() ? 'फॉर्मेट एवं साइज' : 'Format & Size' }}</h5>
+                      <p>{{ isHindi() ? 'मल्टी-पेज PDF फॉर्मेट में अपलोड करें। एक फाइल का साइज 50 MB से कम रखें।' : 'Upload as multi-page PDF. Keep file size under 50 MB per document.' }}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Step 2: Upload Process -->
+              <div class="guide-card">
+                <div class="card-header">
+                  <span class="step-badge">{{ isHindi() ? 'चरण 2' : 'Step 2' }}</span>
+                  <h4>{{ isHindi() ? 'दस्तावेज़ अपलोड करना (/documents/upload)' : 'Uploading Documents (/documents/upload)' }}</h4>
+                  <span class="status-tag info">{{ isHindi() ? 'अपलोड' : 'Ingestion' }}</span>
+                </div>
+                <div class="card-body">
+                  <ol class="styled-list">
+                    <li>{{ isHindi() ? 'साइडबार मेनू में "Upload Document" पर क्लिक करें।' : 'Click Upload Document in the sidebar menu.' }}</li>
+                    <li>{{ isHindi() ? 'अपनी PDF फाइल ड्रैग-एंड-ड्रॉप करें या "Browse Files" बटन दबाएं।' : 'Drag and drop your PDF file or click Browse Files.' }}</li>
+                    <li>{{ isHindi() ? 'विभाग चुनें (जैसे प्रॉपर्टी टैक्स, टाउन प्लानिंग, हेल्थ, या वर्क्स)।' : 'Select Department (e.g. Property Tax, Town Planning, Health, Works).' }}</li>
+                    <li>{{ isHindi() ? 'कैटेगरी चुनें (जैसे प्रॉपर्टी टैक्स असेसमेंट, इंतकाल/म्यूटेशन, काउंसिल रेजोल्यूशन)।' : 'Select Category (e.g. Property Tax Assessment, Mutation Sanction).' }}</li>
+                    <li>{{ isHindi() ? '"Start Upload & Process" दबाएं। सिस्टम ड्राफ्ट रिकॉर्ड तैयार कर देगा।' : 'Click Start Upload & Process. The system creates a draft record.' }}</li>
+                  </ol>
+                </div>
+              </div>
+
+              <!-- Step 3: AI OCR Auto-Extraction -->
+              <div class="guide-card">
+                <div class="card-header">
+                  <span class="step-badge">{{ isHindi() ? 'चरण 3' : 'Step 3' }}</span>
+                  <h4>{{ isHindi() ? 'AI OCR ऑटो-एक्सट्रैक्शन (पंजाबी व अंग्रेज़ी)' : 'AI OCR Auto-Extraction (Gurmukhi & English)' }}</h4>
+                  <button class="mini-speaker-btn" (click)="toggleSpeech(isHindi() ? 'मेटाडेटा फ़ॉर्म में रन AI OCR बटन पर क्लिक करते ही सिस्टम दस्तावेज़ से प्रॉपर्टी आईडी और मालिक का नाम अपने आप निकाल लेगा।' : 'Click Run AI OCR to automatically extract property ID and owner name from the document.')" title="Listen">
+                    <i class="fa-solid fa-volume-high"></i>
+                  </button>
+                  <span class="status-tag warning">{{ isHindi() ? 'AI सहायता' : 'AI Powered' }}</span>
+                </div>
+                <div class="card-body">
+                  <p>{{ isHindi() ? 'नाहर डेवलपर्स DMS में ऑफलाइन AI और बहुभाषी OCR इंजन मौजूद है:' : 'Nahar Developers DMS features an automated offline OCR & AI engine:' }}</p>
+                  <ul class="styled-list">
+                    <li><strong>{{ isHindi() ? 'एक क्लिक में एक्सट्रैक्शन:' : 'One-Click Extraction:' }}</strong> {{ isHindi() ? 'मेटाडेटा फ़ॉर्म में "Run AI OCR" बटन पर क्लिक करें।' : 'In Metadata Form, click the "Run AI OCR" button.' }}</li>
+                    <li><strong>{{ isHindi() ? 'द्विभाषी पहचान:' : 'Bilingual Support:' }}</strong> {{ isHindi() ? 'सिस्टम गुरमुखी (पंजाबी) नामों और अंग्रेज़ी नंबरों को एक साथ पहचानता है।' : 'System extracts Gurmukhi (Punjabi) names and English numbers simultaneously.' }}</li>
+                    <li><strong>{{ isHindi() ? 'ऑटो-फ़िल:' : 'Auto-Fill:' }}</strong> {{ isHindi() ? 'प्रॉपर्टी आईडी, मालिक का नाम, ब्लॉक नंबर, निर्धारण वर्ष और टैक्स राशि अपने आप इनपुट में भर जाती है।' : 'Property ID, Owner Name, Block Number, Assessment Year auto-populate into inputs.' }}</li>
+                    <li><strong>{{ isHindi() ? 'जाँच (कॉन्फिडेंस चेक):' : 'Confidence Check:' }}</strong> {{ isHindi() ? 'यदि किसी फील्ड का कॉन्फिडेंस कम है, तो बाईं स्क्रीन पर असली PDF देखकर विवरण सुधार लें।' : 'If confidence is low, verify the field against the left PDF viewer.' }}</li>
+                  </ul>
+                </div>
+              </div>
+
+              <!-- Step 4: Metadata Form Entry -->
+              <div class="guide-card">
+                <div class="card-header">
+                  <span class="step-badge">{{ isHindi() ? 'चरण 4' : 'Step 4' }}</span>
+                  <h4>{{ isHindi() ? 'डायनामिक मेटाडेटा फ़ॉर्म (/documents/metadata-entry)' : 'Dynamic Metadata Entry (/documents/metadata-entry)' }}</h4>
+                  <span class="status-tag info">{{ isHindi() ? 'सटीक डेटा' : 'Data Accuracy' }}</span>
+                </div>
+                <div class="card-body">
+                  <p>{{ isHindi() ? 'प्रत्येक दस्तावेज़ कैटेगरी के अनुसार फ़ॉर्म अपने आप अनिवार्य फ़ील्ड्स लोड करता है:' : 'Each Document Category loads a customized schema of mandatory and optional fields:' }}</p>
+                  <div class="metadata-table-preview">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>{{ isHindi() ? 'कैटेगरी' : 'Category' }}</th>
+                          <th>{{ isHindi() ? 'मुख्य अनिवार्य फ़ील्ड्स' : 'Key Mandatory Fields' }}</th>
+                          <th>{{ isHindi() ? 'नियम व फॉर्मेट' : 'Validation Rules' }}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td><strong>{{ isHindi() ? 'प्रॉपर्टी टैक्स असेसमेंट' : 'Property Tax Assessment' }}</strong></td>
+                          <td>{{ isHindi() ? 'प्रॉपर्टी आईडी, मालिक का नाम, ब्लॉक, ज़ोन, वर्ष' : 'Property ID, Owner Name, Block No., Zone, Year' }}</td>
+                          <td><code>PROP-LDH-YYYY-XXXXX</code></td>
+                        </tr>
+                        <tr>
+                          <td><strong>{{ isHindi() ? 'इंतकाल / म्यूटेशन फ़ाइल' : 'Mutation Files' }}</strong></td>
+                          <td>{{ isHindi() ? 'म्यूटेशन नंबर, प्रॉपर्टी आईडी, पुराना व नया मालिक' : 'Mutation No., Property ID, Previous & New Owner' }}</td>
+                          <td><code>MUT-LDH-YYYY-XXXX</code></td>
+                        </tr>
+                        <tr>
+                          <td><strong>{{ isHindi() ? 'काउंसिल रेजोल्यूशन' : 'Council Resolutions' }}</strong></td>
+                          <td>{{ isHindi() ? 'पत्र क्रमांक, दस्तावेज़ दिनांक, विषय, विभाग' : 'Letter No., Document Date, Subject, Dept' }}</td>
+                          <td>{{ isHindi() ? 'मान्य दिनांक आवश्यक' : 'Valid calendar date required' }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="pro-tip">
+                    <i class="fa-solid fa-lightbulb"></i>
+                    <span><strong>{{ isHindi() ? 'टिप:' : 'Pro-Tip:' }}</strong> {{ isHindi() ? 'स्प्लिट-स्क्रीन व्यूअर का उपयोग करें! PDF को ज़ूम करके देखते हुए दाईं ओर फ़ॉर्म भरें।' : 'Use Split-Screen Viewer! Zoom PDF on the left while typing metadata on the right.' }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Step 5: Submission & Rejection Handling -->
+              <div class="guide-card">
+                <div class="card-header">
+                  <span class="step-badge">{{ isHindi() ? 'चरण 5' : 'Step 5' }}</span>
+                  <h4>{{ isHindi() ? 'चेकर को सबमिट करना एवं रिजेक्ट फाइलों को सुधारना' : 'Submitting to Checker & Fixing Rejections' }}</h4>
+                  <span class="status-tag error">{{ isHindi() ? 'क्वालिटी चेक' : 'Workflow QA' }}</span>
+                </div>
+                <div class="card-body">
+                  <ul class="styled-list">
+                    <li><strong>{{ isHindi() ? 'सत्यापन हेतु भेजें:' : 'Submit to Checker:' }}</strong> {{ isHindi() ? 'अनिवार्य फ़ील्ड भरने के बाद "Submit to Checker" दबाएं। स्टेटस "Pending Verification" हो जाएगा।' : 'Click Submit to Checker. Status changes to Pending Verification.' }}</li>
+                    <li><strong>{{ isHindi() ? 'लौटाई गई फाइलें देखना:' : 'View Returned Files:' }}</strong> {{ isHindi() ? 'डॉक्यूमेंट डायरेक्टरी में Status = "Rejected" फ़िल्टर लगाएं।' : 'In Document Directory, filter by Status = "Rejected / Returned".' }}</li>
+                    <li><strong>{{ isHindi() ? 'चेकर का रिमार्क पढ़ना:' : 'Read Checker Remarks:' }}</strong> {{ isHindi() ? 'फाइल खोलने पर पीले अलर्ट बैनर में चेकर का कारण दिखेगा (उदा. "पेज 2 पर मालिक के नाम में पंजाबी वर्तनी त्रुटि")।' : 'Open document to see the exact remark in yellow banner.' }}</li>
+                    <li><strong>{{ isHindi() ? 'सुधार कर पुनः भेजें:' : 'Fix and Re-Submit:' }}</strong> {{ isHindi() ? 'गलती ठीक करें और "Re-Submit to Checker" दबाएं।' : 'Correct the error and click Re-Submit to Checker.' }}</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </section>
+        }
+
+        <!-- ======================================================== -->
+        <!-- TAB 3: CHECKER (QA) COMPREHENSIVE MANUAL                 -->
+        <!-- ======================================================== -->
+        @if (activeTab() === 'checker') {
+          <section class="tab-content role-section">
+            <div class="role-banner checker-banner">
+              <div class="banner-info">
+                <span class="badge-pill">{{ isHindi() ? 'रोल: एजेंसी चेकर / डिपार्टमेंट चेकर / HoD' : 'Role: Agency Checker / Department Checker / HoD' }}</span>
+                <h3>{{ isHindi() ? 'गुणवत्ता आश्वासन एवं दोहरी स्क्रीन सत्यापन मैनुअल' : 'Quality Assurance & Dual-Pane Verification Manual' }}</h3>
+                <p>
+                  {{ isHindi() ? 'आपका दायित्व यह सुनिश्चित करना है कि सभी रिकॉर्ड में शून्य त्रुटि हो ताकि आधिकारिक मंज़ूरी के बाद रिकॉर्ड सुरक्षित संग्रहित हो सके।' : 'You ensure zero-error indexing of property and project records before official departmental sanction.' }}
+                </p>
+              </div>
+              <div class="banner-actions">
+                <button class="action-pill primary" (click)="startLiveTour('checker')">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i>
+                  {{ isHindi() ? 'चेकर स्क्रीन टूर शुरू करें' : 'Start Checker Screen Tour' }}
+                </button>
+                <button class="action-pill outline" (click)="navigateTo('/workflow/agency-checker')">
+                  <i class="fa-solid fa-clipboard-check"></i>
+                  {{ isHindi() ? 'एजेंसी चेकर कतार' : 'Agency Checker Queue' }}
+                </button>
+                <button class="action-pill outline" (click)="navigateTo('/workflow/department-checker')">
+                  <i class="fa-solid fa-stamp"></i>
+                  {{ isHindi() ? 'विभागीय सत्यापन कतार' : 'Dept Verification Queue' }}
+                </button>
+              </div>
+            </div>
+
+            <div class="guide-cards-list">
+              <!-- Checker Step 1: Queues -->
+              <div class="guide-card">
+                <div class="card-header">
+                  <span class="step-badge">{{ isHindi() ? 'चरण 1' : 'Step 1' }}</span>
+                  <h4>{{ isHindi() ? 'दो-स्तरीय सत्यापन कतारें' : 'Two-Tier Verification Queues' }}</h4>
+                  <span class="status-tag info">{{ isHindi() ? 'कतार प्रवाह' : 'Queue Flow' }}</span>
+                </div>
+                <div class="card-body">
+                  <div class="queue-comparison">
+                    <div class="queue-item">
+                      <div class="q-icon"><i class="fa-solid fa-building-user"></i></div>
+                      <div>
+                        <h5>{{ isHindi() ? '1. एजेंसी चेकर कतार (/workflow/agency-checker)' : '1. Agency Checker Queue' }}</h5>
+                        <p>{{ isHindi() ? 'स्कैनिंग एजेंसी द्वारा प्राथमिक जाँच। सत्यापित करता है कि सभी पेज मौजूद हैं, सीधे हैं और मेटाडेटा सही है।' : 'First quality tier managed by scanning agency. Validates scans are unskewed and metadata matches.' }}</p>
+                      </div>
+                    </div>
+                    <div class="queue-item">
+                      <div class="q-icon"><i class="fa-solid fa-landmark"></i></div>
+                      <div>
+                        <h5>{{ isHindi() ? '2. विभागीय चेकर कतार (/workflow/department-checker)' : '2. Department Checker Queue' }}</h5>
+                        <p>{{ isHindi() ? 'नामित अधिकारियों द्वारा आधिकारिक सत्यापन। कानूनी मंज़ूरी की पुष्टि करके रिकॉर्ड को डिजिटल वॉल्ट में लॉक करता है।' : 'Official verification by designated department officers/HoDs before permanent archive.' }}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Checker Step 2: Dual-Pane Verification -->
+              <div class="guide-card">
+                <div class="card-header">
+                  <span class="step-badge">{{ isHindi() ? 'चरण 2' : 'Step 2' }}</span>
+                  <h4>{{ isHindi() ? 'दोहरी स्क्रीन (Dual-Pane) पर दस्तावेज़ निरीक्षण' : 'Dual-Pane Split-Screen Inspection' }}</h4>
+                  <button class="mini-speaker-btn" (click)="toggleSpeech(isHindi() ? 'बाएं हाथ पर असली स्कैन किया हुआ दस्तावेज़ देखें और दाएं हाथ पर मेकर द्वारा भरी गई जानकारी का मिलान करें।' : 'Inspect high resolution PDF on left pane and verify maker entered metadata on right pane.')" title="Listen">
+                    <i class="fa-solid fa-volume-high"></i>
+                  </button>
+                  <span class="status-tag warning">{{ isHindi() ? 'निरीक्षण' : 'Inspection' }}</span>
+                </div>
+                <div class="card-body">
+                  <p>{{ isHindi() ? 'कतार में "Inspect & Verify" दबाने पर स्क्रीन दो भागों में विभाजित होती है:' : 'When you click Inspect & Verify on any queue row:' }}</p>
+                  <div class="dual-pane-illustration">
+                    <div class="pane-box left">
+                      <h5><i class="fa-solid fa-file-pdf"></i> {{ isHindi() ? 'बाईं स्क्रीन: उच्च-रिज़ॉल्यूशन स्कैन दस्तावेज़' : 'Left Pane: High-Res Scanned Document' }}</h5>
+                      <ul>
+                        <li>{{ isHindi() ? '400% तक ज़ूम इन/आउट करने की सुविधा।' : 'Full multi-page PDF viewer with high zoom (up to 400%).' }}</li>
+                        <li>{{ isHindi() ? 'उल्टे पेज को 90 डिग्री घुमाने का बटन।' : 'Rotate page tool for upside-down scans.' }}</li>
+                        <li>{{ isHindi() ? 'पंजाबी टेक्स्ट कॉपी करके मिलान करने की सुविधा।' : 'Text selection tool to verify Punjabi spellings.' }}</li>
+                      </ul>
+                    </div>
+                    <div class="pane-box right">
+                      <h5><i class="fa-solid fa-list-check"></i> {{ isHindi() ? 'दाईं स्क्रीन: मेकर द्वारा भरा गया मेटाडेटा' : 'Right Pane: Maker Entered Metadata' }}</h5>
+                      <ul>
+                        <li>{{ isHindi() ? 'AI कॉन्फिडेंस स्कोर के साथ हाइलाइटेड फ़ील्ड्स।' : 'Highlighted fields with AI confidence tags.' }}</li>
+                        <li>{{ isHindi() ? 'छोटी त्रुटि को चेकर स्वयं तुरंत ठीक कर सकता है।' : 'Direct inline editing if minor typo requires instant fix.' }}</li>
+                        <li>{{ isHindi() ? 'अनिवार्य फ़ील्ड्स के लिए ग्रीन टिक मार्क।' : 'Validation checkmarks for mandatory fields.' }}</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Checker Step 3: Decisions -->
+              <div class="guide-card">
+                <div class="card-header">
+                  <span class="step-badge">{{ isHindi() ? 'चरण 3' : 'Step 3' }}</span>
+                  <h4>{{ isHindi() ? 'स्वीकृति (Approve) बनाम अस्वीकृति (Reject) निर्णय' : 'Approve vs Reject Workflow Actions' }}</h4>
+                  <span class="status-tag error">{{ isHindi() ? 'अंतिम निर्णय' : 'Decision' }}</span>
+                </div>
+                <div class="card-body">
+                  <div class="decision-row">
+                    <div class="decision-box approve-box">
+                      <div class="d-icon"><i class="fa-solid fa-circle-check"></i></div>
+                      <h5>{{ isHindi() ? 'दस्तावेज़ स्वीकृत करें (Approve)' : 'Approve Document' }}</h5>
+                      <p>{{ isHindi() ? '"Approve & Forward" दबाएं। एजेंसी कतार में यह फाइल विभाग को जाएगी, और विभाग कतार में यह डिजिटल वॉल्ट में हमेशा के लिए सुरक्षित हो जाएगी।' : 'Click Approve & Forward. Moves file to Department Allocation or permanent digital archive.' }}</p>
+                    </div>
+                    <div class="decision-box reject-box">
+                      <div class="d-icon"><i class="fa-solid fa-circle-xmark"></i></div>
+                      <h5>{{ isHindi() ? 'रिमार्क लिखकर लौटाएं (Reject)' : 'Reject & Return with Remarks' }}</h5>
+                      <p>{{ isHindi() ? 'मानक त्रुटि कोड चुनें (जैसे "धुंधला स्कैन", "गलत प्रॉपर्टी आईडी", "गायब पेज") और मेकर के लिए स्पष्ट निर्देश लिखें।' : 'Select a Standard Error Code (Blurry Scan, Wrong Property ID) and write notes for the Maker.' }}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        }
+
+        <!-- ======================================================== -->
+        <!-- TAB 4: SUPERVISOR & ADMIN COMPREHENSIVE MANUAL           -->
+        <!-- ======================================================== -->
+        @if (activeTab() === 'supervisor') {
+          <section class="tab-content role-section">
+            <div class="role-banner supervisor-banner">
+              <div class="banner-info">
+                <span class="badge-pill">{{ isHindi() ? 'रोल: सुपरवाइज़र / डिपार्टमेंट एडमिन / सुपर एडमिन' : 'Role: Supervisor / Department Admin / Super Admin' }}</span>
+                <h3>{{ isHindi() ? 'भौतिक प्राप्ति, कार्य आवंटन एवं ऑपरेशन्स प्रबंधन' : 'Physical Intake, Batch Allocation & Operations Management' }}</h3>
+                <p>
+                  {{ isHindi() ? 'स्कैनिंग स्टेशनों की निगरानी करें, ऑपरेटरों को कार्य आवंटित करें, वेंडर SLA ट्रैक करें और आधिकारिक DPR रिपोर्ट तैयार करें।' : 'Oversee scanning stations, balance operator workload, track vendor SLAs, and generate DPR reports.' }}
+                </p>
+              </div>
+              <div class="banner-actions">
+                <button class="action-pill primary" (click)="startLiveTour('supervisor')">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i>
+                  {{ isHindi() ? 'सुपरवाइज़र टूर शुरू करें' : 'Start Supervisor Tour' }}
+                </button>
+                <button class="action-pill outline" (click)="navigateTo('/supervisor/indexing')">
+                  <i class="fa-solid fa-truck-ramp-box"></i>
+                  {{ isHindi() ? 'भौतिक प्राप्ति (इनवर्ड)' : 'Physical Receiving' }}
+                </button>
+                <button class="action-pill outline" (click)="navigateTo('/workflow/department-admin')">
+                  <i class="fa-solid fa-sitemap"></i>
+                  {{ isHindi() ? 'विभागीय आवंटन' : 'Dept Allocation' }}
+                </button>
+                <button class="action-pill outline" (click)="navigateTo('/reports')">
+                  <i class="fa-solid fa-chart-column"></i>
+                  {{ isHindi() ? 'DPR रिपोर्ट्स' : 'DPR Reports' }}
+                </button>
+              </div>
+            </div>
+
+            <div class="guide-cards-list">
+              <div class="guide-card">
+                <div class="card-header">
+                  <span class="step-badge">{{ isHindi() ? 'चरण 1' : 'Step 1' }}</span>
+                  <h4>{{ isHindi() ? 'भौतिक फ़ाइल प्राप्ति एवं बारकोड इंडेक्सिंग (/supervisor/indexing)' : 'Physical Document Receiving & Barcoding' }}</h4>
+                  <span class="status-tag info">{{ isHindi() ? 'चेन ऑफ कस्टडी' : 'Chain of Custody' }}</span>
+                </div>
+                <div class="card-body">
+                  <ol class="styled-list">
+                    <li>{{ isHindi() ? 'ज़ोनल ऑफिस (A, B, C, D) से भौतिक बक्से आने पर "Document Receiving" खोलें।' : 'When physical boxes arrive from Zone A, B, C, or D, open Document Receiving.' }}</li>
+                    <li>{{ isHindi() ? 'डिस्पैच रजिस्टर संख्या, भेजने वाले अधिकारी का नाम और अनुमानित फाइलों की संख्या दर्ज करें।' : 'Enter Dispatch Register number, sending officer name, and estimated file count.' }}</li>
+                    <li>{{ isHindi() ? 'सिस्टम से बारकोड प्रिंट करें और भौतिक बॉक्स पर चिपकाएं।' : 'Generate and print the Batch Barcode Label to affix to the box.' }}</li>
+                    <li>{{ isHindi() ? 'फाइलें सिस्टम में पंजीकृत हो जाती हैं और स्कैनिंग के लिए तैयार हैं।' : 'Files are registered and ready for operator scanning assignment.' }}</li>
+                  </ol>
+                </div>
+              </div>
+
+              <div class="guide-card">
+                <div class="card-header">
+                  <span class="step-badge">{{ isHindi() ? 'चरण 2' : 'Step 2' }}</span>
+                  <h4>{{ isHindi() ? 'कार्य आवंटन व कतार प्रबंधन (/workflow/department-admin)' : 'Workload Allocation & Queue Routing' }}</h4>
+                  <span class="status-tag warning">{{ isHindi() ? 'कार्यभार संतुलन' : 'Queue Routing' }}</span>
+                </div>
+                <div class="card-body">
+                  <ul class="styled-list">
+                    <li><strong>{{ isHindi() ? 'बैच आवंटन:' : 'Batch Assignment:' }}</strong> {{ isHindi() ? 'आने वाले बैचों को उनकी कैटेगरी के अनुसार संबंधित विभागीय चेकर या HoD को आवंटित करें।' : 'Route batches to designated Department Checkers or HoDs based on category.' }}</li>
+                    <li><strong>{{ isHindi() ? 'कार्यभार संतुलन:' : 'Load Balancing:' }}</strong> {{ isHindi() ? 'प्रत्येक चेकर के पेंडिंग दस्तावेज़ों की संख्या देखकर काम बराबर बाँटें।' : 'View pending file counts per checker to avoid bottlenecks.' }}</li>
+                    <li><strong>{{ isHindi() ? 'पुनः आवंटन:' : 'Re-assignment:' }}</strong> {{ isHindi() ? 'यदि कोई अधिकारी अवकाश पर है, तो उनकी कतार एक क्लिक में दूसरे अधिकारी को ट्रांसफर करें।' : 'If an officer is on leave, re-route their queue to an acting checker.' }}</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="guide-card">
+                <div class="card-header">
+                  <span class="step-badge">{{ isHindi() ? 'चरण 3' : 'Step 3' }}</span>
+                  <h4>{{ isHindi() ? 'ऑपरेटर उत्पादकता एवं दैनिक प्रगति रिपोर्ट (DPR)' : 'Operator Productivity & DPR Reports' }}</h4>
+                  <span class="status-tag success">{{ isHindi() ? 'रिपोर्ट्स' : 'Reports' }}</span>
+                </div>
+                <div class="card-body">
+                  <div class="kpi-metrics-grid">
+                    <div class="kpi-card">
+                      <div class="kpi-val">{{ isHindi() ? 'पेज / घंटा' : 'Pages / Hour' }}</div>
+                      <p>{{ isHindi() ? 'प्रति ऑपरेटर स्कैनिंग गति (लक्ष्य: 120-150 पेज प्रति घंटा)।' : 'Track scanning speed per workstation (target: 120-150 pages/hr).' }}</p>
+                    </div>
+                    <div class="kpi-card">
+                      <div class="kpi-val">{{ isHindi() ? 'प्रथम-प्रयास स्वीकृति %' : 'First-Pass Yield %' }}</div>
+                      <p>{{ isHindi() ? 'बिना रिजेक्ट हुए पहली बार में पास होने वाले दस्तावेज़ (लक्ष्य: > 95%)।' : 'Percentage of documents approved without rejection (target: > 95%).' }}</p>
+                    </div>
+                    <div class="kpi-card">
+                      <div class="kpi-val">{{ isHindi() ? 'DPR एक्सेल एक्सपोर्ट' : 'DPR Excel Export' }}</div>
+                      <p>{{ isHindi() ? 'दैनिक प्रगति रिपोर्ट और वेंडर बिलिंग के लिए एक्सेल डाउनलोड करें।' : 'Daily Progress Report export for vendor billing and commissioner review.' }}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        }
+
+        <!-- ======================================================== -->
+        <!-- TAB 5: KEYBOARD SHORTCUTS & PRO-TIPS                     -->
+        <!-- ======================================================== -->
+        @if (activeTab() === 'shortcuts') {
+          <section class="tab-content shortcuts-section">
+            <div class="section-intro">
+              <span class="badge-pill">{{ isHindi() ? 'तेज़ कार्यप्रणाली' : 'High-Speed Operation' }}</span>
+              <h3>{{ isHindi() ? 'कीबोर्ड शॉर्टकट कीज़ एवं उपयोगी टिप्स' : 'Keyboard Shortcuts & Power-User Tips' }}</h3>
+              <p>{{ isHindi() ? 'इन शॉर्टकट कीज़ का उपयोग करके अपनी स्कैनिंग और सत्यापन की गति दोगुनी करें।' : 'Master these shortcut keys to double your indexing and verification speed.' }}</p>
+            </div>
+
+            <div class="shortcuts-grid">
+              <div class="shortcut-group">
+                <h4><i class="fa-solid fa-keyboard"></i> {{ isHindi() ? 'सामान्य नेविगेशन' : 'General Navigation' }}</h4>
+                <div class="shortcut-row">
+                  <span class="keys"><kbd>F1</kbd> / <kbd>?</kbd></span>
+                  <span class="desc">{{ isHindi() ? 'यूज़र मैनुअल खोलें' : 'Open Interactive User Manual' }}</span>
+                </div>
+                <div class="shortcut-row">
+                  <span class="keys"><kbd>Esc</kbd></span>
+                  <span class="desc">{{ isHindi() ? 'मैनुअल बंद करें' : 'Close Manual / Dismiss Modal' }}</span>
+                </div>
+                <div class="shortcut-row">
+                  <span class="keys"><kbd>Alt</kbd> + <kbd>D</kbd></span>
+                  <span class="desc">{{ isHindi() ? 'डैशबोर्ड पर जाएं' : 'Go to Dashboard' }}</span>
+                </div>
+                <div class="shortcut-row">
+                  <span class="keys"><kbd>Alt</kbd> + <kbd>U</kbd></span>
+                  <span class="desc">{{ isHindi() ? 'अपलोड पेज पर जाएं' : 'Go to Document Upload' }}</span>
+                </div>
+              </div>
+
+              <div class="shortcut-group">
+                <h4><i class="fa-solid fa-file-pen"></i> {{ isHindi() ? 'मेकर व मेटाडेटा फ़ॉर्म' : 'Maker & Metadata Form' }}</h4>
+                <div class="shortcut-row">
+                  <span class="keys"><kbd>Alt</kbd> + <kbd>O</kbd></span>
+                  <span class="desc">{{ isHindi() ? 'AI OCR ऑटो-एक्सट्रैक्शन चलाएं' : 'Trigger AI OCR Auto-Extraction' }}</span>
+                </div>
+                <div class="shortcut-row">
+                  <span class="keys"><kbd>Ctrl</kbd> + <kbd>S</kbd></span>
+                  <span class="desc">{{ isHindi() ? 'ड्राफ्ट सुरक्षित करें' : 'Save Form Draft' }}</span>
+                </div>
+                <div class="shortcut-row">
+                  <span class="keys"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
+                  <span class="desc">{{ isHindi() ? 'चेकर को सबमिट करें' : 'Submit Document to Checker' }}</span>
+                </div>
+                <div class="shortcut-row">
+                  <span class="keys"><kbd>Tab</kbd> / <kbd>Shift+Tab</kbd></span>
+                  <span class="desc">{{ isHindi() ? 'अगले/पिछले इनपुट बॉक्स में जाएं' : 'Navigate between input fields' }}</span>
+                </div>
+              </div>
+
+              <div class="shortcut-group">
+                <h4><i class="fa-solid fa-file-pdf"></i> {{ isHindi() ? 'PDF व्यूअर कंट्रोल्स' : 'PDF Viewer Controls' }}</h4>
+                <div class="shortcut-row">
+                  <span class="keys"><kbd>Ctrl</kbd> + <kbd>+</kbd></span>
+                  <span class="desc">{{ isHindi() ? 'PDF ज़ूम इन करें' : 'Zoom In PDF' }}</span>
+                </div>
+                <div class="shortcut-row">
+                  <span class="keys"><kbd>Ctrl</kbd> + <kbd>-</kbd></span>
+                  <span class="desc">{{ isHindi() ? 'PDF ज़ूम आउट करें' : 'Zoom Out PDF' }}</span>
+                </div>
+                <div class="shortcut-row">
+                  <span class="keys"><kbd>Alt</kbd> + <kbd>R</kbd></span>
+                  <span class="desc">{{ isHindi() ? 'पेज को 90° घुमाएं' : 'Rotate Page 90° Clockwise' }}</span>
+                </div>
+                <div class="shortcut-row">
+                  <span class="keys"><kbd>PageUp</kbd> / <kbd>PageDown</kbd></span>
+                  <span class="desc">{{ isHindi() ? 'अगला / पिछला पेज' : 'Next / Previous Page' }}</span>
+                </div>
+              </div>
+
+              <div class="shortcut-group">
+                <h4><i class="fa-solid fa-clipboard-check"></i> {{ isHindi() ? 'चेकर क्रियाएं' : 'Checker Actions' }}</h4>
+                <div class="shortcut-row">
+                  <span class="keys"><kbd>Alt</kbd> + <kbd>A</kbd></span>
+                  <span class="desc">{{ isHindi() ? 'तुरंत स्वीकृत करें (Approve)' : 'Quick Approve Document' }}</span>
+                </div>
+                <div class="shortcut-row">
+                  <span class="keys"><kbd>Alt</kbd> + <kbd>X</kbd></span>
+                  <span class="desc">{{ isHindi() ? 'रिजेक्शन रिमार्क बॉक्स खोलें' : 'Open Rejection Remarks Dialog' }}</span>
+                </div>
+                <div class="shortcut-row">
+                  <span class="keys"><kbd>Alt</kbd> + <kbd>N</kbd></span>
+                  <span class="desc">{{ isHindi() ? 'कतार में अगले दस्तावेज़ पर जाएं' : 'Advance to Next Pending Document' }}</span>
+                </div>
+              </div>
+            </div>
+          </section>
+        }
+
+        <!-- ======================================================== -->
+        <!-- TAB 6: FAQS & TROUBLESHOOTING                            -->
+        <!-- ======================================================== -->
+        @if (activeTab() === 'faq') {
+          <section class="tab-content faq-section">
+            <div class="section-intro">
+              <span class="badge-pill">{{ isHindi() ? 'सहायता व समाधान' : 'Help & Support' }}</span>
+              <h3>{{ isHindi() ? 'अक्सर पूछे जाने वाले सवाल एवं समाधान' : 'Frequently Asked Questions & Troubleshooting' }}</h3>
+              <p>{{ isHindi() ? 'ऑपरेटरों, चेकरों और सुपरवाइज़रों के आम सवालों के तुरंत उत्तर।' : 'Quick answers to common questions encountered by operators, checkers, and supervisors.' }}</p>
+            </div>
+
+            <div class="faq-list">
+              <div class="faq-card">
+                <h4><i class="fa-solid fa-circle-question"></i> {{ isHindi() ? 'यदि AI OCR पंजाबी / गुरमुखी टेक्स्ट न निकाले तो क्या करें?' : 'What should I do if AI OCR does not extract Punjabi / Gurmukhi text?' }}</h4>
+                <p>
+                  {{ isHindi() ? 'जाँच लें कि स्कैन 200 से 300 DPI पर है और पेज सीधा है। यदि पुराना कागज हल्का है तो कंट्रास्ट बढ़ाएं या पंजाबी कीबोर्ड से सीधे नाम दर्ज करें।' : 'Ensure document was scanned at 200 to 300 DPI and page is upright. Adjust contrast if paper is faded, or type name directly using Punjabi phonetic keyboard.' }}
+                </p>
+              </div>
+
+              <div class="faq-card">
+                <h4><i class="fa-solid fa-circle-question"></i> {{ isHindi() ? 'मुझे कैसे पता चलेगा कि चेकर ने मेरी फाइल क्यों रिजेक्ट की?' : 'How do I know why my document was rejected by the Checker?' }}</h4>
+                <p>
+                  {{ isHindi() ? 'डॉक्यूमेंट डायरेक्टरी में जाएं और Status = "Rejected" फ़िल्टर लगाएं। फाइल खोलते ही पीले अलर्ट बॉक्स में चेकर का कारण और सुधारने के निर्देश दिखाई देंगे।' : 'Go to Document Directory and filter by Status = "Rejected". Open the document: the exact remark appears in the yellow alert banner.' }}
+                </p>
+              </div>
+
+              <div class="faq-card">
+                <h4><i class="fa-solid fa-circle-question"></i> {{ isHindi() ? 'क्या अलग-अलग स्कैन किए गए पन्नों को एक फाइल में जोड़ा जा सकता है?' : 'Can I merge multiple scanned pages into a single document?' }}</h4>
+                <p>
+                  {{ isHindi() ? 'हाँ! साइडबार में "Merge Files" टूल का उपयोग करें। सभी पेज क्रम से चुनें और "Merge into Single PDF" दबाएं।' : 'Yes! Use the Merge Files tool in the sidebar. Select all single-page scans in order and click Merge into Single PDF.' }}
+                </p>
+              </div>
+
+              <div class="faq-card">
+                <h4><i class="fa-solid fa-circle-question"></i> {{ isHindi() ? 'क्या चेकर सीधे गलती ठीक कर सकता है या रिजेक्ट करना ज़रूरी है?' : 'Can a Checker edit fields directly or must they reject the file?' }}</h4>
+                <p>
+                  {{ isHindi() ? 'छोटी लिपिकीय त्रुटियों (जैसे मकान नंबर में 1 अंक की गलती) को चेकर स्वयं ठीक करके स्वीकृत कर सकता है। बड़े अंतर (जैसे गलत मालिक या गायब स्टांप) पर फाइल रिजेक्ट करना अनिवार्य है।' : 'For minor typos, Checkers can edit directly and approve. For major discrepancies, reject back to Maker with remarks.' }}
+                </p>
+              </div>
+
+              <div class="faq-card">
+                <h4><i class="fa-solid fa-circle-question"></i> {{ isHindi() ? 'लाइव स्क्रीन टूर दोबारा कैसे शुरू करें?' : 'How do I restart the interactive guided tour?' }}</h4>
+                <p>
+                  {{ isHindi() ? 'ऊपर नेविगेशन बार में गाइड बटन दबाएं या F1 दबाएं, फिर बैंगनी रंग का "लाइव स्क्रीन टूर" बटन दबाएं।' : 'Click Guide in the top navigation bar or press F1, then click the purple "Live Screen Tour" button at top right.' }}
+                </p>
+              </div>
+            </div>
+          </section>
+        }
+      </div>
+
+      <!-- Modal Footer -->
+      <footer class="manual-footer">
+        <div class="footer-left">
+          <i class="fa-solid fa-circle-info"></i>
+          <span>
+            {{ isHindi() ? 'नाहर डेवलपर्स • DMS AI वर्ज़न 2.0 • मदद के लिए कभी भी F1 या ? दबाएं' : 'Nahar Developers • DMS AI Version 2.0 • Press F1 or ? anytime for help' }}
+          </span>
+        </div>
+        <div class="footer-right">
+          <button class="footer-btn secondary" (click)="close()">
+            {{ isHindi() ? 'मैनुअल बंद करें' : 'Close Manual' }}
+          </button>
+          <button class="footer-btn primary" (click)="startLiveTour()">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            {{ isHindi() ? 'लाइव स्क्रीन टूर शुरू करें' : 'Launch Screen Tour' }}
+          </button>
+        </div>
+      </footer>
+    </div>
+  </div>
+}

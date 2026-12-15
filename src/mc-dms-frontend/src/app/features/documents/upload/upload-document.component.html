@@ -1,0 +1,2733 @@
+<div class="upload-page">
+
+  <div class="page-header">
+
+    <div class="header-text">
+
+      <h1 class="page-title">Scanned Document Intake & Upload</h1>
+
+      <p class="page-subtitle">Select a received physical file to upload or replace its scanned digital document.</p>
+
+    </div>
+
+  </div>
+
+
+
+  <!-- Top Mode Switcher: Single Mode vs Bulk Batch Upload (Option C) -->
+
+  <div class="mode-navigation-bar">
+
+    <button
+
+      type="button"
+
+      class="mode-nav-btn"
+
+      [class.active]="uploadMode() === 'single'"
+
+      (click)="setUploadMode('single')">
+
+      <i class="fa-solid fa-file-arrow-up"></i>
+
+      <div class="mode-nav-text">
+
+        <span class="mode-nav-title">Single Document Upload</span>
+
+        <span class="mode-nav-desc">Upload, preview, or replace a document for an individual received physical file</span>
+
+      </div>
+
+    </button>
+
+
+
+    <button
+
+      type="button"
+
+      class="mode-nav-btn"
+
+      [class.active]="uploadMode() === 'bulk'"
+
+      (click)="setUploadMode('bulk')">
+
+      <!-- <span class="badge-option-c">Option C</span> -->
+
+      <i class="fa-solid fa-layer-group"></i>
+
+      <div class="mode-nav-text">
+
+        <span class="mode-nav-title">Bulk Batch Document Upload</span>
+
+        <span class="mode-nav-desc">Upload multiple scans sequentially via Excel manifest or direct folder matching</span>
+
+      </div>
+
+    </button>
+
+  </div>
+
+
+
+
+
+  @if (uploadMode() === 'single') {
+
+  <!-- Step 1 Guidelines Banner -->
+
+  <div class="guidelines-banner">
+
+    <i class="fa-solid fa-camera-retro banner-icon" aria-hidden="true"></i>
+
+    <div class="banner-content">
+
+      <strong>Step 1: Document Capture Standards</strong>
+
+      <p>Ensure high AI OCR accuracy for Stamp Papers & Punjabi Gurmukhi text. Review the <a routerLink="/documents/guidelines">Scan Guidelines & Pre-Check Tool</a> before uploading.</p>
+
+    </div>
+
+  </div>
+
+
+
+  <!-- Success Banner -->
+
+  @if (uploadSuccessInfo(); as info) {
+
+    <div class="success-banner">
+
+      <div class="success-banner-content">
+
+        <div class="success-icon-badge">
+
+          <i class="fa-solid fa-circle-check"></i>
+
+        </div>
+
+        <div>
+
+          <h3 class="success-title">
+
+            {{ info.isReplacement ? 'Document Replaced Successfully (Version ' + info.version + ')!' : 'Document Uploaded Successfully!' }}
+
+          </h3>
+
+          <p class="success-subtitle">
+
+            Physical File <strong>#{{ info.fileNumber }}</strong> is registered (Doc ID: #{{ info.docId }}).
+
+            Initial status is set to <span class="status-pill pending-metadata">Pending Metadata</span>.
+
+          </p>
+
+        </div>
+
+      </div>
+
+      <div class="success-actions">
+
+        <button type="button" class="btn btn-secondary" (click)="uploadSuccessInfo.set(null)">
+
+          <i class="fa-solid fa-plus"></i> Scan Another File
+
+        </button>
+
+        <a class="btn btn-primary btn-enter-meta" [routerLink]="['/documents/metadata-entry']" [queryParams]="{ docId: info.docId }">
+
+          <i class="fa-solid fa-file-pen"></i> Complete Metadata Now &rarr;
+
+        </a>
+
+      </div>
+
+    </div>
+
+  }
+
+
+
+  <!-- Split Workspace: Indexes Table (Left) + Upload/Preview Panel (Right) -->
+
+  <div class="upload-workspace">
+
+
+
+    <!-- ─── Left Pane: Document Receiving Registry ─── -->
+
+    <div class="workspace-pane indexes-pane">
+
+      <div class="pane-header">
+
+        <div class="pane-title-group">
+
+          <span class="step-badge">1</span>
+
+          <div>
+
+            <h2 class="pane-title">Document Receiving Registry</h2>
+
+            <p class="pane-subtitle">Supervisor received records awaiting scanned documents</p>
+
+          </div>
+
+        </div>
+
+        <div class="pane-header-actions">
+
+          <span class="count-badge" title="Total Received Records">{{ indexTotalCount() }} Records</span>
+
+          <button type="button" class="btn-icon" (click)="loadIndexes()" [disabled]="loadingIndexes()" title="Refresh List">
+
+            <i class="fa-solid fa-arrows-rotate" [class.fa-spin]="loadingIndexes()"></i>
+
+          </button>
+
+        </div>
+
+      </div>
+
+
+
+      <!-- Live Search & Filters -->
+
+      <div class="indexes-filter-card">
+
+        <div class="search-box">
+
+          <i class="fa-solid fa-magnifying-glass search-icon"></i>
+
+          <input
+
+            type="text"
+
+            class="search-input"
+
+            placeholder="Search File Number, Subject, or Name..."
+
+            [value]="indexSearch()"
+
+            (input)="onIndexSearchInput($event)"
+
+          />
+
+          @if (indexSearch()) {
+
+            <button type="button" class="btn-clear-search" (click)="onClearSearch()" title="Clear Search">
+
+              <i class="fa-solid fa-xmark"></i>
+
+            </button>
+
+          }
+
+          @if (loadingIndexes()) {
+
+            <i class="fa-solid fa-spinner fa-spin search-loading"></i>
+
+          }
+
+        </div>
+
+
+
+        <div class="filter-dropdowns">
+
+          <div class="filter-group">
+
+            <label class="filter-label">Department</label>
+
+            <select class="filter-select" (change)="onDeptFilterChange($event)">
+
+              <option value="">All Departments</option>
+
+              @for (dept of departments(); track dept.id) {
+
+                <option [value]="dept.id" [selected]="selectedDeptId() === dept.id">{{ dept.name }}</option>
+
+              }
+
+            </select>
+
+          </div>
+
+
+
+          <div class="filter-group">
+
+            <label class="filter-label">Category</label>
+
+            <select class="filter-select" (change)="onCatFilterChange($event)">
+
+              <option value="">All Categories</option>
+
+              @for (cat of categories(); track cat.id) {
+
+                <option [value]="cat.id" [selected]="selectedCatId() === cat.id">{{ cat.name }}</option>
+
+              }
+
+            </select>
+
+          </div>
+
+
+
+          <div class="filter-group">
+
+            <label class="filter-label">From Date</label>
+
+            <input
+
+              type="date"
+
+              class="filter-date-input"
+
+              [value]="indexFromDate()"
+
+              (change)="onFromDateChange($event)"
+
+              title="Filter by Intake Date From"
+
+            />
+
+          </div>
+
+
+
+          <div class="filter-group">
+
+            <label class="filter-label">To Date</label>
+
+            <input
+
+              type="date"
+
+              class="filter-date-input"
+
+              [value]="indexToDate()"
+
+              (change)="onToDateChange($event)"
+
+              title="Filter by Intake Date To"
+
+            />
+
+          </div>
+
+
+
+          <!-- Pending Upload Toggle Switch -->
+
+          <div class="filter-toggle-group">
+
+            <label class="toggle-checkbox-label" title="Show only received files that do not have a digital document uploaded yet">
+
+              <input
+
+                type="checkbox"
+
+                class="toggle-checkbox"
+
+                [checked]="pendingUploadOnly()"
+
+                (change)="onTogglePendingUploadOnly($event)"
+
+              />
+
+              <span class="toggle-switch-ui"></span>
+
+              <span class="toggle-label-text">
+
+                <i class="fa-solid fa-clock-rotate-left"></i>
+
+                Only Not Uploaded (Pending Scan)
+
+              </span>
+
+            </label>
+
+          </div>
+
+
+
+          @if (indexSearch() || selectedDeptId() || selectedCatId() || !pendingUploadOnly() || indexFromDate() || indexToDate()) {
+
+            <button type="button" class="btn-reset-filters" (click)="onResetFilters()" title="Reset All Filters">
+
+              <i class="fa-solid fa-filter-circle-xmark"></i> Clear Filters
+
+            </button>
+
+          }
+
+        </div>
+
+      </div>
+
+
+
+      <!-- Indexes Data Table -->
+
+      <div class="table-container index-table-wrapper">
+
+        <table class="index-data-table">
+
+          <thead>
+
+            <tr>
+
+              <th class="th-radio"></th>
+
+              <th class="th-sno">S.No</th>
+
+              <th>File Number</th>
+
+              <th>Document Name / Subject</th>
+
+              <th>Department</th>
+
+              <th>Category</th>
+
+              <th>Year</th>
+
+              <th>Intake Date</th>
+
+              <th>Scan Status</th>
+
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            @if (loadingIndexes()) {
+
+              <tr>
+
+                <td colspan="9" class="state-cell">
+
+                  <div class="spinner"></div>
+
+                  <p>Loading received records...</p>
+
+                </td>
+
+              </tr>
+
+            } @else if (indexes().length === 0) {
+
+              <tr>
+
+                <td colspan="9" class="state-cell empty-state">
+
+                  <i class="fa-solid fa-folder-open empty-icon"></i>
+
+                  <p>
+
+                    {{ pendingUploadOnly() ? 'No pending received records found awaiting scanned document upload.' : 'No received records found matching the filter criteria.' }}
+
+                  </p>
+
+                </td>
+
+              </tr>
+
+            } @else {
+
+              @for (item of indexes(); track item.docIndexId; let i = $index) {
+
+                <tr
+
+                  class="index-row"
+
+                  [class.active-row]="selectedRecord()?.docIndexId === item.docIndexId"
+
+                  (click)="selectIndexRecord(item)">
+
+                  <td class="td-radio">
+
+                    <input
+
+                      type="radio"
+
+                      name="selectedIndexRadio"
+
+                      [checked]="selectedRecord()?.docIndexId === item.docIndexId"
+
+                      (change)="selectIndexRecord(item)"
+
+                    />
+
+                  </td>
+
+                  <td class="td-sno">
+
+                    <span class="sno-pill">{{ (indexPage() - 1) * indexPageSize() + i + 1 }}</span>
+
+                  </td>
+
+                  <td>
+
+                    <span class="file-number-pill">
+
+                      <i class="fa-solid fa-folder-closed"></i> {{ item.fileNumber }}
+
+                    </span>
+
+                  </td>
+
+                  <td class="col-subject">
+
+                    <span class="subject-title" [title]="item.fileName">{{ item.fileName }}</span>
+
+                  </td>
+
+                  <td>
+
+                    <span class="dept-tag">{{ item.departmentName || 'Dept #' + item.departmentId }}</span>
+
+                  </td>
+
+                  <td>
+
+                    <span class="cat-tag">{{ item.categoryName || (item.categoryId ? 'Cat #' + item.categoryId : '—') }}</span>
+
+                  </td>
+
+                  <td class="col-year">{{ item.year }}</td>
+
+                  <td class="col-date">{{ item.docReceivedDate | dateFormat:'dd MMM yyyy' }}</td>
+
+                  <td class="col-status">
+
+                    @if (item.hasDocument) {
+
+                      <span class="upload-status-pill uploaded" title="Digital document already uploaded">
+
+                        <i class="fa-solid fa-circle-check"></i> Uploaded
+
+                      </span>
+
+                    } @else {
+
+                      <span class="upload-status-pill pending" title="No digital file uploaded yet">
+
+                        <i class="fa-solid fa-clock"></i> Not Uploaded
+
+                      </span>
+
+                    }
+
+                  </td>
+
+                </tr>
+
+              }
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+
+
+      <!-- Canonical Pagination for Index Table -->
+
+      @if (!loadingIndexes() && indexTotalCount() > 0) {
+
+        <div class="pagination index-pagination">
+
+          <div class="pagination-info">
+
+            Showing {{ indexStartRecord() }} to {{ indexEndRecord() }} of {{ indexTotalCount() }}
+
+          </div>
+
+          <div class="page-size-selector">
+
+            <span>Rows:</span>
+
+            <select (change)="onIndexPageSizeChange($event)">
+
+              @for (size of pageSizeOptions; track size) {
+
+                <option [value]="size" [selected]="indexPageSize() === size">{{ size }}</option>
+
+              }
+
+            </select>
+
+          </div>
+
+          <div class="pagination-controls">
+
+            <button
+
+              class="btn-page"
+
+              [disabled]="indexPage() === 1"
+
+              (click)="onIndexPageChange(1)"
+
+              title="First Page">
+
+              &laquo;
+
+            </button>
+
+            <button
+
+              class="btn-page"
+
+              [disabled]="indexPage() === 1"
+
+              (click)="onIndexPageChange(indexPage() - 1)"
+
+              title="Previous Page">
+
+              &lsaquo;
+
+            </button>
+
+            @for (p of indexVisiblePages(); track p) {
+
+              <button
+
+                class="btn-page"
+
+                [class.active]="p === indexPage()"
+
+                (click)="onIndexPageChange(p)">
+
+                {{ p }}
+
+              </button>
+
+            }
+
+            <button
+
+              class="btn-page"
+
+              [disabled]="indexPage() === indexTotalPages()"
+
+              (click)="onIndexPageChange(indexPage() + 1)"
+
+              title="Next Page">
+
+              &rsaquo;
+
+            </button>
+
+            <button
+
+              class="btn-page"
+
+              [disabled]="indexPage() === indexTotalPages()"
+
+              (click)="onIndexPageChange(indexTotalPages())"
+
+              title="Last Page">
+
+              &raquo;
+
+            </button>
+
+          </div>
+
+        </div>
+
+      }
+
+    </div>
+
+
+
+    <!-- ─── Scanned Document Upload & Digital Preview Workspace ─── -->
+
+    <div class="workspace-pane upload-pane" id="upload-workspace-pane">
+
+      <div class="pane-header">
+
+        <div class="pane-title-group">
+
+          <span class="step-badge">2</span>
+
+          <div>
+
+            <h2 class="pane-title">Scanned Document Upload &amp; Preview Workspace</h2>
+
+            <p class="pane-subtitle">
+
+              {{ existingDocument() ? 'Preview existing scan or replace with a new version' : 'Upload scanned PDF, JPG, or TIFF document' }}
+
+            </p>
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+
+      <!-- State A: No Index Record Selected -->
+
+      @if (!selectedRecord()) {
+
+        <div class="no-selection-card">
+
+          <div class="guide-icon-box">
+
+            <i class="fa-solid fa-arrow-up"></i>
+
+          </div>
+
+          <h3>Select a Received Record from Step 1 Above</h3>
+
+          <p>
+
+            Choose a physical document record from the registry table above. This workspace will automatically bind to that file and check whether a digital document has already been uploaded.
+
+          </p>
+
+          <div class="manual-fallback-divider">
+
+            <span>OR SEARCH FILE NUMBER DIRECTLY</span>
+
+          </div>
+
+          
+
+          <!-- Direct Autocomplete Fallback -->
+
+          <div class="autocomplete-container">
+
+            <div class="input-with-icon">
+
+              <i class="fa-solid fa-hashtag input-icon" aria-hidden="true"></i>
+
+              <input
+
+                type="text"
+
+                class="form-control file-number-input"
+
+                placeholder="Search or enter File Number (e.g. NHR/ENG/2026/0101)..."
+
+                [formControl]="$any(uploadForm.get('fileNumber'))"
+
+                autocomplete="off"
+
+              />
+
+              @if (isSearchingSuggestions()) {
+
+                <i class="fa-solid fa-spinner fa-spin search-spinner"></i>
+
+              }
+
+            </div>
+
+
+
+            @if (suggestions().length > 0) {
+
+              <ul class="suggestions-dropdown">
+
+                @for (item of suggestions(); track item.docIndexId) {
+
+                  <li class="suggestion-item" (click)="selectSuggestion(item)">
+
+                    <div class="suggestion-main">
+
+                      <span class="file-number-pill">
+
+                        <i class="fa-solid fa-folder-closed"></i> {{ item.fileNumber }}
+
+                      </span>
+
+                      <strong class="file-name">{{ item.fileName }}</strong>
+
+                    </div>
+
+                    <div class="suggestion-meta">
+
+                      <span class="dept-badge"><i class="fa-solid fa-building"></i> {{ item.departmentName || 'Dept #' + item.departmentId }}</span>
+
+                      <span class="cat-badge"><i class="fa-solid fa-tag"></i> {{ item.categoryName || (item.categoryId ? 'Cat #' + item.categoryId : 'Pending Category') }}</span>
+
+                      <span class="year-badge">{{ item.year }}</span>
+
+                    </div>
+
+                  </li>
+
+                }
+
+              </ul>
+
+            }
+
+          </div>
+
+        </div>
+
+      }
+
+
+
+      <!-- State B: Index Record Is Selected -->
+
+      @if (selectedRecord(); as sel) {
+
+        
+
+        <!-- Selected Index Summary Banner -->
+
+        <div class="selected-index-banner">
+
+          <div class="banner-left">
+
+            <div class="linked-icon-badge">
+
+              <i class="fa-solid fa-link"></i>
+
+            </div>
+
+            <div>
+
+              <div class="banner-tag-row">
+
+                <span class="file-tag">Linked Physical File #{{ sel.fileNumber }}</span>
+
+                <span class="year-tag">{{ sel.year }}</span>
+
+              </div>
+
+              <h3 class="banner-title">{{ sel.fileName }}</h3>
+
+              <div class="banner-meta">
+
+                <span><i class="fa-solid fa-building"></i> {{ sel.departmentName || 'Dept #' + sel.departmentId }}</span>
+
+                <span><i class="fa-solid fa-tag"></i> {{ sel.categoryName || (sel.categoryId ? 'Cat #' + sel.categoryId : 'Pending Category') }}</span>
+
+                <span><i class="fa-regular fa-calendar"></i> Intake: {{ sel.docReceivedDate | dateFormat:'dd MMM yyyy' }}</span>
+
+              </div>
+
+            </div>
+
+          </div>
+
+          <button type="button" class="btn-clear-selection" (click)="clearSelectedRecord()" title="Change Selected Index">
+
+            <i class="fa-solid fa-xmark"></i>
+
+          </button>
+
+        </div>
+
+
+
+        <!-- Loading indicator when checking if document exists -->
+
+        @if (checkingExistingDoc()) {
+
+          <div class="checking-doc-bar">
+
+            <i class="fa-solid fa-spinner fa-spin"></i> Checking digital document status for File #{{ sel.fileNumber }}...
+
+          </div>
+
+        }
+
+
+
+        <!-- ───────────────────────────────────────────────────────────────── -->
+
+        <!-- Case 1: Digital Document Already Exists -> Existing Preview & Replace -->
+
+        <!-- ───────────────────────────────────────────────────────────────── -->
+
+        @if (!checkingExistingDoc() && existingDocument(); as existing) {
+
+          <div class="existing-document-card">
+
+            <div class="existing-doc-header">
+
+              <div class="doc-header-left">
+
+                <div class="doc-icon-badge">
+
+                  <i class="fa-solid fa-file-circle-check"></i>
+
+                </div>
+
+                <div>
+
+                  <div class="doc-title-row">
+
+                    <h3 class="existing-doc-title">{{ existing.filename }}</h3>
+
+                    <span class="version-badge">v{{ existing.version }}</span>
+
+                    <span class="status-pill status-ready">Active Scan</span>
+
+                  </div>
+
+                  <div class="doc-meta-row">
+
+                    <span><i class="fa-solid fa-database"></i> {{ existing.fileSizeBytes | fileSize }}</span>
+
+                    <span><i class="fa-regular fa-file-lines"></i> {{ existing.totalPages }} {{ existing.totalPages === 1 ? 'page' : 'pages' }}</span>
+
+                    <span><i class="fa-regular fa-clock"></i> Uploaded: {{ existing.uploadedAt | dateFormat:'dd MMM yyyy, hh:mm a' }}</span>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+              <div class="doc-header-actions">
+
+                <button type="button" class="btn-preview-fullscreen" (click)="toggleFullScreenPreview()" title="Open Full-Screen Preview">
+
+                  <i class="fa-solid fa-expand"></i> View Full Screen
+
+                </button>
+
+              </div>
+
+            </div>
+
+
+
+            <div class="existing-doc-content-split">
+
+              <!-- Left Column: Actions & Replacement Form -->
+
+              <div class="existing-doc-controls">
+
+                @if (!isReplaceMode()) {
+
+                  <div class="replace-prompt-bar">
+
+                    <div class="prompt-text">
+
+                      <strong>Need to replace or re-scan this file?</strong>
+
+                      <p>Upload a replacement file to create Version {{ existing.version + 1 }}. The previous scan (v{{ existing.version }}) will be safely preserved in history.</p>
+
+                    </div>
+
+                    <button type="button" class="btn btn-warning btn-replace" (click)="onStartReplace()">
+
+                      <i class="fa-solid fa-repeat"></i> Replace Document
+
+                    </button>
+
+                  </div>
+
+                } @else {
+
+                  <!-- Replacement Active Mode -->
+
+                  <div class="replacement-zone">
+
+                    <div class="replacement-zone-header">
+
+                      <div>
+
+                        <h4 class="replace-title"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Replacement (Version {{ existing.version + 1 }})</h4>
+
+                        <p class="replace-subtitle">Select the updated scanned file. Previous Version {{ existing.version }} will be preserved.</p>
+
+                      </div>
+
+                      <button type="button" class="btn-cancel-replace" (click)="onCancelReplace()">
+
+                        <i class="fa-solid fa-xmark"></i> Cancel Replacement
+
+                      </button>
+
+                    </div>
+
+
+
+                    <!-- Dropzone for New File -->
+
+                    <app-file-upload-zone
+
+                      [acceptedTypes]="acceptedTypes"
+
+                      [maxSizeBytes]="maxFileSize"
+
+                      [multiple]="false"
+
+                      (filesSelected)="onFilesSelected($event)"
+
+                      (fileRemoved)="onFileRemoved($event)">
+
+                    </app-file-upload-zone>
+
+
+
+                    <!-- Page Count Detection for Replacement File -->
+
+                    @if (selectedFiles().length > 0) {
+
+                      <div class="page-detection-card">
+
+                        <div class="detection-left">
+
+                          <div class="doc-icon-box">
+
+                            <i class="fa-solid fa-file-lines"></i>
+
+                          </div>
+
+                          <div class="doc-text-meta">
+
+                            <span class="file-title-text">{{ selectedFiles()[0].name }}</span>
+
+                            <span class="file-size-text">{{ selectedFiles()[0].size | fileSize }} • {{ selectedFiles()[0].name.split('.').pop()?.toUpperCase() }}</span>
+
+                          </div>
+
+                        </div>
+
+                        <div class="detection-right">
+
+                          @if (isCountingPages()) {
+
+                            <div class="page-count-pill analyzing">
+
+                              <i class="fa-solid fa-spinner fa-spin"></i>
+
+                              <span>Counting pages...</span>
+
+                            </div>
+
+                          } @else {
+
+                            <div class="page-count-pill detected">
+
+                              <i class="fa-solid fa-book-open"></i>
+
+                              <span class="pill-number">{{ detectedPageCount() ?? 1 }}</span>
+
+                              <span class="pill-label">{{ (detectedPageCount() ?? 1) === 1 ? 'Page Detected' : 'Pages Detected' }}</span>
+
+                            </div>
+
+                          }
+
+                        </div>
+
+                      </div>
+
+                    }
+
+
+
+                    @if (fileError()) {
+
+                      <p class="field-error">{{ fileError() }}</p>
+
+                    }
+
+
+
+                    <div class="replacement-actions">
+
+                      <button type="button" class="btn btn-secondary" (click)="onCancelReplace()">Cancel</button>
+
+                      <button
+
+                        type="button"
+
+                        class="btn btn-warning"
+
+                        [disabled]="submitting() || selectedFiles().length === 0"
+
+                        (click)="openConfirmModal()">
+
+                        <i class="fa-solid fa-arrow-right"></i> Review &amp; Confirm Replacement
+
+                      </button>
+
+                    </div>
+
+                  </div>
+
+                }
+
+              </div>
+
+
+
+              <!-- Right Column: Inline Document Preview Box -->
+
+              <div class="existing-doc-preview-col">
+
+                <div class="inline-preview-header">
+
+                  <span><i class="fa-regular fa-eye"></i> Digital Document Preview</span>
+
+                  @if (previewType() === 'pdf' || previewType() === 'image') {
+
+                    <button type="button" class="btn-preview-fullscreen-sm" (click)="toggleFullScreenPreview()" title="Open Full-Screen Preview">
+
+                      <i class="fa-solid fa-expand"></i> Full Screen
+
+                    </button>
+
+                  }
+
+                </div>
+
+                <div class="inline-preview-box">
+
+                  @if (loadingPreview()) {
+
+                    <div class="preview-loader">
+
+                      <i class="fa-solid fa-circle-notch fa-spin"></i>
+
+                      <p>Loading document preview...</p>
+
+                    </div>
+
+                  } @else if (previewError()) {
+
+                    <div class="preview-fallback">
+
+                      <i class="fa-solid fa-file-circle-exclamation fallback-icon"></i>
+
+                      <p>{{ previewError() }}</p>
+
+                      <button type="button" class="btn btn-secondary btn-sm" (click)="downloadExistingDoc(existing.id, existing.filename, existing.fileExtension)">
+
+                        <i class="fa-solid fa-download"></i> Download Document
+
+                      </button>
+
+                    </div>
+
+                  } @else if (previewType() === 'pdf' && safePdfUrl()) {
+
+                    <iframe [src]="safePdfUrl()!" class="preview-iframe" title="PDF Preview"></iframe>
+
+                  } @else if (previewType() === 'image' && safeImageUrl()) {
+
+                    <div class="image-preview-wrapper">
+
+                      <img [src]="safeImageUrl()!" [alt]="existing.filename" class="preview-img" />
+
+                    </div>
+
+                  } @else {
+
+                    <div class="preview-fallback">
+
+                      <i class="fa-solid fa-file-lines fallback-icon"></i>
+
+                      <p>Document preview available via download/stream.</p>
+
+                      <button type="button" class="btn btn-secondary btn-sm" (click)="downloadExistingDoc(existing.id, existing.filename, existing.fileExtension)">
+
+                        <i class="fa-solid fa-download"></i> Download Document
+
+                      </button>
+
+                    </div>
+
+                  }
+
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        }
+
+
+
+        <!-- ───────────────────────────────────────────────────────────────── -->
+
+        <!-- Case 2: No Digital Document Yet -> Standard Scanned Upload Flow  -->
+
+        <!-- ───────────────────────────────────────────────────────────────── -->
+
+        @if (!checkingExistingDoc() && !existingDocument()) {
+
+          <div class="upload-form-card">
+
+            <div class="no-doc-badge">
+
+              <i class="fa-solid fa-circle-info"></i>
+
+              <span>No digital document uploaded yet for File #{{ sel.fileNumber }}. Upload scan to begin.</span>
+
+            </div>
+
+
+
+            <form [formGroup]="uploadForm" (ngSubmit)="onSubmit()">
+
+              <!-- File Upload Dropzone -->
+
+              <div class="form-section">
+
+                <label class="form-label">Scanned Document File (PDF, JPG, TIFF) <span class="required">*</span></label>
+
+                <app-file-upload-zone
+
+                  [acceptedTypes]="acceptedTypes"
+
+                  [maxSizeBytes]="maxFileSize"
+
+                  [multiple]="false"
+
+                  (filesSelected)="onFilesSelected($event)"
+
+                  (fileRemoved)="onFileRemoved($event)">
+
+                </app-file-upload-zone>
+
+
+
+                <!-- Page Count Detection Card -->
+
+                @if (selectedFiles().length > 0) {
+
+                  <div class="page-detection-card">
+
+                    <div class="detection-left">
+
+                      <div class="doc-icon-box">
+
+                        <i class="fa-solid fa-file-lines"></i>
+
+                      </div>
+
+                      <div class="doc-text-meta">
+
+                        <span class="file-title-text">{{ selectedFiles()[0].name }}</span>
+
+                        <span class="file-size-text">{{ selectedFiles()[0].size | fileSize }} • {{ selectedFiles()[0].name.split('.').pop()?.toUpperCase() }}</span>
+
+                      </div>
+
+                    </div>
+
+                    <div class="detection-right">
+
+                      @if (isCountingPages()) {
+
+                        <div class="page-count-pill analyzing">
+
+                          <i class="fa-solid fa-spinner fa-spin"></i>
+
+                          <span>Counting pages...</span>
+
+                        </div>
+
+                      } @else {
+
+                        <div class="page-count-pill detected">
+
+                          <i class="fa-solid fa-book-open"></i>
+
+                          <span class="pill-number">{{ detectedPageCount() ?? 1 }}</span>
+
+                          <span class="pill-label">{{ (detectedPageCount() ?? 1) === 1 ? 'Page Detected' : 'Pages Detected' }}</span>
+
+                        </div>
+
+                      }
+
+                    </div>
+
+                  </div>
+
+                }
+
+
+
+                @if (fileError()) {
+
+                  <p class="field-error">{{ fileError() }}</p>
+
+                }
+
+              </div>
+
+
+
+              <!-- Form Actions -->
+
+              <div class="form-actions">
+
+                <button type="button" class="btn btn-secondary" (click)="clearSelectedRecord()">Cancel</button>
+
+                <button
+
+                  type="submit"
+
+                  class="btn btn-primary"
+
+                  [disabled]="submitting() || selectedFiles().length === 0">
+
+                  @if (!submitting()) {
+
+                    <span><i class="fa-solid fa-cloud-arrow-up"></i> Upload Scanned File</span>
+
+                  }
+
+                  @if (submitting()) {
+
+                    <span><i class="fa-solid fa-spinner fa-spin"></i> Uploading...</span>
+
+                  }
+
+                </button>
+
+              </div>
+
+            </form>
+
+          </div>
+
+        }
+
+
+
+        <!-- Encryption Policy Note -->
+
+        <div class="encryption-note">
+
+          <i class="fa-solid fa-shield-halved lock-icon" aria-hidden="true"></i>
+
+          <div class="note-content">
+
+            <strong>Document Encryption Policy</strong>
+
+            <p>All documents are encrypted at rest using AES-256. Data in transit is protected with TLS 1.3 encryption.</p>
+
+          </div>
+
+        </div>
+
+
+
+      }
+
+    </div>
+
+  </div>
+
+
+
+  <!-- ─── Confirmation Modal Dialog for Document Replacement ───────────── -->
+
+  @if (showConfirmModal()) {
+
+    <div class="modal-backdrop">
+
+      <div class="confirm-modal-card">
+
+        <div class="modal-header">
+
+          <div class="modal-icon-badge">
+
+            <i class="fa-solid fa-triangle-exclamation"></i>
+
+          </div>
+
+          <div>
+
+            <h3 class="modal-title">Confirm Document Replacement</h3>
+
+            <p class="modal-subtitle">You are about to create a new version of this document</p>
+
+          </div>
+
+        </div>
+
+
+
+        <div class="modal-body">
+
+          <div class="version-comparison-grid">
+
+            <div class="comparison-card current-version">
+
+              <span class="card-tag">Current Scan</span>
+
+              <h4 class="comp-title">Version {{ existingDocument()?.version ?? 1 }}</h4>
+
+              <p class="comp-filename">{{ existingDocument()?.filename }}</p>
+
+              <div class="comp-details">
+
+                <span>{{ existingDocument()?.fileSizeBytes | fileSize }}</span>
+
+                <span>{{ existingDocument()?.totalPages }} pages</span>
+
+              </div>
+
+            </div>
+
+
+
+            <div class="arrow-indicator">
+
+              <i class="fa-solid fa-arrow-right"></i>
+
+            </div>
+
+
+
+            <div class="comparison-card new-version">
+
+              <span class="card-tag tag-new">New Replacement</span>
+
+              <h4 class="comp-title">Version {{ (existingDocument()?.version ?? 1) + 1 }}</h4>
+
+              <p class="comp-filename">{{ selectedFiles()[0]?.name }}</p>
+
+              <div class="comp-details">
+
+                <span>{{ selectedFiles()[0]?.size | fileSize }}</span>
+
+                <span>{{ detectedPageCount() ?? 1 }} pages</span>
+
+              </div>
+
+            </div>
+
+          </div>
+
+
+
+          <div class="safety-notice">
+
+            <i class="fa-solid fa-shield-check"></i>
+
+            <div>
+
+              <strong>Zero Data Loss Assurance</strong>
+
+              <p>The previous scan will remain archived in version history. All existing metadata (Title, Department, Category) will remain preserved.</p>
+
+            </div>
+
+          </div>
+
+
+
+          <div class="form-group notes-group">
+
+            <label class="form-label">Replacement Reason / Change Notes (Optional)</label>
+
+            <input
+
+              type="text"
+
+              class="form-control"
+
+              placeholder="e.g. Re-scanned with clearer resolution, additional annexures added..."
+
+              [ngModel]="replacementNotes()"
+
+              (ngModelChange)="replacementNotes.set($event)"
+
+            />
+
+          </div>
+
+        </div>
+
+
+
+        <div class="modal-actions">
+
+          <button type="button" class="btn btn-secondary" (click)="closeConfirmModal()" [disabled]="submitting()">
+
+            Cancel
+
+          </button>
+
+          <button type="button" class="btn btn-warning" (click)="onConfirmReplacement()" [disabled]="submitting()">
+
+            @if (!submitting()) {
+
+              <span><i class="fa-solid fa-check"></i> Confirm & Create Version {{ (existingDocument()?.version ?? 1) + 1 }}</span>
+
+            } @else {
+
+              <span><i class="fa-solid fa-spinner fa-spin"></i> Processing Replacement...</span>
+
+            }
+
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  }
+
+
+
+  <!-- ─── Full-Screen Document Preview Modal ────────────────────────────── -->
+
+  @if (previewFullScreen() && existingDocument(); as doc) {
+
+    <div class="fullscreen-modal-backdrop">
+
+      <div class="fullscreen-modal-card">
+
+        <div class="fullscreen-header">
+
+          <div class="header-info">
+
+            <span class="file-tag">File #{{ selectedRecord()?.fileNumber }}</span>
+
+            <h3 class="fullscreen-title">{{ doc.filename }}</h3>
+
+            <span class="version-pill">Version {{ doc.version }}</span>
+
+          </div>
+
+          <button type="button" class="btn-close-fullscreen" (click)="toggleFullScreenPreview()" title="Close Full Screen">
+
+            <i class="fa-solid fa-xmark"></i>
+
+          </button>
+
+        </div>
+
+
+
+        <div class="fullscreen-body">
+
+          @if (loadingPreview()) {
+
+            <div class="preview-loader">
+
+              <i class="fa-solid fa-circle-notch fa-spin"></i>
+
+              <p>Loading document preview...</p>
+
+            </div>
+
+          } @else if (previewType() === 'pdf' && safePdfUrl()) {
+
+            <iframe [src]="safePdfUrl()!" class="fullscreen-iframe" title="Full Screen PDF"></iframe>
+
+          } @else if (previewType() === 'image' && safeImageUrl()) {
+
+            <div class="fullscreen-image-wrapper">
+
+              <img [src]="safeImageUrl()!" [alt]="doc.filename" class="fullscreen-img" />
+
+            </div>
+
+          } @else {
+
+            <div class="fullscreen-fallback">
+
+              <p>{{ previewError() || 'Preview cannot be rendered full-screen directly.' }}</p>
+
+              <button type="button" class="btn btn-primary" (click)="downloadExistingDoc(doc.id, doc.filename, doc.fileExtension)">
+
+                <i class="fa-solid fa-download"></i> Download File
+
+              </button>
+
+            </div>
+
+          }
+
+        </div>
+
+      </div>
+
+    </div>
+
+  }
+
+
+
+  } <!-- End of @if (uploadMode() === 'single') -->
+
+
+
+  <!-- ─── Bulk Batch Upload Workspace (Option C) ────────────────────────── -->
+
+  @if (uploadMode() === 'bulk') {
+
+    <div class="bulk-workspace">
+
+      <!-- Sub-mode Selector Card -->
+
+      <div class="bulk-mode-selector-card">
+
+        <div class="selector-header">
+
+          <div class="selector-title">
+
+            <span class="step-badge">1</span>
+
+            <div>
+
+              <h3>Choose Bulk Upload Source Mode</h3>
+
+              <p>Upload scans reconciled against an Excel manifest or directly from a local scanned folder</p>
+
+            </div>
+
+          </div>
+
+          <div class="submode-pills">
+
+            <button
+
+              type="button"
+
+              class="submode-pill"
+
+              [class.active]="bulkSubMode() === 'manifest'"
+
+              (click)="setBulkSubMode('manifest')">
+
+              <i class="fa-solid fa-file-excel"></i> Mode 1: Excel Manifest + Files
+
+            </button>
+
+            <button
+
+              type="button"
+
+              class="submode-pill"
+
+              [class.active]="bulkSubMode() === 'direct'"
+
+              (click)="setBulkSubMode('direct')">
+
+              <i class="fa-solid fa-folder-tree"></i> Mode 2: Direct Folder Auto-Match
+
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+
+      <!-- Mode 1: Manifest + Scans Upload Cards -->
+
+      @if (bulkSubMode() === 'manifest') {
+
+        <div class="bulk-sources-grid">
+
+          <!-- Step 1A: Excel Manifest -->
+
+          <div class="source-card">
+
+            <div class="source-card-header">
+
+              <div class="source-card-title">
+
+                <i class="fa-solid fa-file-excel icon-excel"></i>
+
+                <div>
+
+                  <h4>Step 1: Upload Excel Manifest</h4>
+
+                  <p>.xlsx or .xls file listing physical File Numbers</p>
+
+                </div>
+
+              </div>
+
+              <button type="button" class="btn-download-tpl" (click)="downloadManifestTemplate()" title="Download Excel Template">
+
+                <i class="fa-solid fa-download"></i> Sample Template
+
+              </button>
+
+            </div>
+
+
+
+            <div class="source-dropzone" (click)="manifestFileInput.click()">
+
+              <input
+
+                #manifestFileInput
+
+                type="file"
+
+                accept=".xlsx,.xls"
+
+                (change)="onManifestFileSelected($event)"
+
+                style="display: none"
+
+              />
+
+              @if (isParsingManifest()) {
+
+                <div class="dropzone-state">
+
+                  <i class="fa-solid fa-circle-notch fa-spin dropzone-icon icon-spin"></i>
+
+                  <p class="dropzone-text">Parsing and validating manifest against database...</p>
+
+                </div>
+
+              } @else if (manifestFile()) {
+
+                <div class="dropzone-state state-success">
+
+                  <i class="fa-solid fa-file-circle-check dropzone-icon"></i>
+
+                  <p class="dropzone-main">{{ manifestFile()?.name }}</p>
+
+                  <span class="dropzone-badge">{{ manifestParsedItems().length }} records parsed</span>
+
+                  <span class="dropzone-hint">Click to choose another Excel sheet</span>
+
+                </div>
+
+              } @else {
+
+                <div class="dropzone-state">
+
+                  <i class="fa-solid fa-cloud-arrow-up dropzone-icon"></i>
+
+                  <p class="dropzone-main">Click or drop Excel manifest here</p>
+
+                  <span class="dropzone-hint">Supports standard index export or any sheet with "FileNumber" column</span>
+
+                </div>
+
+              }
+
+            </div>
+
+
+
+            @if (manifestParseError()) {
+
+              <div class="source-error-banner">
+
+                <i class="fa-solid fa-triangle-exclamation"></i>
+
+                <span>{{ manifestParseError() }}</span>
+
+              </div>
+
+            }
+
+          </div>
+
+
+
+          <!-- Step 1B: Local Folder / Scans Selection -->
+
+          <div class="source-card">
+
+            <div class="source-card-header">
+
+              <div class="source-card-title">
+
+                <i class="fa-solid fa-folder-open icon-folder"></i>
+
+                <div>
+
+                  <h4>Step 2: Select Scanned Files</h4>
+
+                  <p>Choose the local folder or multi-select PDF / JPG scans</p>
+
+                </div>
+
+              </div>
+
+              @if (selectedLocalFiles().length > 0) {
+
+                <span class="count-badge-green">{{ selectedLocalFiles().length }} Scans Staged</span>
+
+              }
+
+            </div>
+
+
+
+            <div class="source-actions-box">
+
+              <input
+
+                #folderInput
+
+                type="file"
+
+                webkitdirectory
+
+                directory
+
+                multiple
+
+                (change)="onFolderSelected($event)"
+
+                style="display: none"
+
+              />
+
+              <input
+
+                #multiFilesInput
+
+                type="file"
+
+                multiple
+
+                [accept]="acceptedTypes"
+
+                (change)="onMultiFilesSelected($event)"
+
+                style="display: none"
+
+              />
+
+
+
+              <div class="source-buttons-row">
+
+                <button type="button" class="btn-source-action btn-folder" (click)="folderInput.click()">
+
+                  <i class="fa-solid fa-folder-tree"></i> Select Local Folder / Drive
+
+                </button>
+
+                <button type="button" class="btn-source-action btn-files" (click)="multiFilesInput.click()">
+
+                  <i class="fa-solid fa-file-circle-plus"></i> Select Multiple Scanned Files
+
+                </button>
+
+              </div>
+
+
+
+              <div class="source-info-tip">
+
+                <i class="fa-solid fa-circle-info"></i>
+
+                <span>Files are matched automatically against the Excel manifest by filename and File Number.</span>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      }
+
+
+
+      <!-- Mode 2: Direct Folder Upload Source Card -->
+
+      @if (bulkSubMode() === 'direct') {
+
+        <div class="direct-source-card">
+
+          <div class="direct-card-content">
+
+            <div class="direct-icon-col">
+
+              <i class="fa-solid fa-folder-open"></i>
+
+            </div>
+
+            <div class="direct-text-col">
+
+              <h4>Direct Folder / Scans Ingestion</h4>
+
+              <p>
+
+                Select a local folder or drive containing scanned documents. The system will inspect each filename, extract candidate File Numbers (e.g. <code>FILE-001.pdf</code> &rarr; <code>FILE-001</code> or <code>NHR_ENG_2026_0101.pdf</code> &rarr; <code>NHR/ENG/2026/0101</code>), and automatically reconcile them against the Physical Intake Registry.
+
+              </p>
+
+              <div class="direct-buttons-row">
+
+                <input
+
+                  #directFolderInput
+
+                  type="file"
+
+                  webkitdirectory
+
+                  directory
+
+                  multiple
+
+                  (change)="onFolderSelected($event)"
+
+                  style="display: none"
+
+                />
+
+                <input
+
+                  #directMultiFilesInput
+
+                  type="file"
+
+                  multiple
+
+                  [accept]="acceptedTypes"
+
+                  (change)="onMultiFilesSelected($event)"
+
+                  style="display: none"
+
+                />
+
+                <button type="button" class="btn btn-primary" (click)="directFolderInput.click()">
+
+                  <i class="fa-solid fa-folder-tree"></i> Select Local Folder / Drive
+
+                </button>
+
+                <button type="button" class="btn btn-secondary" (click)="directMultiFilesInput.click()">
+
+                  <i class="fa-solid fa-file-circle-plus"></i> Select Multiple Scanned Files
+
+                </button>
+
+              </div>
+
+            </div>
+
+          </div>
+
+          @if (isLoadingLocalFiles()) {
+
+            <div class="loading-files-bar">
+
+              <i class="fa-solid fa-circle-notch fa-spin"></i> Validating scans against physical registry in database...
+
+            </div>
+
+          }
+
+        </div>
+
+      }
+
+
+
+      <!-- ─── Queue Control & Execution Dashboard ─── -->
+
+      @if (bulkQueue().length > 0) {
+
+        <div class="queue-dashboard-card">
+
+          <!-- Summary Metrics Cards -->
+
+          <div class="metrics-grid">
+
+            <div class="metric-card">
+
+              <div class="metric-value">{{ queueTotal() }}</div>
+
+              <div class="metric-label">Total Records</div>
+
+            </div>
+
+            <div class="metric-card metric-ready">
+
+              <div class="metric-value">{{ queueReadyToUpload() }}</div>
+
+              <div class="metric-label">Ready to Upload</div>
+
+            </div>
+
+            <div class="metric-card metric-progress">
+
+              <div class="metric-value">{{ queueInProgress() }}</div>
+
+              <div class="metric-label">In Progress</div>
+
+            </div>
+
+            <div class="metric-card metric-success">
+
+              <div class="metric-value">{{ queueSuccess() }}</div>
+
+              <div class="metric-label">Uploaded (Success)</div>
+
+            </div>
+
+            <div class="metric-card metric-failed">
+
+              <div class="metric-value">{{ queueFailed() }}</div>
+
+              <div class="metric-label">Failed</div>
+
+            </div>
+
+            @if (queueSkipped() > 0) {
+
+              <div class="metric-card metric-skipped">
+
+                <div class="metric-value">{{ queueSkipped() }}</div>
+
+                <div class="metric-label">Skipped (Existing)</div>
+
+              </div>
+
+            }
+
+            @if (queueUnmatched() > 0) {
+
+              <div class="metric-card metric-unmatched">
+
+                <div class="metric-value">{{ queueUnmatched() }}</div>
+
+                <div class="metric-label">Unmatched / Incomplete</div>
+
+              </div>
+
+            }
+
+          </div>
+
+
+
+          <!-- Pipeline Controls & Progress Bar -->
+
+          <div class="pipeline-control-bar">
+
+            <div class="control-actions">
+
+              @if (!isQueueRunning()) {
+
+                <button
+
+                  type="button"
+
+                  class="btn btn-primary btn-start-pipeline"
+
+                  [disabled]="queueReadyToUpload() === 0"
+
+                  (click)="startSequentialUpload()">
+
+                  <i class="fa-solid fa-play"></i> Start Sequential Upload ({{ queueReadyToUpload() }} files)
+
+                </button>
+
+              } @else {
+
+                <button type="button" class="btn btn-warning btn-pause-pipeline" (click)="pauseUpload()">
+
+                  <i class="fa-solid fa-pause"></i> Pause Upload Pipeline
+
+                </button>
+
+              }
+
+
+
+              @if (isQueuePaused() && !isQueueRunning() && queueReadyToUpload() > 0) {
+
+                <button type="button" class="btn btn-primary" (click)="resumeUpload()">
+
+                  <i class="fa-solid fa-forward-step"></i> Resume Upload Pipeline
+
+                </button>
+
+              }
+
+
+
+              @if (!isQueueRunning() && queueFailed() > 0) {
+
+                <button type="button" class="btn btn-danger btn-retry-all" (click)="retryAllFailed()">
+
+                  <i class="fa-solid fa-arrows-rotate"></i> Retry All Failed ({{ queueFailed() }})
+
+                </button>
+
+              }
+
+
+
+              <button
+
+                type="button"
+
+                class="btn btn-outline-success btn-download-status"
+
+                [disabled]="isQueueRunning() || queueTotal() === 0"
+
+                (click)="downloadStatusExcel()"
+
+                title="Download spreadsheet with row-by-row status">
+
+                <i class="fa-solid fa-file-excel"></i> Download Status Excel
+
+              </button>
+
+              <button
+
+                type="button"
+
+                class="btn btn-secondary btn-clear-batch"
+
+                [disabled]="isQueueRunning()"
+
+                (click)="clearBulkState()">
+
+                <i class="fa-solid fa-trash-can"></i> Clear Batch
+
+              </button>
+
+            </div>
+
+
+
+            <!-- Pipeline Status Message -->
+
+            <div class="pipeline-status-text">
+
+              @if (isQueueRunning()) {
+
+                <span class="status-running">
+
+                  <i class="fa-solid fa-circle-notch fa-spin"></i>
+                  Uploading Scans (Parallel Pipeline Active) &bull; {{ queueSuccess() }} of {{ queueTotal() }} Completed:
+                  <strong>{{ bulkQueue()[currentUploadingIndex()]?.fileNumber || 'Processing queue...' }}</strong> &bull; Please do not close this window.
+
+                </span>
+
+              } @else if (isQueuePaused()) {
+
+                <span class="status-paused">
+
+                  <i class="fa-solid fa-circle-pause"></i> Pipeline Paused. Click Resume to continue remaining uploads.
+
+                </span>
+
+              } @else if (queueTotal() > 0 && queueSuccess() === queueTotal()) {
+
+                <span class="status-done">
+
+                  <i class="fa-solid fa-circle-check"></i> All {{ queueTotal() }} documents uploaded successfully!
+
+                </span>
+
+              }
+
+            </div>
+
+          </div>
+
+
+
+          <!-- Live Progress Bar -->
+
+          <div class="pipeline-progress-container">
+
+            <div class="progress-track">
+
+              <div
+
+                class="progress-fill"
+
+                [style.width.%]="overallProgressPercent()"
+
+                [class.has-errors]="queueFailed() > 0">
+
+              </div>
+
+            </div>
+
+            <div class="progress-details">
+
+              <span>{{ queueSuccess() }} of {{ queueTotal() }} uploaded successfully ({{ overallProgressPercent() }}%)</span>
+
+              @if (queueFailed() > 0) {
+
+                <span class="progress-error-text">{{ queueFailed() }} failed</span>
+
+              }
+
+            </div>
+
+          </div>
+
+
+
+          <!-- Queue Items Table -->
+
+          <div class="table-container queue-table-container">
+
+            <table class="scanned-grid-table bulk-queue-table">
+
+              <thead>
+
+                <tr>
+
+                  <th class="th-sno">#</th>
+
+                  <th>Physical File #</th>
+
+                  <th>Matched Local File</th>
+
+                  <th>Physical Registry Details</th>
+
+                  <th>Status</th>
+
+                  <th>Message / Error</th>
+
+                  <th class="th-action">Action</th>
+
+                </tr>
+
+              </thead>
+
+              <tbody>
+
+                @for (item of bulkQueue(); track item.id; let i = $index) {
+                  <tr [class.row-uploading]="currentUploadingIndex() === i || item.status === 'IN_PROGRESS'" [class.row-success]="item.status === 'SUCCESS'" [class.row-failed]="item.status === 'FAILED'" [class.row-skipped]="item.status === 'SKIPPED'">
+
+                    <td class="td-sno">
+
+                      <span class="sno-pill">{{ i + 1 }}</span>
+
+                    </td>
+
+                    <td>
+
+                      <span class="file-number-tag">
+
+                        <i class="fa-solid fa-folder-closed"></i> {{ item.fileNumber }}
+
+                      </span>
+
+                    </td>
+
+                    <td class="col-matched-file">
+
+                      @if (item.file) {
+
+                        <div class="matched-file-info">
+
+                          <span class="file-name" [title]="item.file.name">
+
+                            <i class="fa-regular fa-file-pdf"></i> {{ item.file.name }}
+
+                          </span>
+
+                          <span class="file-sub-meta">
+
+                            {{ item.fileSize | fileSize }} &bull; {{ item.detectedPages || 1 }} {{ (item.detectedPages || 1) === 1 ? 'page' : 'pages' }}
+
+                          </span>
+
+                        </div>
+
+                      } @else {
+
+                        <span class="missing-file-tag">
+
+                          <i class="fa-solid fa-file-circle-xmark"></i> No scan file matched
+
+                        </span>
+
+                      }
+
+                    </td>
+
+                    <td class="col-registry-meta">
+
+                      @if (item.isValidIndex) {
+
+                        <div class="registry-info">
+
+                          <strong class="reg-title">{{ item.fileName || '-' }}</strong>
+
+                          <div class="reg-tags">
+
+                            @if (item.departmentName) { <span class="dept-tag">{{ item.departmentName }}</span> }
+
+                            @if (item.categoryName) { <span class="cat-tag">{{ item.categoryName }}</span> }
+
+                            @if (item.year) { <span class="year-tag">{{ item.year }}</span> }
+
+                          </div>
+
+                        </div>
+
+                      } @else {
+
+                        <span class="text-muted">Not in Registry</span>
+
+                      }
+
+                    </td>
+
+                    <td>
+
+                      @switch (item.status) {
+
+                        @case ('PENDING') {
+
+                          <span class="queue-status-pill pill-pending">
+
+                            <i class="fa-solid fa-clock"></i> Pending
+
+                          </span>
+
+                        }
+
+                        @case ('IN_PROGRESS') {
+
+                          <span class="queue-status-pill pill-inprogress">
+
+                            <i class="fa-solid fa-circle-notch fa-spin"></i> Uploading...
+
+                          </span>
+
+                        }
+
+                        @case ('SUCCESS') {
+
+                          <span class="queue-status-pill pill-success">
+
+                            <i class="fa-solid fa-circle-check"></i> Uploaded
+
+                          </span>
+
+                        }
+
+                        @case ('FAILED') {
+
+                          <span class="queue-status-pill pill-failed" [title]="item.errorMessage">
+
+                            <i class="fa-solid fa-circle-exclamation"></i> Failed
+
+                          </span>
+
+                        }
+
+                        @case ('SKIPPED') {
+
+                          <span class="queue-status-pill pill-skipped" [title]="item.errorMessage || 'Already uploaded'">
+
+                            <i class="fa-solid fa-forward"></i> Skipped
+
+                          </span>
+
+                        }
+
+                        @case ('UNMATCHED') {
+
+                          <span class="queue-status-pill pill-unmatched">
+
+                            <i class="fa-solid fa-triangle-exclamation"></i> Unmatched
+
+                          </span>
+
+                        }
+
+                      }
+
+                    </td>
+
+                    <td class="col-message">
+
+                      @if (item.status === 'SUCCESS' && item.uploadedDocId) {
+
+                        <span class="success-doc-tag">Doc ID #{{ item.uploadedDocId }} registered</span>
+
+                      } @else if (item.errorMessage) {
+
+                        <span class="error-msg-text" [title]="item.errorMessage">{{ item.errorMessage }}</span>
+
+                      } @else {
+
+                        <span class="text-muted">-</span>
+
+                      }
+
+                    </td>
+
+                    <td class="col-action">
+
+                      @if (item.status === 'FAILED' && item.file && item.isValidIndex) {
+
+                        <button
+
+                          type="button"
+
+                          class="btn-row-retry"
+
+                          [disabled]="isQueueRunning()"
+
+                          (click)="retryItem(i)"
+
+                          title="Retry Upload">
+
+                          <i class="fa-solid fa-arrows-rotate"></i> Retry
+
+                        </button>
+
+                      } @else if (item.status === 'SUCCESS' && item.uploadedDocId) {
+
+                        <a
+
+                          class="btn-row-metadata"
+
+                          [routerLink]="['/documents/metadata-entry']"
+
+                          [queryParams]="{ docId: item.uploadedDocId }"
+
+                          title="Enter Metadata">
+
+                          <i class="fa-solid fa-file-pen"></i> Metadata
+
+                        </a>
+
+                      } @else if (!isQueueRunning() && item.status !== 'IN_PROGRESS') {
+
+                        <button
+
+                          type="button"
+
+                          class="btn-row-remove"
+
+                          (click)="removeQueueItem(i)"
+
+                          title="Remove from Queue">
+
+                          <i class="fa-solid fa-xmark"></i>
+
+                        </button>
+
+                      }
+
+                    </td>
+
+                  </tr>
+
+                }
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        </div>
+
+      }
+
+    </div>
+
+  } <!-- End of @if (uploadMode() === 'bulk') -->
+
+
+
+  <!-- ─── Embedded Grid: Recent Scanned Uploads ────────────────────────── -->
+
+  <div class="recent-uploads-card">
+
+    <div class="recent-header">
+
+      <div class="header-left">
+
+        <div class="header-icon-badge">
+
+          <i class="fa-solid fa-table-list"></i>
+
+        </div>
+
+        <div>
+
+          <h2 class="recent-title">Recent Scanned Uploads</h2>
+
+          <p class="recent-subtitle">Documents uploaded awaiting metadata enrichment and QC submission</p>
+
+        </div>
+
+      </div>
+
+      <button type="button" class="btn btn-refresh" (click)="loadRecentUploads()" [disabled]="loadingRecent()">
+
+        <i class="fa-solid fa-arrows-rotate" [class.fa-spin]="loadingRecent()"></i> Refresh
+
+      </button>
+
+    </div>
+
+
+
+    <div class="table-container">
+
+      <table class="scanned-grid-table">
+
+        <thead>
+
+          <tr>
+
+            <th class="th-sno">S.No</th>
+
+            <th>File / Record #</th>
+
+            <th>Document Name</th>
+
+            <th>Pages</th>
+
+            <th>Category</th>
+
+            <th>Scanned At</th>
+
+            <th>Size</th>
+
+            <th>Status</th>
+
+            <th>Action</th>
+
+          </tr>
+
+        </thead>
+
+        <tbody>
+
+          @if (loadingRecent()) {
+
+            <tr>
+
+              <td colspan="9" class="state-cell">
+
+                <div class="spinner"></div>
+
+                <p>Loading recent uploads...</p>
+
+              </td>
+
+            </tr>
+
+          } @else if (recentUploads().length === 0) {
+
+            <tr>
+
+              <td colspan="9" class="state-cell empty-state">
+
+                <i class="fa-solid fa-folder-open empty-icon"></i>
+
+                <p>No scanned documents found. Select an Index from the table above and upload to begin.</p>
+
+              </td>
+
+            </tr>
+
+          } @else {
+
+            @for (doc of recentUploads(); track doc.id; let i = $index) {
+
+              <tr>
+
+                <td class="td-sno">
+
+                  <span class="sno-pill">{{ (currentPage() - 1) * pageSize() + i + 1 }}</span>
+
+                </td>
+
+                <td>
+
+                  <span class="file-number-tag">
+
+                    📁 {{ doc.fileNumber || '-' }}
+
+                  </span>
+
+                </td>
+
+                <td class="col-title">
+
+                  <span class="doc-main-title">{{ doc.title }}</span>
+
+                  <span class="doc-sub-filename">{{ doc.filename }}</span>
+
+                </td>
+
+                <td>
+
+                  <span class="page-count-tag" title="Scanned Page Count">
+
+                    <i class="fa-regular fa-file-lines"></i> {{ doc.totalPages || 1 }} {{ (doc.totalPages || 1) === 1 ? 'pg' : 'pgs' }}
+
+                  </span>
+
+                </td>
+
+                <td>
+
+                  <span class="category-tag">{{ doc.categoryName || 'General' }}</span>
+
+                </td>
+
+                <td class="col-date">{{ doc.createdAt | dateFormat:'dd MMM yyyy, hh:mm a' }}</td>
+
+                <td class="col-size">{{ doc.fileSizeBytes | fileSize }}</td>
+
+                <td>
+
+                  <span class="status-badge status-pending-metadata">Pending Metadata</span>
+
+                </td>
+
+                <td>
+
+                  <a [routerLink]="['/documents/metadata-entry']" [queryParams]="{ docId: doc.id }" class="btn-complete-metadata">
+
+                    <i class="fa-solid fa-file-pen"></i> Enter Metadata
+
+                  </a>
+
+                </td>
+
+              </tr>
+
+            }
+
+          }
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+
+
+    @if (!loadingRecent() && totalRecords() > 0) {
+
+      <div class="pagination">
+
+        <div class="pagination-info">
+
+          Showing {{ startRecord() }} to {{ endRecord() }} of {{ totalRecords() }} records
+
+        </div>
+
+        <div class="pagination-controls">
+
+          <button
+
+            class="btn-page"
+
+            [disabled]="currentPage() === 1"
+
+            (click)="onPageChange(1)"
+
+            title="First Page">
+
+            &laquo;
+
+          </button>
+
+          <button
+
+            class="btn-page"
+
+            [disabled]="currentPage() === 1"
+
+            (click)="onPageChange(currentPage() - 1)"
+
+            title="Previous Page">
+
+            &lsaquo;
+
+          </button>
+
+          @for (p of visiblePages(); track p) {
+
+            <button
+
+              class="btn-page"
+
+              [class.active]="p === currentPage()"
+
+              (click)="onPageChange(p)">
+
+              {{ p }}
+
+            </button>
+
+          }
+
+          <button
+
+            class="btn-page"
+
+            [disabled]="currentPage() === totalPages()"
+
+            (click)="onPageChange(currentPage() + 1)"
+
+            title="Next Page">
+
+            &rsaquo;
+
+          </button>
+
+          <button
+
+            class="btn-page"
+
+            [disabled]="currentPage() === totalPages()"
+
+            (click)="onPageChange(totalPages())"
+
+            title="Last Page">
+
+            &raquo;
+
+          </button>
+
+        </div>
+
+      </div>
+
+    }
+
+  </div>
+
+</div>
+

@@ -1,0 +1,123 @@
+@if (isVisible() && currentStep(); as step) {
+  <div class="tour-backdrop" (click)="skip()">
+    <!-- Spotlight Cutout Window -->
+    @if (spotlight().visible) {
+      <div
+        class="tour-spotlight"
+        [style.top.px]="spotlight().top"
+        [style.left.px]="spotlight().left"
+        [style.width.px]="spotlight().width"
+        [style.height.px]="spotlight().height"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="spotlight-beacon"></div>
+      </div>
+    }
+
+    <!-- Floating Tour Card -->
+    <div
+      class="tour-card"
+      [class]="'placement-' + cardPosition().placement"
+      [style.top.px]="cardPosition().top"
+      [style.left.px]="cardPosition().left"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-modal="true"
+    >
+      <!-- Card Header -->
+      <div class="tour-header">
+        <span class="role-badge">
+          <i class="fa-solid fa-compass"></i>
+          {{ isHindi() ? step.roleBadgeHi : step.roleBadgeEn }}
+        </span>
+
+        <div class="header-controls">
+          <!-- Audio Voice Narration Button -->
+          <button
+            class="voice-btn"
+            [class.speaking]="isSpeaking()"
+            (click)="toggleVoice()"
+            [title]="isSpeaking() ? (isHindi() ? 'आवाज बंद करें' : 'Stop voice') : (isHindi() ? 'आवाज में सुनें' : 'Listen with voice')"
+            type="button"
+          >
+            @if (isSpeaking()) {
+              <span class="sound-wave">
+                <span></span><span></span><span></span>
+              </span>
+              <span class="voice-label">{{ isHindi() ? 'रुकें' : 'Stop' }}</span>
+            } @else {
+              <i class="fa-solid fa-volume-high"></i>
+              <span class="voice-label">{{ isHindi() ? 'सुनें' : 'Listen' }}</span>
+            }
+          </button>
+
+          <!-- Language Switcher Pill -->
+          <button
+            class="lang-pill"
+            (click)="toggleLanguage()"
+            [title]="isHindi() ? 'Switch to English' : 'हिंदी में बदलें'"
+            type="button"
+          >
+            <i class="fa-solid fa-language"></i>
+            <span>{{ isHindi() ? 'EN' : 'हिन्दी' }}</span>
+          </button>
+
+          <!-- Close Tour -->
+          <button class="close-btn" (click)="skip()" title="Exit Tour (Esc)">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Card Body -->
+      <div class="tour-body">
+        <h4 class="tour-title">{{ isHindi() ? step.titleHi : step.titleEn }}</h4>
+        <p class="tour-content">{{ isHindi() ? step.contentHi : step.contentEn }}</p>
+
+        @if ((isHindi() ? step.actionHintHi : step.actionHintEn); as hint) {
+          <div class="action-hint">
+            <i class="fa-solid fa-circle-info"></i>
+            <span>{{ hint }}</span>
+          </div>
+        }
+      </div>
+
+      <!-- Card Footer -->
+      <div class="tour-footer">
+        <button class="btn-skip" (click)="skip()" type="button">
+          {{ isHindi() ? 'छोड़ें (Skip)' : 'Skip Tour' }}
+        </button>
+
+        <div class="step-controls">
+          @if (currentStepIndex() > 0) {
+            <button class="btn-prev" (click)="prev()" type="button">
+              <i class="fa-solid fa-arrow-left"></i>
+              {{ isHindi() ? 'पिछला' : 'Back' }}
+            </button>
+          }
+
+          <button class="btn-next" (click)="next()" type="button">
+            @if (isLastStep()) {
+              <span>{{ isHindi() ? 'समाप्त' : 'Finish' }}</span>
+              <i class="fa-solid fa-check"></i>
+            } @else {
+              <span>{{ isHindi() ? 'अगला' : 'Next' }}</span>
+              <i class="fa-solid fa-arrow-right"></i>
+            }
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress Dots -->
+      <div class="tour-progress">
+        @for (s of guideService.activeTourSteps(); track $index) {
+          <span
+            class="progress-dot"
+            [class.active]="$index === currentStepIndex()"
+            [class.completed]="$index < currentStepIndex()"
+          ></span>
+        }
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,174 @@
+name: Build & Deploy Nahar Developers DMS
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+    inputs:
+      deploy_frontend:
+        description: "Deploy Angular Frontend to IIS"
+        type: boolean
+        required: true
+        default: true
+      deploy_api:
+        description: "Deploy .NET 10 API to IIS"
+        type: boolean
+        required: true
+        default: true
+      deploy_ocr:
+        description: "Sync Python OCR service & restart service"
+        type: boolean
+        required: true
+        default: false
+      update_ocr_deps:
+        description: "Run pip install -r requirements.txt on RDP server"
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  build:
+    name: Build Frontend & .NET API
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: src/mc-dms-frontend/package-lock.json
+
+      - name: Optional API URL override for production frontend
+        if: ${{ vars.FRONTEND_API_URL != '' }}
+        shell: pwsh
+        run: |
+          $envFile = "src/mc-dms-frontend/src/environments/environment.prod.ts"
+          $content = Get-Content $envFile -Raw
+          $updated = $content -replace "apiUrl:\s*'[^']*'", "apiUrl: '${{ vars.FRONTEND_API_URL }}'"
+          Set-Content -Path $envFile -Value $updated -Encoding UTF8
+
+      - name: Install & Build Angular Frontend
+        working-directory: src/mc-dms-frontend
+        shell: pwsh
+        run: |
+          npm ci
+          npx ng build --configuration production
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore & Publish .NET API (win-x64 self-contained)
+        shell: pwsh
+        run: |
+          dotnet restore MC.Ludhiana.DMS.sln
+          dotnet publish src/MC.DMS.Api/MC.DMS.Api.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishReadyToRun=true `
+            -p:PublishSingleFile=false `
+            -o artifact-api
+
+          if (-not (Test-Path "artifact-api/web.config")) {
+            Copy-Item "src/MC.DMS.Api/web.config" "artifact-api/web.config" -Force
+          }
+
+      - name: Upload Frontend Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: src/mc-dms-frontend/dist/mc-dms-frontend/browser
+          retention-days: 7
+
+      - name: Upload API Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-publish
+          path: artifact-api
+          retention-days: 7
+
+      - name: Stage Deploy Bundle (Script + OCR Service)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path "artifact-bundle/ocr-service" -Force | Out-Null
+          Copy-Item "scripts/deploy/deploy-rdp.ps1" "artifact-bundle/deploy-rdp.ps1" -Force
+          robocopy "ocr-service" "artifact-bundle/ocr-service" /E /XD .venv venv __pycache__ logs /XF *.log *.pyc
+          if ($LASTEXITCODE -ge 8) { exit $LASTEXITCODE }
+          $global:LASTEXITCODE = 0
+
+      - name: Upload Deploy Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-bundle
+          path: artifact-bundle
+          retention-days: 7
+
+  deploy:
+    name: Deploy to Windows RDP Server
+    needs: build
+    runs-on: [self-hosted, windows]
+
+    steps:
+      - name: Download Frontend Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: ${{ runner.temp }}\nahar-deploy\frontend
+
+      - name: Download API Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: api-publish
+          path: ${{ runner.temp }}\nahar-deploy\api
+
+      - name: Download Deploy Bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: deploy-bundle
+          path: ${{ runner.temp }}\nahar-deploy\bundle
+
+      - name: Run RDP IIS & Service Deployment
+        shell: powershell
+        env:
+          APPSETTINGS_PRODUCTION_JSON: ${{ secrets.APPSETTINGS_PRODUCTION_JSON }}
+        run: |
+          $frontendPath = "${{ vars.FRONTEND_DEPLOY_PATH }}"
+          if ([string]::IsNullOrWhiteSpace($frontendPath)) { $frontendPath = "C:\inetpub\nahar-dms\frontend" }
+
+          $apiPath = "${{ vars.API_DEPLOY_PATH }}"
+          if ([string]::IsNullOrWhiteSpace($apiPath)) { $apiPath = "C:\inetpub\nahar-dms\api" }
+
+          $ocrPath = "${{ vars.OCR_DEPLOY_PATH }}"
+          if ([string]::IsNullOrWhiteSpace($ocrPath)) { $ocrPath = "C:\nahar-dms\ocr-service" }
+
+          $frontendPool = "${{ vars.IIS_FRONTEND_APPPOOL }}"
+          $apiPool = "${{ vars.IIS_API_APPPOOL }}"
+          $ocrService = "${{ vars.OCR_SERVICE_NAME }}"
+
+          $deployFrontend = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.deploy_frontend }}" -eq "true" } else { $true }
+          $deployApi = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.deploy_api }}" -eq "true" } else { $true }
+          $deployOcr = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.deploy_ocr }}" -eq "true" } else { $false }
+          $updateOcrDeps = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.update_ocr_deps }}" -eq "true" } else { $false }
+
+          & "${{ runner.temp }}\nahar-deploy\bundle\deploy-rdp.ps1" `
+            -FrontendSource "${{ runner.temp }}\nahar-deploy\frontend" `
+            -ApiSource "${{ runner.temp }}\nahar-deploy\api" `
+            -OcrSource "${{ runner.temp }}\nahar-deploy\bundle\ocr-service" `
+            -FrontendTarget $frontendPath `
+            -ApiTarget $apiPath `
+            -OcrTarget $ocrPath `
+            -FrontendAppPool $frontendPool `
+            -ApiAppPool $apiPool `
+            -OcrServiceName $ocrService `
+            -DeployFrontend:$deployFrontend `
+            -DeployApi:$deployApi `
+            -DeployOcr:$deployOcr `
+            -UpdateOcrDeps:$updateOcrDeps

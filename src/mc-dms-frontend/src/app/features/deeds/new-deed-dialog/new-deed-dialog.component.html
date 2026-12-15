@@ -1,0 +1,152 @@
+<div class="deed-dialog-overlay" (click)="onCancel()">
+  <div class="deed-dialog" (click)="$event.stopPropagation()">
+    <!-- Header -->
+    <div class="dialog-header">
+      <h2 class="dialog-title">New Deed Record</h2>
+      <button class="btn-close" (click)="onCancel()" title="Close">&times;</button>
+    </div>
+
+    <!-- Error Banner -->
+    @if (error()) {
+      <div class="error-banner">
+        <span class="error-icon">&#9888;</span>
+        <span>{{ error() }}</span>
+      </div>
+    }
+
+    <!-- Form -->
+    <form class="deed-form" (ngSubmit)="onSubmit()">
+      <!-- Deed Number -->
+      <div class="form-group" [class.has-error]="validationErrors()['deedNumber']">
+        <label class="form-label" for="deedNumber">Deed Number <span class="required">*</span></label>
+        <input
+          type="text"
+          id="deedNumber"
+          class="form-input"
+          maxlength="50"
+          appNoWhitespace
+          appTrimOnBlur
+          placeholder="Enter deed number"
+          [ngModel]="deedNumber()"
+          (ngModelChange)="deedNumber.set($event); onFieldChange('deedNumber')"
+          name="deedNumber" />
+        @if (validationErrors()['deedNumber']) {
+          <span class="field-error">
+            {{ validationErrors()['deedNumber'] }}
+          </span>
+        }
+      </div>
+
+      <!-- Grantor -->
+      <div class="form-group" [class.has-error]="validationErrors()['grantorName']">
+        <label class="form-label" for="grantorName">Grantor (Seller) <span class="required">*</span></label>
+        <input
+          type="text"
+          id="grantorName"
+          class="form-input"
+          maxlength="100"
+          appNoWhitespace
+          appTrimOnBlur
+          placeholder="Enter grantor name"
+          [ngModel]="grantorName()"
+          (ngModelChange)="grantorName.set($event); onFieldChange('grantorName')"
+          name="grantorName" />
+        @if (validationErrors()['grantorName']) {
+          <span class="field-error">
+            {{ validationErrors()['grantorName'] }}
+          </span>
+        }
+      </div>
+
+      <!-- Grantee -->
+      <div class="form-group" [class.has-error]="validationErrors()['granteeName']">
+        <label class="form-label" for="granteeName">Grantee (Buyer) <span class="required">*</span></label>
+        <input
+          type="text"
+          id="granteeName"
+          class="form-input"
+          maxlength="100"
+          appNoWhitespace
+          appTrimOnBlur
+          placeholder="Enter grantee name"
+          [ngModel]="granteeName()"
+          (ngModelChange)="granteeName.set($event); onFieldChange('granteeName')"
+          name="granteeName" />
+        @if (validationErrors()['granteeName']) {
+          <span class="field-error">
+            {{ validationErrors()['granteeName'] }}
+          </span>
+        }
+      </div>
+
+      <!-- Recorded Date -->
+      <div class="form-group" [class.has-error]="validationErrors()['recordedDate']">
+        <label class="form-label" for="recordedDate">Recorded Date <span class="required">*</span></label>
+        <input
+          type="date"
+          id="recordedDate"
+          class="form-input"
+          [ngModel]="recordedDate()"
+          (ngModelChange)="recordedDate.set($event); onFieldChange('recordedDate')"
+          name="recordedDate" />
+        @if (validationErrors()['recordedDate']) {
+          <span class="field-error">
+            {{ validationErrors()['recordedDate'] }}
+          </span>
+        }
+      </div>
+
+      <!-- Book Number & Page Number (side by side) -->
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="bookNumber">Book Number</label>
+          <input
+            type="text"
+            id="bookNumber"
+            class="form-input"
+            maxlength="30"
+            appTrimOnBlur
+            placeholder="e.g., 12"
+            [ngModel]="bookNumber()"
+            (ngModelChange)="bookNumber.set($event)"
+            name="bookNumber" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pageNumber">Page Number</label>
+          <input
+            type="text"
+            id="pageNumber"
+            class="form-input"
+            maxlength="30"
+            appTrimOnBlur
+            placeholder="e.g., 45"
+            [ngModel]="pageNumber()"
+            (ngModelChange)="pageNumber.set($event)"
+            name="pageNumber" />
+        </div>
+      </div>
+
+      <!-- Attach Documents (placeholder for future file picker) -->
+      <div class="form-group">
+        <label class="form-label">Attach Documents</label>
+        <div class="attach-zone">
+          <span class="attach-icon">📎</span>
+          <span class="attach-text">Document attachment will be available after upload integration.</span>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="dialog-actions">
+        <button type="button" class="btn-secondary" (click)="onCancel()" [disabled]="submitting()">
+          Cancel
+        </button>
+        <button type="submit" class="btn-primary" [disabled]="submitting()">
+          @if (submitting()) {
+            <span class="btn-spinner"></span>
+          }
+          {{ submitting() ? 'Creating...' : 'Create Deed Record' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,82 @@
+// =============================================================================
+// Nahar Developers DMS — Theme Variables
+// =============================================================================
+
+// Primary Colors
+$primary-navy: #1a2332;
+$primary-navy-light: #2a3a4d;
+$primary-navy-dark: #0f1520;
+
+// Accent Colors
+$accent-blue: #3B82F6;
+$accent-blue-hover: #2563EB;
+
+// Status Colors
+$status-active: #22c55e;
+$status-active-bg: rgba(34, 197, 94, 0.1);
+$status-pending: #f97316;
+$status-pending-bg: rgba(249, 115, 22, 0.1);
+$status-rejected: #ef4444;
+$status-rejected-bg: rgba(239, 68, 68, 0.1);
+$status-archived: #6b7280;
+$status-archived-bg: rgba(107, 114, 128, 0.1);
+
+// Background Colors
+$bg-page: #f1f5f9;
+$bg-card: #ffffff;
+$bg-sidebar: $primary-navy;
+$bg-sidebar-hover: $primary-navy-light;
+$bg-sidebar-active: $accent-blue;
+
+// Text Colors
+$text-primary: #1e293b;
+$text-secondary: #64748b;
+$text-muted: #94a3b8;
+$text-inverse: #ffffff;
+$text-sidebar: #94a3b8;
+$text-sidebar-active: #ffffff;
+
+// Border Colors
+$border-default: #e2e8f0;
+$border-light: #f1f5f9;
+
+// Spacing
+$spacing-xs: 4px;
+$spacing-sm: 8px;
+$spacing-md: 16px;
+$spacing-lg: 24px;
+$spacing-xl: 32px;
+$spacing-2xl: 48px;
+
+// Border Radius
+$radius-sm: 4px;
+$radius-md: 8px;
+$radius-lg: 12px;
+$radius-xl: 16px;
+$radius-full: 9999px;
+
+// Shadows
+$shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+$shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+$shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+
+// Sidebar
+$sidebar-width: 260px;
+$sidebar-collapsed-width: 72px;
+
+// Topbar
+$topbar-height: 64px;
+
+// Breakpoints
+$breakpoint-sm: 640px;
+$breakpoint-md: 768px;
+$breakpoint-lg: 1024px;
+$breakpoint-xl: 1280px;
+$breakpoint-2xl: 1536px;
+
+// Z-Index
+$z-sidebar: 100;
+$z-topbar: 90;
+$z-modal: 200;
+$z-tooltip: 300;
+$z-toast: 400;

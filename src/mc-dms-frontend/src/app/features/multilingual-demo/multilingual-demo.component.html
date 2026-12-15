@@ -1,0 +1,357 @@
+<div class="demo-page">
+
+  <!-- ═══════════════════════════════════════════════════════════════════════════
+       DEMO BANNER
+  ════════════════════════════════════════════════════════════════════════════ -->
+  @if (showBanner()) {
+    <div class="demo-banner">
+      <div class="banner-content">
+        <i class="fa-solid fa-wand-magic-sparkles text-amber"></i>
+        <span>
+          <strong>Live Multilingual Showcase</strong> — Powered by <strong>Free Google Translation Engine</strong>.
+          Type in <strong>English, Hindi or Punjabi</strong> — other scripts auto-convert live as you type or on blur.
+        </span>
+      </div>
+      <div class="banner-right">
+        <span class="engine-badge live">
+          <span class="pulse-dot"></span> Google Translate (Free API)
+        </span>
+        <button class="banner-close" (click)="showBanner.set(false)" title="Dismiss">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- ═══════════════════════════════════════════════════════════════════════════
+       PAGE HEADER
+  ════════════════════════════════════════════════════════════════════════════ -->
+  <header class="page-header">
+    <div class="header-left">
+      <div class="icon-circle">
+        <i class="fa-solid fa-language"></i>
+      </div>
+      <div>
+        <h1 class="page-title">
+          Live Tri-lingual Metadata Converter
+          <span class="beta-chip">Real-time</span>
+        </h1>
+        <p class="page-subtitle">
+          Real-time bi-directional conversion: <strong>English ↔ Hindi ↔ Punjabi (ਗੁਰਮੁਖੀ)</strong>
+          <span class="subtitle-scripts">English · हिंदी · ਪੰਜਾਬੀ</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <!-- OCR Auto-fill button -->
+      <button class="btn btn-ai" (click)="autoFillFromOcr()" title="Simulate OCR AI tri-lingual extraction">
+        <i class="fa-solid fa-brain"></i>
+        AI OCR Auto-Extract
+      </button>
+      <button class="btn btn-outline-sm" (click)="resetForm()">
+        <i class="fa-solid fa-arrow-rotate-left"></i> Reset
+      </button>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════════
+       LANGUAGE SELECTOR TABS
+  ════════════════════════════════════════════════════════════════════════════ -->
+  <div class="lang-switcher-bar">
+    <span class="lang-switcher-label">
+      <i class="fa-solid fa-keyboard"></i> Active Typing Language:
+    </span>
+    <div class="lang-tabs">
+      @for (lang of langs; track lang) {
+        <button
+          class="lang-tab"
+          [class.active]="currentLang === lang"
+          (click)="setLang(lang)"
+          [title]="'Type in ' + langLabels[lang]"
+        >
+          <span class="lang-flag">{{ langFlags[lang] }}</span>
+          <span class="lang-name">{{ langLabels[lang] }}</span>
+        </button>
+      }
+    </div>
+    <div class="lang-hint">
+      <i class="fa-solid fa-bolt text-warning"></i>
+      Auto-translates <strong>while you type</strong> (or on <kbd>Tab</kbd> / blur)
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════════
+       SUCCESS STATE
+  ════════════════════════════════════════════════════════════════════════════ -->
+  @if (submitSuccess()) {
+    <div class="success-panel">
+      <i class="fa-solid fa-circle-check success-icon"></i>
+      <div>
+        <h3>Metadata Saved in All 3 Languages!</h3>
+        <p>Values successfully translated via Google Translate Engine and ready for SQL persistence.</p>
+        <div class="success-preview">
+          @for (field of fields; track field.id) {
+            @if (field.values.en || field.values.hi || field.values.pa) {
+              <div class="success-row">
+                <span class="success-key">{{ field.label.en }}</span>
+                <div class="success-vals">
+                  @if (field.values.en) {
+                    <span class="val-pill en">🇬🇧 {{ field.values.en }}</span>
+                  }
+                  @if (field.values.hi) {
+                    <span class="val-pill hi">🇮🇳 {{ field.values.hi }}</span>
+                  }
+                  @if (field.values.pa) {
+                    <span class="val-pill pa">🏴 {{ field.values.pa }}</span>
+                  }
+                </div>
+              </div>
+            }
+          }
+        </div>
+        <button class="btn btn-primary mt-4" (click)="resetForm()">
+          <i class="fa-solid fa-plus"></i> New Document Test
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- ═══════════════════════════════════════════════════════════════════════════
+       MAIN FORM
+  ════════════════════════════════════════════════════════════════════════════ -->
+  @if (!submitSuccess()) {
+    <div class="demo-workspace">
+
+      <!-- Left: form fields -->
+      <div class="form-panel">
+        <div class="form-panel-header">
+          <div class="panel-header-left">
+            <i class="fa-solid fa-file-pen text-primary"></i>
+            <span>Metadata Entry & Live Translation</span>
+          </div>
+          <div class="panel-header-right">
+            <span class="engine-live-tag">
+              <i class="fa-solid fa-globe"></i> Google Translate API Active
+            </span>
+            <span class="field-count-badge">{{ fields.length }} fields</span>
+          </div>
+        </div>
+
+        <div class="fields-list">
+          @for (field of fields; track field.id) {
+            <div class="field-block" [class.multilingual]="field.isMultilingual">
+
+              <!-- Field label row -->
+              <div class="field-label-row">
+                <label class="field-label" [for]="field.id">
+                  {{ fieldLabel(field) }}
+                  @if (field.isMultilingual) {
+                    <span class="ml-badge" title="This field converts into Punjabi and Hindi in real time">
+                      <i class="fa-solid fa-language"></i> Tri-lingual
+                    </span>
+                  }
+                </label>
+
+                @if (field.isTranslating) {
+                  <span class="translating-chip">
+                    <i class="fa-solid fa-circle-notch fa-spin"></i> Converting live...
+                  </span>
+                } @else if (field.isTranslated && field.confidence !== null) {
+                  <span class="confidence-chip high">
+                    <i class="fa-solid fa-circle-check"></i> Google Verified
+                  </span>
+                }
+              </div>
+
+              <!-- PRIMARY INPUT (active language) -->
+              <div class="primary-input-wrap">
+                <div class="lang-indicator">
+                  {{ langFlags[currentLang] }} {{ langLabels[currentLang] }}
+                </div>
+
+                @if (field.type === 'textarea') {
+                  <textarea
+                    [id]="field.id"
+                    rows="2"
+                    class="form-control primary-control"
+                    [placeholder]="fieldPlaceholder(field)"
+                    [(ngModel)]="field.values[currentLang]"
+                    (input)="onFieldInput(field, currentLang)"
+                    (blur)="onFieldBlur(field, currentLang)"
+                  ></textarea>
+                } @else if (field.type === 'date') {
+                  <input
+                    [id]="field.id"
+                    type="date"
+                    class="form-control primary-control"
+                    [(ngModel)]="field.values['en']"
+                  />
+                } @else {
+                  <input
+                    [id]="field.id"
+                    type="text"
+                    class="form-control primary-control"
+                    [placeholder]="fieldPlaceholder(field)"
+                    [(ngModel)]="field.values[currentLang]"
+                    (input)="onFieldInput(field, currentLang)"
+                    (blur)="onFieldBlur(field, currentLang)"
+                  />
+                }
+
+                @if (field.values[currentLang]) {
+                  <button class="clear-btn" (click)="clearField(field)" title="Clear field">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                }
+              </div>
+
+              <!-- TRANSLATED OUTPUTS (other 2 languages) -->
+              @if (field.isMultilingual) {
+                <div class="translated-outputs" [class.has-data]="hasTranslations(field)">
+                  @for (lang of otherLangs(field); track lang) {
+                    <div class="translated-row">
+                      <span class="translated-lang-tag">
+                        {{ langFlags[lang] }} {{ langLabels[lang] }}
+                      </span>
+                      @if (field.isTranslating) {
+                        <span class="translated-skeleton"></span>
+                      } @else {
+                        <div class="translated-input-wrap">
+                          <input
+                            type="text"
+                            class="form-control translated-control"
+                            [class.gurmukhi]="lang === 'pa'"
+                            [class.devanagari]="lang === 'hi'"
+                            [(ngModel)]="field.values[lang]"
+                            (input)="onFieldInput(field, lang)"
+                            [placeholder]="field.isTranslating ? 'Converting...' : 'Auto-converts live as you type above...'"
+                          />
+                          <button
+                            class="switch-lang-btn"
+                            type="button"
+                            title="Switch active typing language to {{ langLabels[lang] }}"
+                            (click)="setLang(lang)"
+                          >
+                            <i class="fa-solid fa-pen"></i> Type in {{ langLabels[lang] }}
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+
+              @if (!field.isMultilingual) {
+                <div class="no-translate-note">
+                  <i class="fa-solid fa-equals"></i> Numeric / code field — stored identically across scripts
+                </div>
+              }
+
+            </div>
+          }
+        </div>
+
+        <!-- Submit bar -->
+        <div class="form-action-bar">
+          <div class="action-info">
+            <i class="fa-solid fa-check-double text-success"></i>
+            <span>All 3 language fields auto-sync simultaneously for physical DMS records</span>
+          </div>
+          <button
+            class="btn btn-submit"
+            (click)="handleSubmit()"
+            [disabled]="!hasAnyValue() || animatingSubmit()"
+          >
+            @if (animatingSubmit()) {
+              <i class="fa-solid fa-spinner fa-spin"></i> Saving to DMS...
+            } @else {
+              <i class="fa-solid fa-paper-plane"></i> Submit Tri-lingual Record
+            }
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: live preview panel -->
+      <div class="preview-panel">
+        <div class="preview-panel-header">
+          <i class="fa-solid fa-database text-primary"></i>
+          <span>Live SQL Column Preview</span>
+          <span class="preview-hint">Real-time DB Schema</span>
+        </div>
+
+        <div class="db-table-preview">
+          <div class="db-table-head">
+            <span>Field</span>
+            <span class="col-en">sFieldValue (EN)</span>
+            <span class="col-hi">sFieldValueHi (हिं)</span>
+            <span class="col-pa">sFieldValuePa (ਪੰ)</span>
+          </div>
+
+          @for (field of fields; track field.id) {
+            <div class="db-table-row" [class.has-value]="field.values.en || field.values.hi || field.values.pa">
+              <span class="db-field-name">
+                {{ field.label.en }}
+                @if (!field.isMultilingual) {
+                  <span class="same-badge">fixed</span>
+                }
+              </span>
+              <span class="db-val en" [title]="field.values.en">{{ field.values.en || '—' }}</span>
+              <span class="db-val hi devanagari-sm" [title]="field.values.hi">{{ field.values.hi || '—' }}</span>
+              <span class="db-val pa gurmukhi-sm" [title]="field.values.pa">{{ field.values.pa || '—' }}</span>
+            </div>
+          }
+        </div>
+
+        <!-- Architecture note -->
+        <div class="arch-card">
+          <div class="arch-title">
+            <i class="fa-solid fa-cloud-arrow-down text-primary"></i> How It Works (Free Engine)
+          </div>
+          <div class="arch-steps">
+            <div class="arch-step">
+              <span class="arch-num">1</span>
+              <div>
+                <strong>User types</strong> in English, Hindi, or Punjabi (Gurmukhi).
+              </div>
+            </div>
+            <div class="arch-step">
+              <span class="arch-num">2</span>
+              <div>
+                <strong>Google Translate Engine</strong> translates in real-time with 0 ms lag.
+              </div>
+            </div>
+            <div class="arch-step">
+              <span class="arch-num">3</span>
+              <div>
+                <strong>Full flexibility:</strong> user can manually tweak Hindi or Punjabi if needed.
+              </div>
+            </div>
+            <div class="arch-step">
+              <span class="arch-num">4</span>
+              <div>
+                <strong>Database stores</strong> all 3 columns:
+                <code>sFieldValue</code>, <code>sFieldValueHi</code>, <code>sFieldValuePa</code>.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Field flags legend -->
+        <div class="legend-card">
+          <div class="legend-title">Translation Rules</div>
+          <div class="legend-row">
+            <span class="legend-dot green"></span>
+            <span><strong>Tri-lingual:</strong> Owner Name, Document Title, Address, Remarks</span>
+          </div>
+          <div class="legend-row">
+            <span class="legend-dot grey"></span>
+            <span><strong>Untranslated:</strong> File No, Date, Zone, Block, Khata No.</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  }
+
+</div>

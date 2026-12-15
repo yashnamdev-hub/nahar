@@ -1,0 +1,116 @@
+<div class="two-factor-container">
+  <div class="two-factor-card">
+    <!-- Shield Icon -->
+    <div class="shield-icon" aria-hidden="true">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="48"
+        height="48"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        <path d="M9 12l2 2 4-4" />
+      </svg>
+    </div>
+
+    <!-- Heading -->
+    <h1 class="heading">Two-Factor Verification</h1>
+
+    <!-- Description with masked contact -->
+    <p class="description">
+      Enter the 6-digit verification code sent to
+      <strong>{{ maskedContact() }}</strong>
+    </p>
+
+    <!-- Demo mode banner -->
+    @if (isDemoMode && demoCode()) {
+      <div class="demo-banner" role="alert">
+        <span class="demo-label">Demo Mode</span>
+        <span class="demo-code">Your code: <strong>{{ demoCode() }}</strong></span>
+      </div>
+    }
+
+    <!-- Code input boxes -->
+    <div class="code-inputs" role="group" aria-label="Verification code">
+      @for (digit of codeDigits(); track $index) {
+        <input
+          #codeInput
+          type="text"
+          inputmode="numeric"
+          maxlength="1"
+          class="code-input"
+          [class.error]="errorMessage()"
+          [value]="digit"
+          [attr.aria-label]="'Digit ' + ($index + 1) + ' of 6'"
+          [disabled]="isLoading() || isExpired()"
+          (input)="onDigitInput($event, $index)"
+          (keydown)="onDigitKeydown($event, $index)"
+          (paste)="onDigitPaste($event)"
+          autocomplete="one-time-code"
+        />
+      }
+    </div>
+
+    <!-- Countdown timer & Resend Block -->
+    <div class="timer-resend-row">
+      <div class="countdown" [class.expired]="isExpired()">
+        @if (isExpired()) {
+          <span>Code expired.</span>
+        } @else {
+          <span>Code expires in <strong>{{ countdownFormatted() }}</strong></span>
+        }
+      </div>
+
+      <div class="resend-block">
+        @if (resendCooldown() > 0) {
+          <span class="resend-cooldown">Resend in <strong>{{ resendCooldown() }}s</strong></span>
+        } @else {
+          <button
+            type="button"
+            class="btn-resend"
+            (click)="resendOtp()"
+            [disabled]="isLoading()"
+          >
+            <i class="fa-solid fa-rotate-right"></i> Resend Code
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Error message -->
+    @if (errorMessage()) {
+      <div class="error-message" role="alert" aria-live="assertive">
+        {{ errorMessage() }}
+      </div>
+    }
+
+    <!-- Verify button -->
+    <button
+      class="verify-button"
+      [disabled]="!isCodeComplete() || isLoading() || isExpired()"
+      (click)="verify()"
+    >
+      @if (isLoading()) {
+        <span class="spinner" aria-hidden="true"></span>
+        Verifying...
+      } @else {
+        Verify
+      }
+    </button>
+
+    <!-- Use different account link -->
+    <a
+      class="different-account-link"
+      href="javascript:void(0)"
+      (click)="useDifferentAccount()"
+      (keydown.enter)="useDifferentAccount()"
+    >
+      Use a different account
+    </a>
+  </div>
+</div>

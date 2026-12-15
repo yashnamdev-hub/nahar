@@ -1,0 +1,163 @@
+<div class="viewer-dialog">
+  <!-- Dialog Header -->
+  <div class="dialog-header">
+    <div class="header-main">
+      <h2 class="dialog-title">{{ effectiveTitle }}</h2>
+      <div class="header-badges">
+        <app-category-badge
+          [label]="categoryName"
+          [backgroundColor]="categoryColor"
+          textColor="#ffffff">
+        </app-category-badge>
+        <app-status-badge [status]="documentStatus"></app-status-badge>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-action btn-audit" [class.active]="showAuditTrail()" title="View Access & Audit Trail" (click)="toggleAuditTrail()">
+        <span>🛡️ Audit Trail</span>
+      </button>
+      <button class="btn-action btn-share" title="Share document" (click)="onShare()">
+        <span>🔗 Share</span>
+      </button>
+      <button class="btn-action btn-download" title="Download document" (click)="onDownload()">
+        <span>⬇️ Download</span>
+      </button>
+      <button class="btn-close" title="Close" (click)="onClose()">
+        &times;
+      </button>
+    </div>
+  </div>
+
+  <!-- Dialog Body -->
+  <div class="dialog-body">
+    @if (loading()) {
+      <div class="viewer-state loading-state">
+        <div class="spinner"></div>
+        <p>Loading document preview...</p>
+      </div>
+    }
+
+    @if (!loading() && error()) {
+      <div class="viewer-state error-state">
+        <span class="state-icon">⚠️</span>
+        <p class="state-message">{{ error() }}</p>
+        <button class="btn-primary" (click)="onDownload()">Download File Directly</button>
+      </div>
+    }
+
+    @if (!loading() && !error()) {
+      <div class="viewer-content">
+        <!-- PDF Viewer -->
+        @if (previewType() === 'pdf' && safePdfUrl()) {
+          <iframe
+            [src]="safePdfUrl()!"
+            class="pdf-frame"
+            title="PDF Document Preview">
+          </iframe>
+        }
+
+        <!-- Image Viewer -->
+        @if (previewType() === 'image' && safeImageUrl()) {
+          <div class="image-container">
+            <img [src]="safeImageUrl()!" [alt]="effectiveTitle" class="preview-image" />
+          </div>
+        }
+
+        <!-- Text Viewer -->
+        @if (previewType() === 'text' && textContent() !== null) {
+          <div class="text-container">
+            <pre class="preview-text">{{ textContent() }}</pre>
+          </div>
+        }
+
+        <!-- Office Document Card (DOCX/XLSX/PPTX) -->
+        @if (previewType() === 'office') {
+          <div class="office-card">
+            <div class="office-icon-wrapper">
+              <span class="office-icon">📝</span>
+            </div>
+            <h3 class="office-filename">{{ effectiveFilename }}</h3>
+            <p class="office-info">
+              Word and Excel documents are AES-256 encrypted at rest. Click below to download and view the document in Microsoft Office.
+            </p>
+            <button class="btn-primary btn-lg" (click)="onDownload()">
+              <span>⬇️ Download Document</span>
+            </button>
+          </div>
+        }
+
+        <!-- Fallback / Unsupported -->
+        @if (previewType() === 'unsupported') {
+          <div class="unsupported-card">
+            <span class="unsupported-icon">📄</span>
+            <h3 class="unsupported-filename">{{ effectiveFilename }}</h3>
+            <p class="unsupported-info">
+              Inline preview is not available for this file format. You can download the file to open it locally.
+            </p>
+            <button class="btn-primary btn-lg" (click)="onDownload()">
+              <span>⬇️ Download File</span>
+            </button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Audit Trail Slide-out Panel -->
+  @if (showAuditTrail()) {
+    <div class="audit-trail-panel">
+      <div class="audit-header">
+        <div class="audit-title-group">
+          <h3>🛡️ Document Audit Trail & Access Log</h3>
+          <span class="audit-subtitle">Tracking all access, views, downloads, and lifecycle actions for compliance</span>
+        </div>
+        <button class="btn-close-audit" (click)="toggleAuditTrail()">&times;</button>
+      </div>
+
+      <div class="audit-body">
+        @if (loadingAudit()) {
+          <div class="audit-loading">
+            <div class="spinner-sm"></div>
+            <span>Loading audit history...</span>
+          </div>
+        } @else if (auditRecords().length === 0) {
+          <div class="audit-empty">
+            <span class="empty-icon">📋</span>
+            <p>No audit trail records found for this document yet.</p>
+          </div>
+        } @else {
+          <div class="timeline-container">
+            @for (item of auditRecords(); track item.auditTrailId) {
+              <div class="timeline-item">
+                <div class="timeline-badge" [attr.data-action]="item.actionType">
+                  @if (item.actionType === 'DOC_VIEW') { 👁️ }
+                  @else if (item.actionType === 'DOC_DOWNLOAD') { ⬇️ }
+                  @else if (item.actionType === 'DOC_CREATE') { ➕ }
+                  @else if (item.actionType === 'DOC_EDIT') { ✏️ }
+                  @else if (item.actionType === 'DOC_DELETE') { 🗑️ }
+                  @else if (item.actionType === 'DOC_RESTORE') { ♻️ }
+                  @else if (item.actionType === 'DOC_SHARE') { 🔗 }
+                  @else { 📌 }
+                </div>
+                <div class="timeline-content">
+                  <div class="timeline-header-row">
+                    <span class="timeline-action-name">{{ item.actionType }}</span>
+                    <span class="timeline-time">{{ item.createdAt | date:'medium' }}</span>
+                  </div>
+                  <div class="timeline-desc">{{ item.actionDescription }}</div>
+                  <div class="timeline-meta">
+                    <span class="meta-user">👤 {{ item.userName || 'System / External' }} ({{ item.userRole || 'User' }})</span>
+                    <span class="meta-ip">🌐 {{ item.ipAddress }}</span>
+                    @if (item.locationOrBranch) {
+                      <span class="meta-location">📍 {{ item.locationOrBranch }}</span>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

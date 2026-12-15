@@ -1,0 +1,41 @@
+version: "3.8"
+
+# Local development overrides
+# This file exposes service ports to localhost and configures dev-friendly settings.
+# It is automatically loaded by `docker compose up` alongside docker-compose.yml.
+
+services:
+  postgres:
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: mcdms
+      POSTGRES_PASSWORD: mcdms_secret
+      POSTGRES_DB: mc_ludhiana_dms
+
+  elasticsearch:
+    ports:
+      - "9200:9200"
+    environment:
+      - ES_JAVA_OPTS=-Xms256m -Xmx256m
+
+  redis:
+    ports:
+      - "6379:6379"
+
+  minio:
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: mcdms_minio
+      MINIO_ROOT_PASSWORD: mcdms_minio_secret
+
+  rabbitmq:
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: mcdms
+      RABBITMQ_DEFAULT_PASS: mcdms_rabbit_secret
+      RABBITMQ_DEFAULT_VHOST: mcdms

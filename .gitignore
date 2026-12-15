@@ -1,0 +1,62 @@
+# ==============================================================================
+# Nahar Developers DMS — .gitignore
+# ==============================================================================
+
+# Secrets & Environment Config (NEVER commit real credentials)
+**/appsettings.Development.json
+**/appsettings.Production.json
+**/appsettings.Local.json
+**/.env
+**/.env.*
+!**/.env.example
+
+# .NET / Visual Studio
+[Bb]in/
+[Oo]bj/
+publish/
+.vs/
+*.user
+*.pubxml.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+TestResults/
+coverage/
+
+# Runtime Uploads & Logs
+src/MC.DMS.Api/Uploads/
+src/MC.DMS.Api/logs/
+logs/
+*.log
+
+# Angular / Node
+node_modules/
+src/mc-dms-frontend/dist/
+src/mc-dms-frontend/.angular/
+src/mc-dms-frontend/tmp/
+src/mc-dms-frontend/out-tsc/
+src/mc-dms-frontend/coverage/
+npm-debug.log*
+yarn-error.log*
+*.tsbuildinfo
+
+# Python / OCR Sidecar
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+ocr-service/logs/
+
+# Local Scratch, Build Logs & IDE Tooling
+.kiro/
+build_errors*.txt
+msbuild.log
+run_err.log
+scratch_models.json
+extracted_selection_p0.txt
+sewage_extracted.txt
+*.tmp
+Thumbs.db
+.DS_Store

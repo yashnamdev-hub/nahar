@@ -1,0 +1,460 @@
+@use '../../../styles/variables' as *;
+
+.batch-processing-page {
+  padding: $spacing-lg;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+// Page Header
+.page-header {
+  margin-bottom: $spacing-lg;
+
+  .header-content {
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: $text-primary;
+      margin: 0 0 $spacing-xs 0;
+    }
+
+    .subtitle {
+      color: $text-secondary;
+      font-size: 0.9rem;
+      margin: 0;
+    }
+  }
+}
+
+// Upload Section
+.upload-section {
+  .upload-card {
+    background: $bg-card;
+    border-radius: $radius-lg;
+    padding: $spacing-lg;
+    box-shadow: $shadow-sm;
+    border: 1px solid $border-default;
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-lg;
+
+    .card-header {
+      h2 {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: $text-primary;
+        margin: 0 0 $spacing-xs 0;
+      }
+
+      .card-description {
+        color: $text-secondary;
+        font-size: 0.875rem;
+        margin: 0;
+      }
+    }
+  }
+}
+
+// Controls Row
+.controls-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: $spacing-lg;
+  flex-wrap: wrap;
+
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-xs;
+  }
+
+  .control-label {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: $text-secondary;
+  }
+
+  .language-select {
+    padding: $spacing-sm $spacing-md;
+    border: 1px solid $border-default;
+    border-radius: $radius-md;
+    font-size: 0.875rem;
+    color: $text-primary;
+    background: $bg-page;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    min-width: 200px;
+
+    &:focus {
+      outline: none;
+      border-color: $accent-blue;
+    }
+  }
+}
+
+// Process Button
+.btn-process {
+  padding: $spacing-sm $spacing-xl;
+  background: $primary-navy;
+  color: $text-inverse;
+  border: none;
+  border-radius: $radius-md;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-sm;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    background: $primary-navy-light;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+// Spinner
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: $text-inverse;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// Error Message
+.error-message {
+  background: $status-rejected-bg;
+  color: $status-rejected;
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  border-radius: $radius-md;
+  padding: $spacing-sm $spacing-md;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+// Progress Section
+.progress-section {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+  margin-top: $spacing-lg;
+}
+
+.progress-card {
+  background: $bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-lg;
+  box-shadow: $shadow-sm;
+  border: 1px solid $border-default;
+
+  .progress-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: $spacing-md;
+
+    h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: $text-primary;
+      margin: 0;
+    }
+
+    .progress-count {
+      font-size: 0.875rem;
+      color: $text-secondary;
+      font-weight: 500;
+    }
+  }
+
+  .progress-bar-container {
+    width: 100%;
+    height: 8px;
+    background: $bg-page;
+    border-radius: $radius-full;
+    overflow: hidden;
+    margin-bottom: $spacing-sm;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: $accent-blue;
+    border-radius: $radius-full;
+    transition: width 0.3s ease;
+  }
+
+  .progress-percent {
+    font-size: 0.8rem;
+    color: $text-muted;
+    font-weight: 500;
+  }
+}
+
+// File Status Card
+.file-status-card {
+  background: $bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-lg;
+  box-shadow: $shadow-sm;
+  border: 1px solid $border-default;
+
+  h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: $text-primary;
+    margin: 0 0 $spacing-md 0;
+  }
+}
+
+.status-table-wrapper {
+  overflow-x: auto;
+}
+
+.status-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: $spacing-sm $spacing-md;
+    text-align: left;
+    border-bottom: 1px solid $border-default;
+    font-size: 0.875rem;
+  }
+
+  th {
+    font-weight: 600;
+    color: $text-secondary;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.5px;
+  }
+
+  td {
+    color: $text-primary;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+}
+
+.file-name-cell {
+  max-width: 300px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// Status Pill
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-xs;
+  padding: 2px $spacing-sm;
+  border-radius: $radius-full;
+  font-size: 0.75rem;
+  font-weight: 600;
+
+  &.status-queued {
+    background: $status-archived-bg;
+    color: $status-archived;
+  }
+
+  &.status-processing {
+    background: $status-pending-bg;
+    color: $status-pending;
+  }
+
+  &.status-completed {
+    background: $status-active-bg;
+    color: $status-active;
+  }
+
+  &.status-failed {
+    background: $status-rejected-bg;
+    color: $status-rejected;
+  }
+}
+
+.status-dot-inline {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+// Results Section
+.results-section {
+  margin-top: $spacing-lg;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+// Summary Row
+.summary-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: $spacing-md;
+}
+
+.summary-card {
+  background: $bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-lg;
+  box-shadow: $shadow-sm;
+  border: 1px solid $border-default;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $spacing-xs;
+  text-align: center;
+
+  .summary-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: $text-primary;
+  }
+
+  .summary-label {
+    font-size: 0.8rem;
+    color: $text-secondary;
+    font-weight: 500;
+  }
+
+  &.summary-success .summary-value {
+    color: $status-active;
+  }
+
+  &.summary-failure .summary-value {
+    color: $status-rejected;
+  }
+
+  &.summary-duration .summary-value {
+    color: $accent-blue;
+  }
+}
+
+// Results Card
+.results-card {
+  background: $bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-lg;
+  box-shadow: $shadow-sm;
+  border: 1px solid $border-default;
+
+  h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: $text-primary;
+    margin: 0 0 $spacing-md 0;
+  }
+}
+
+.results-table-wrapper {
+  overflow-x: auto;
+}
+
+.results-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: $spacing-sm $spacing-md;
+    text-align: left;
+    border-bottom: 1px solid $border-default;
+    font-size: 0.875rem;
+  }
+
+  th {
+    font-weight: 600;
+    color: $text-secondary;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.5px;
+  }
+
+  td {
+    color: $text-primary;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+}
+
+.confidence {
+  font-weight: 600;
+
+  &.confidence-high {
+    color: $status-active;
+  }
+
+  &.confidence-medium {
+    color: $status-pending;
+  }
+
+  &.confidence-low {
+    color: $status-rejected;
+  }
+}
+
+.na-text {
+  color: $text-muted;
+}
+
+.error-text {
+  color: $status-rejected;
+  font-size: 0.8rem;
+}
+
+// Actions Row
+.actions-row {
+  display: flex;
+  justify-content: center;
+}
+
+.btn-reset {
+  padding: $spacing-sm $spacing-xl;
+  background: $accent-blue;
+  color: $text-inverse;
+  border: none;
+  border-radius: $radius-md;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+
+  &:hover {
+    background: $accent-blue-hover;
+  }
+}

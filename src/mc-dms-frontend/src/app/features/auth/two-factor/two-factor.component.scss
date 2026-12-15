@@ -1,0 +1,256 @@
+@use 'styles/variables' as *;
+@use 'styles/typography' as *;
+@use 'styles/mixins' as *;
+
+.two-factor-container {
+  @include flex-center;
+  min-height: 100vh;
+  padding: $spacing-md;
+  background-color: $bg-page;
+}
+
+.two-factor-card {
+  @include card;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: $spacing-2xl $spacing-xl;
+  max-width: 440px;
+  width: 100%;
+  text-align: center;
+}
+
+.shield-icon {
+  @include flex-center;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background-color: rgba($accent-blue, 0.1);
+  color: $accent-blue;
+  margin-bottom: $spacing-lg;
+}
+
+.heading {
+  @include heading-3;
+  color: $text-primary;
+  margin-bottom: $spacing-sm;
+}
+
+.description {
+  @include body-sm;
+  color: $text-secondary;
+  margin-bottom: $spacing-lg;
+
+  strong {
+    color: $text-primary;
+    font-weight: $font-weight-medium;
+    font-family: 'Courier New', Courier, monospace;
+    letter-spacing: 0.5px;
+    font-size: 0.95em;
+  }
+}
+
+.demo-banner {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  width: 100%;
+  padding: $spacing-sm $spacing-md;
+  background-color: rgba($status-pending, 0.1);
+  border: 1px solid rgba($status-pending, 0.3);
+  border-radius: $radius-md;
+  margin-bottom: $spacing-lg;
+
+  .demo-label {
+    @include body-xs;
+    font-weight: $font-weight-semibold;
+    color: $status-pending;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .demo-code {
+    @include body-sm;
+    color: $text-primary;
+
+    strong {
+      font-family: $font-family-mono;
+      font-weight: $font-weight-bold;
+      letter-spacing: 0.15em;
+    }
+  }
+}
+
+.code-inputs {
+  display: flex;
+  gap: $spacing-sm;
+  margin-bottom: $spacing-md;
+
+  @include breakpoint-up(sm) {
+    gap: $spacing-md;
+  }
+}
+
+.code-input {
+  width: 48px;
+  height: 56px;
+  text-align: center;
+  font-family: $font-family-mono;
+  font-size: $font-size-2xl;
+  font-weight: $font-weight-bold;
+  color: $text-primary;
+  border: 2px solid $border-default;
+  border-radius: $radius-md;
+  background: $bg-card;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  caret-color: $accent-blue;
+
+  &:focus {
+    outline: none;
+    border-color: $accent-blue;
+    box-shadow: 0 0 0 3px rgba($accent-blue, 0.15);
+  }
+
+  &.error {
+    border-color: $status-rejected;
+    box-shadow: 0 0 0 3px rgba($status-rejected, 0.1);
+  }
+
+  &:disabled {
+    background-color: $bg-page;
+    color: $text-muted;
+    cursor: not-allowed;
+  }
+
+  @include breakpoint-up(sm) {
+    width: 52px;
+    height: 60px;
+  }
+}
+
+.timer-resend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: $spacing-md;
+  padding: 0 $spacing-xs;
+  flex-wrap: wrap;
+  gap: $spacing-sm;
+}
+
+.countdown {
+  @include body-sm;
+  color: $text-secondary;
+  margin-bottom: 0;
+
+  strong {
+    font-family: $font-family-mono;
+    color: $text-primary;
+  }
+
+  &.expired {
+    color: $status-rejected;
+    font-weight: $font-weight-medium;
+  }
+}
+
+.resend-block {
+  .resend-cooldown {
+    @include body-xs;
+    color: $text-muted;
+
+    strong {
+      font-family: $font-family-mono;
+      color: $text-secondary;
+    }
+  }
+
+  .btn-resend {
+    background: none;
+    border: none;
+    padding: 0;
+    color: $accent-blue;
+    @include body-sm;
+    font-weight: $font-weight-semibold;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: color 0.15s ease;
+
+    &:hover:not(:disabled) {
+      color: $primary-navy;
+      text-decoration: underline;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.error-message {
+  @include body-sm;
+  color: $status-rejected;
+  background-color: $status-rejected-bg;
+  padding: $spacing-sm $spacing-md;
+  border-radius: $radius-md;
+  width: 100%;
+  margin-bottom: $spacing-md;
+}
+
+.verify-button {
+  @include button-base;
+  width: 100%;
+  padding: $spacing-md $spacing-lg;
+  background-color: $primary-navy;
+  color: $text-inverse;
+  font-size: $font-size-base;
+  font-weight: $font-weight-semibold;
+  border-radius: $radius-md;
+  margin-bottom: $spacing-lg;
+
+  &:hover:not(:disabled) {
+    background-color: $primary-navy-light;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.different-account-link {
+  @include body-sm;
+  color: $accent-blue;
+  text-decoration: none;
+  font-weight: $font-weight-medium;
+
+  &:hover {
+    color: $accent-blue-hover;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+    border-radius: $radius-sm;
+  }
+}

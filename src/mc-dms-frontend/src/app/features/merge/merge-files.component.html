@@ -1,0 +1,166 @@
+<div class="merge-files-page">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-text">
+      <h1 class="page-title">Merge Files</h1>
+      <p class="page-subtitle">Combine multiple documents (PDF, JPG, PNG, TIFF) into a single PDF output.</p>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="merge-content">
+    <!-- Input Section -->
+    <div class="card input-card">
+      <h2 class="card-title">Document IDs</h2>
+      <p class="card-description">
+        Enter document IDs to merge (one per line or comma-separated). Minimum 2 documents required.
+      </p>
+
+      <div class="form-group">
+        <label for="documentIds" class="form-label">Document IDs</label>
+        <textarea
+          id="documentIds"
+          class="form-textarea"
+          maxlength="5000"
+          appTrimOnBlur
+          [ngModel]="documentIdsInput()"
+          (ngModelChange)="onDocumentIdsChange($event)"
+          placeholder="Enter document IDs, one per line or comma-separated&#10;e.g.&#10;d4f8a2b1-3c7e-4a5d-9f12-abc123def456&#10;e5g9b3c2-4d8f-5b6e-0a23-bcd234efg567"
+          rows="6"
+          [disabled]="mergeStatus() === 'loading'"
+        ></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="outputTitle" class="form-label">Output Title (optional)</label>
+        <input
+          id="outputTitle"
+          type="text"
+          class="form-input"
+          maxlength="100"
+          appTrimOnBlur
+          [ngModel]="outputTitle()"
+          (ngModelChange)="onOutputTitleChange($event)"
+          placeholder="Enter a title for the merged document"
+          [disabled]="mergeStatus() === 'loading'"
+          />
+      </div>
+
+      <!-- Merge Button -->
+      <div class="form-actions">
+        <button
+          class="btn btn-primary"
+          (click)="merge()"
+          [disabled]="!hasDocumentIds() || mergeStatus() === 'loading'"
+          >
+          @if (mergeStatus() !== 'loading') {
+            <span>Merge ({{ documentCount() }} files)</span>
+          }
+          @if (mergeStatus() === 'loading') {
+            <span>Merging...</span>
+          }
+        </button>
+        <button
+          class="btn btn-secondary"
+          (click)="reset()"
+          [disabled]="mergeStatus() === 'loading'"
+          >
+          Reset
+        </button>
+      </div>
+    </div>
+
+    <!-- Reorder Section -->
+    @if (documentIds().length > 0) {
+      <div class="card reorder-card">
+        <h2 class="card-title">File Order</h2>
+        <p class="card-description">
+          Files will be merged in the order shown below. Use arrows to reorder.
+        </p>
+        <ul class="file-list">
+          @for (id of documentIds(); track id; let i = $index; let first = $first; let last = $last) {
+            <li
+              class="file-item"
+              >
+              <span class="file-index">{{ i + 1 }}</span>
+              <span class="file-id" [title]="id">{{ id }}</span>
+              <div class="file-actions">
+                <button
+                  class="btn-icon"
+                  (click)="moveUp(i)"
+                  [disabled]="first || mergeStatus() === 'loading'"
+                  title="Move up"
+                  aria-label="Move item up"
+                  >
+                  &#9650;
+                </button>
+                <button
+                  class="btn-icon"
+                  (click)="moveDown(i)"
+                  [disabled]="last || mergeStatus() === 'loading'"
+                  title="Move down"
+                  aria-label="Move item down"
+                  >
+                  &#9660;
+                </button>
+                <button
+                  class="btn-icon btn-icon-danger"
+                  (click)="removeItem(i)"
+                  [disabled]="mergeStatus() === 'loading'"
+                  title="Remove"
+                  aria-label="Remove item"
+                  >
+                  &times;
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    <!-- Error State -->
+    @if (mergeStatus() === 'error') {
+      <div class="card error-card">
+        <div class="error-icon">&#9888;</div>
+        <h3 class="error-title">Merge Failed</h3>
+        <p class="error-message">{{ mergeError() }}</p>
+        <button class="btn btn-secondary" (click)="mergeStatus.set('idle')">Dismiss</button>
+      </div>
+    }
+
+    <!-- Success State -->
+    @if (mergeStatus() === 'success' && mergeResult()) {
+      <div class="card success-card">
+        <div class="success-icon">&#10004;</div>
+        <h3 class="success-title">Merge Complete</h3>
+        <div class="result-details">
+          <div class="result-row">
+            <span class="result-label">Merged Document ID</span>
+            <span class="result-value">{{ mergeResult()!.mergedDocumentId }}</span>
+          </div>
+          <div class="result-row">
+            <span class="result-label">Storage Key</span>
+            <span class="result-value">{{ mergeResult()!.storageKey }}</span>
+          </div>
+          <div class="result-row">
+            <span class="result-label">File Size</span>
+            <span class="result-value">{{ formatFileSize(mergeResult()!.fileSizeBytes) }}</span>
+          </div>
+        </div>
+        <div class="result-actions">
+          <button class="btn btn-primary" (click)="reset()">Merge More Files</button>
+        </div>
+      </div>
+    }
+
+    <!-- Supported Formats Note -->
+    <div class="card info-card">
+      <h3 class="info-title">Supported Formats</h3>
+      <p class="info-text">
+        The merge operation accepts <strong>PDF</strong>, <strong>JPG</strong>, <strong>PNG</strong>,
+        and <strong>TIFF</strong> input files. All inputs are combined into a single PDF output document.
+      </p>
+    </div>
+  </div>
+</div>

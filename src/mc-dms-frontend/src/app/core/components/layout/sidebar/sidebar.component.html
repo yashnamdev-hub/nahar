@@ -1,0 +1,105 @@
+<aside
+  class="sidebar"
+  [class.collapsed]="collapsed()"
+  role="navigation"
+  aria-label="Main navigation"
+>
+  <!-- Logo and Brand -->
+  <div class="sidebar-header">
+    <div class="brand">
+      <div class="brand-logo-container" [class.is-collapsed]="collapsed()">
+        <img
+          [src]="collapsed() ? 'assets/nahar-mark-white.png' : 'assets/nahar1.svg'"
+          alt="Nahar Developers Logo"
+          class="brand-logo-img"
+        />
+      </div>
+      @if (!collapsed()) {
+        <div class="brand-text">
+          <span class="brand-org">NAHAR</span>
+          <span class="brand-title">Developers <span class="dms-badge">DMS</span></span>
+        </div>
+      }
+    </div>
+    <button
+      class="collapse-btn"
+      (click)="toggleCollapse()"
+      [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+      type="button"
+    >
+      <i [class]="collapsed() ? 'fa-solid fa-chevron-right' : 'fa-solid fa-chevron-left'" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <!-- Navigation Menu -->
+  <nav class="sidebar-nav">
+    <ul class="menu-list" role="list">
+      @for (item of visibleMenuItems(); track item.menuKey) {
+        <li class="menu-item" [attr.data-tour]="'nav-' + item.menuKey">
+          <a
+            class="menu-link"
+            [routerLink]="item.route"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }"
+            [attr.title]="collapsed() ? (item.translateKey ? (item.translateKey | translate) : item.label) : null"
+            [attr.aria-label]="item.translateKey ? (item.translateKey | translate) : item.label"
+          >
+            <i [class]="'menu-icon ' + item.icon" aria-hidden="true"></i>
+            @if (!collapsed()) {
+              <span class="menu-label">{{ item.translateKey ? (item.translateKey | translate) : item.label }}</span>
+            }
+          </a>
+        </li>
+      }
+
+      <!-- Multilingual Demo separator + item -->
+      <li class="menu-separator">
+        @if (!collapsed()) {
+          <span class="separator-label">Showcase</span>
+        }
+      </li>
+
+      <!-- Interactive User Manual Item -->
+      <li class="menu-item manual-menu-item" data-tour="nav-user-manual">
+        <button
+          class="menu-link manual-btn"
+          (click)="openManual()"
+          [attr.title]="collapsed() ? 'User Manual & Audio Tour • यूज़र गाइड (F1)' : null"
+          type="button"
+        >
+          <i class="menu-icon fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+          @if (!collapsed()) {
+            <span class="menu-label">Guide &bull; यूज़र गाइड</span>
+            <span class="guide-badge"><i class="fa-solid fa-volume-high"></i> Audio</span>
+          }
+        </button>
+      </li>
+    </ul>
+  </nav>
+
+  <!-- User Profile Section -->
+  <div class="sidebar-footer">
+    @if (currentUser(); as user) {
+      <div class="user-profile">
+        <div class="user-avatar">
+          {{ (user.fullName || user.username || 'U').charAt(0).toUpperCase() }}
+        </div>
+        @if (!collapsed()) {
+          <div class="user-info">
+            <span class="user-name">{{ user.fullName || user.username || 'User' }}</span>
+            <span class="user-role">{{ (user.role || '').replace('_', ' ') }}</span>
+          </div>
+          <button
+            class="logout-btn"
+            (click)="logout()"
+            title="Logout"
+            aria-label="Logout"
+            type="button"
+          >
+            <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+          </button>
+        }
+      </div>
+    }
+  </div>
+</aside>

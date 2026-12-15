@@ -1,0 +1,759 @@
+<div class="metadata-page-container">
+  <!-- Page Header -->
+  <header class="page-header">
+    <div class="header-left">
+      <div class="title-row">
+        <div class="icon-circle">
+          <i class="fa-solid fa-file-pen"></i>
+        </div>
+        <div>
+          <h1 class="page-title">Dynamic Metadata Entry & Review</h1>
+          <p class="page-subtitle">Examine scanned documents side-by-side with dynamic indexing fields and submit to Agency Checker QC.</p>
+        </div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="queue-badge">
+        <span class="badge-dot"></span>
+        <span>{{ totalRecords() }} Pending Documents</span>
+      </div>
+      <button class="btn-refresh" (click)="loadPendingQueue()" title="Refresh Queue" [disabled]="loadingQueue()">
+        <i class="fa-solid fa-arrows-rotate" [class.fa-spin]="loadingQueue()"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content: Pending Queue Table / Card View -->
+  <div class="main-queue-card">
+    <div class="card-header-bar">
+      <div class="header-left-area">
+        <h2 class="section-heading">
+          <i class="fa-solid fa-inbox text-primary"></i> Pending Digitization Queue
+        </h2>
+        <span class="text-muted text-sm">Select any document to open the side-by-side inspection and metadata workspace.</span>
+      </div>
+      <div class="header-right-area">
+        <div class="search-box">
+          <i class="fa-solid fa-magnifying-glass search-icon"></i>
+          <input
+            type="text"
+            placeholder="Search by File #, Title, Filename, Category..."
+            [ngModel]="searchTerm()"
+            (ngModelChange)="searchTerm.set($event)"
+            class="search-input"
+            maxlength="100"
+            appTrimOnBlur
+          />
+          @if (searchTerm()) {
+            <button class="clear-btn" (click)="searchTerm.set('')">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Queue Table -->
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Doc ID</th>
+            <th>File / Record #</th>
+            <th>Document Title & File</th>
+            <th>Category</th>
+            <th>File Size</th>
+            <th>Upload Date</th>
+            <th>QC Status</th>
+            <th class="text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loadingQueue()) {
+            <tr>
+              <td colspan="8" class="text-center py-5">
+                <div class="loading-spinner-wrap">
+                  <i class="fa-solid fa-spinner fa-spin"></i>
+                  <span>Loading pending documents queue...</span>
+                </div>
+              </td>
+            </tr>
+          } @else if (filteredDocuments().length === 0) {
+            <tr>
+              <td colspan="8" class="text-center py-5">
+                <div class="empty-state-cell">
+                  <i class="fa-solid fa-folder-open text-muted mb-2" style="font-size: 2.5rem;"></i>
+                  <h3>No Pending Documents</h3>
+                  <p class="text-muted">All uploaded files have dynamic metadata completed or no files match your search query.</p>
+                  <a routerLink="/documents/upload" class="btn btn-primary btn-sm mt-3">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> Upload New Document
+                  </a>
+                </div>
+              </td>
+            </tr>
+          } @else {
+            @for (doc of filteredDocuments(); track doc.id) {
+              <tr [class.highlighted-row]="selectedDoc()?.id === doc.id">
+                <td><strong>#{{ doc.id }}</strong></td>
+                <td>
+                  <span class="file-num-badge">
+                    <i class="fa-solid fa-hashtag"></i> {{ doc.fileNumber || 'No File #' }}
+                  </span>
+                </td>
+                <td>
+                  <div class="doc-title-cell" [title]="doc.title || doc.filename">
+                    {{ doc.title || doc.filename }}
+                  </div>
+                  <div class="doc-filename text-muted">{{ doc.filename }}</div>
+                </td>
+                <td>
+                  <span class="category-pill" [style.borderLeftColor]="doc.categoryName ? (doc.categoryColor || '#2563eb') : '#f59e0b'">
+                    {{ doc.categoryName || '— (Select Category)' }}
+                  </span>
+                </td>
+                <td>{{ doc.fileSizeBytes | fileSize }}</td>
+                <td>
+                  <span class="date-text">
+                    <i class="fa-regular fa-clock"></i> {{ doc.createdAt | dateFormat:'mediumDate' }}
+                  </span>
+                </td>
+                <td>
+                  <span class="status-chip-pending">
+                    {{ doc.digitizationStatus || 'Pending Metadata' }}
+                  </span>
+                </td>
+                <td class="text-right">
+                  <div class="action-buttons-inline">
+                    <button
+                      class="btn btn-outline btn-sm"
+                      title="Quick View Document"
+                      (click)="openPreview(doc)"
+                    >
+                      <i class="fa-solid fa-eye"></i> View
+                    </button>
+                    <button
+                      class="btn btn-primary btn-sm btn-open-side"
+                      title="Open Side-by-Side Review & Edit Fields"
+                      (click)="selectDocument(doc)"
+                    >
+                      <i class="fa-solid fa-columns"></i>Review
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination Footer -->
+    @if (!loadingQueue() && totalRecords() > 0) {
+      <div class="queue-pagination-bar">
+        <div class="pagination-info">
+          Showing <strong>{{ paginationStart() }}</strong> to <strong>{{ paginationEnd() }}</strong> of <strong>{{ totalRecords() }}</strong> pending documents
+        </div>
+
+        <div class="pagination-actions">
+          <div class="page-size-selector">
+            <span class="size-label">Rows per page:</span>
+            <select
+              [ngModel]="pageSize()"
+              (ngModelChange)="onPageSizeChange(+$event)"
+              class="page-size-select"
+            >
+              <option [value]="25">25</option>
+              <option [value]="50">50</option>
+              <option [value]="100">100</option>
+              <option [value]="200">200</option>
+            </select>
+          </div>
+
+          <div class="pagination-buttons">
+            <button
+              type="button"
+              class="btn-page-nav"
+              [disabled]="currentPage() === 1"
+              (click)="goToPage(1)"
+              title="First Page"
+            >
+              <i class="fa-solid fa-angles-left"></i>
+            </button>
+            <button
+              type="button"
+              class="btn-page-nav"
+              [disabled]="currentPage() === 1"
+              (click)="goToPage(currentPage() - 1)"
+              title="Previous Page"
+            >
+              <i class="fa-solid fa-chevron-left"></i>
+            </button>
+
+            <span class="page-indicator">
+              Page <strong>{{ currentPage() }}</strong> of <strong>{{ totalPages() }}</strong>
+            </span>
+
+            <button
+              type="button"
+              class="btn-page-nav"
+              [disabled]="currentPage() >= totalPages()"
+              (click)="goToPage(currentPage() + 1)"
+              title="Next Page"
+            >
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
+            <button
+              type="button"
+              class="btn-page-nav"
+              [disabled]="currentPage() >= totalPages()"
+              (click)="goToPage(totalPages())"
+              title="Last Page"
+            >
+              <i class="fa-solid fa-angles-right"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- ================================================================= -->
+<!-- EXECUTIVE SIDE-BY-SIDE LIVE PREVIEW & METADATA ENTRY WORKSPACE    -->
+<!-- (Exact Layout & Tooling from Checker Review Modal)                -->
+<!-- ================================================================= -->
+@if (showWorkspaceModal() && selectedDoc()) {
+  <div class="modal-backdrop">
+    <div class="modal-inspection-workspace">
+      
+      <!-- Workspace Top Header Bar -->
+      <div class="inspection-header">
+        <div class="header-left">
+          <div class="doc-badge">Doc #{{ selectedDoc()!.id }}</div>
+          @if (selectedDoc()!.fileNumber) {
+            <div class="file-num-badge-header">
+              <i class="fa-solid fa-hashtag"></i> {{ selectedDoc()!.fileNumber }}
+            </div>
+          }
+          <h2 class="doc-headline" [title]="selectedDoc()!.title || selectedDoc()!.filename">
+            {{ selectedDoc()!.title || selectedDoc()!.filename }}
+          </h2>
+          <span class="dept-tag">{{ selectedDoc()!.categoryName || 'Category Not Set' }}</span>
+        </div>
+        <div class="header-right">
+          <button class="btn btn-outline btn-sm" (click)="openPreview(selectedDoc()!)" title="Open Fullscreen Viewer Dialog">
+            <i class="fa-solid fa-up-right-from-square"></i> Full Dialog Viewer
+          </button>
+          <button class="close-btn" (click)="closeWorkspace()" title="Close Workspace (Esc)">&times;</button>
+        </div>
+      </div>
+
+      <!-- Main Dual-Pane Split Workspace Body -->
+      <div class="inspection-body">
+        
+        <!-- LEFT PANE: Scanned Document Live Preview (Direct Checker Implementation) -->
+        <div class="preview-pane">
+          <!-- Viewport Toolbar -->
+          <div class="preview-toolbar">
+            <div class="toolbar-left">
+              <span class="toolbar-label">
+                <i class="fa-solid fa-file-lines"></i> Scanned Document Preview
+              </span>
+              @if (previewType() === 'image') {
+                <span class="zoom-badge">{{ zoomLevel() }}%</span>
+              }
+            </div>
+            <div class="toolbar-actions">
+              @if (previewType() === 'image') {
+                <button class="btn-icon" (click)="zoomIn()" title="Zoom In">
+                  <i class="fa-solid fa-magnifying-glass-plus"></i>
+                </button>
+                <button class="btn-icon" (click)="zoomOut()" title="Zoom Out">
+                  <i class="fa-solid fa-magnifying-glass-minus"></i>
+                </button>
+                <button class="btn-icon" (click)="rotateRight()" title="Rotate 90°">
+                  <i class="fa-solid fa-rotate-right"></i>
+                </button>
+                <button class="btn-icon" (click)="resetZoom()" title="Reset Zoom/Rotation">
+                  <i class="fa-solid fa-arrows-rotate"></i>
+                </button>
+              }
+              <button class="btn-icon" (click)="downloadCurrentDocument()" title="Download Original File">
+                <i class="fa-solid fa-download"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Document Canvas Area -->
+          <div class="preview-canvas">
+            @if (loadingPreview()) {
+              <div class="preview-loader">
+                <i class="fa-solid fa-circle-notch fa-spin"></i>
+                <p>Loading authenticated document stream...</p>
+              </div>
+            } @else if (previewError()) {
+              <div class="preview-fallback">
+                <i class="fa-solid fa-file-circle-exclamation fallback-icon"></i>
+                <h3>Direct Preview Unavailable</h3>
+                <p>{{ previewError() }}</p>
+                <div class="fallback-actions">
+                  <button class="btn btn-primary btn-sm" (click)="openPreview(selectedDoc()!)">
+                    <i class="fa-solid fa-eye"></i> Open in Document Viewer
+                  </button>
+                  <button class="btn btn-outline btn-sm" (click)="downloadCurrentDocument()">
+                    <i class="fa-solid fa-download"></i> Download File
+                  </button>
+                </div>
+              </div>
+            } @else if (previewType() === 'pdf') {
+              <iframe
+                [src]="safePdfUrl()"
+                class="pdf-iframe"
+                title="Document PDF Viewer"
+              ></iframe>
+            } @else if (previewType() === 'image') {
+              <div class="image-container">
+                <img
+                  [src]="safeImageUrl()"
+                  [style.transform]="'scale(' + (zoomLevel() / 100) + ') rotate(' + rotationAngle() + 'deg)'"
+                  alt="Scanned Document Image"
+                  class="preview-img"
+                />
+              </div>
+            } @else if (previewType() === 'text') {
+              <pre class="text-preview-box">{{ textContent() }}</pre>
+            } @else {
+              <div class="preview-fallback">
+                <i class="fa-solid fa-file-arrow-down fallback-icon"></i>
+                <h3>Binary File Preview</h3>
+                <p>This file format cannot be rendered directly inline. Please download or view in external viewer.</p>
+                <button class="btn btn-primary btn-sm" (click)="downloadCurrentDocument()">
+                  <i class="fa-solid fa-download"></i> Download {{ selectedDoc()?.filename }}
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- RIGHT PANE: Dynamic Metadata Entry & Document Form -->
+        <div class="inspection-pane">
+          
+          <!-- Card 1: Core Document Index Summary -->
+          <div class="card-section">
+            <h4 class="section-title">
+              <i class="fa-solid fa-circle-info text-primary"></i> Core Document Index
+            </h4>
+            <div class="info-grid">
+              <div class="info-item">
+                <span class="info-key">File Name</span>
+                <span class="info-val text-break">{{ selectedDoc()?.filename }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-key">File Size</span>
+                <span class="info-val">{{ selectedDoc()?.fileSizeBytes | fileSize }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-key">Category</span>
+                <span class="info-val">
+                  <span [style.color]="selectedCategoryId() ? '#166534' : '#c2410c'" [style.fontWeight]="'600'">
+                    {{ selectedDoc()?.categoryName || 'Not Selected' }}
+                  </span>
+                </span>
+              </div>
+              <div class="info-item">
+                <span class="info-key">Uploaded Date</span>
+                <span class="info-val">{{ selectedDoc()?.createdAt | dateFormat:'mediumDate' }}</span>
+              </div>
+              @if (selectedDoc()?.fileNumber) {
+                <div class="info-item full-width">
+                  <span class="info-key">Physical File Number</span>
+                  <span class="info-val file-num-val">{{ selectedDoc()?.fileNumber }}</span>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Loading fields overlay -->
+          @if (loadingMetadata()) {
+            <div class="card-section text-center py-4">
+              <i class="fa-solid fa-circle-notch fa-spin text-primary" style="font-size: 1.8rem;"></i>
+              <p class="mt-2 text-muted">Loading dynamic category metadata fields...</p>
+            </div>
+          } @else {
+            <form [formGroup]="metadataForm" class="metadata-form-flow" (ngSubmit)="submitToQc()">
+              
+              <!-- Card 2: Document Identification -->
+              <div class="card-section">
+                <h4 class="section-title">
+                  <i class="fa-solid fa-heading text-primary"></i> Document Identification
+                </h4>
+                
+                <div class="form-grid">
+                  <!-- Document Title (English) -->
+                  <div class="form-group full-width">
+                    <label class="form-label" for="docTitle">
+                      Document Title <span class="required-star">*</span>
+                    </label>
+                    <input
+                      id="docTitle"
+                      type="text"
+                      formControlName="docTitle"
+                      placeholder="e.g., Property Mutation Certificate 2024"
+                      class="form-control"
+                      [class.is-invalid]="metadataForm.get('docTitle')?.invalid && (metadataForm.get('docTitle')?.touched || metadataForm.get('docTitle')?.dirty)"
+                      maxlength="100"
+                      appTrimOnBlur
+                      appNoWhitespace
+                    />
+                    <div class="field-footer">
+                      @if (metadataForm.get('docTitle')?.invalid && (metadataForm.get('docTitle')?.touched || metadataForm.get('docTitle')?.dirty)) {
+                        @if (metadataForm.get('docTitle')?.hasError('required') || metadataForm.get('docTitle')?.hasError('whitespace')) {
+                          <span class="validation-msg">Document title is required (cannot be empty or spaces).</span>
+                        } @else if (metadataForm.get('docTitle')?.hasError('maxlength')) {
+                          <span class="validation-msg">Document title cannot exceed 100 characters.</span>
+                        }
+                      }
+                      <span class="char-count" [class.near-limit]="(metadataForm.get('docTitle')?.value?.length || 0) >= 90">
+                        {{ metadataForm.get('docTitle')?.value?.length || 0 }} / 100
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- Document Title in Punjabi -->
+                  <div class="form-group full-width">
+                    <label class="form-label" for="docTitlePa">
+                      Document Title (Punjabi / ਪੰਜਾਬੀ)
+                    </label>
+                    <input
+                      id="docTitlePa"
+                      type="text"
+                      formControlName="docTitlePa"
+                      placeholder="e.g., ਜਾਇਦਾਦ ਇੰਤਕਾਲ ਸਰਟੀਫਿਕੇਟ"
+                      class="form-control"
+                      maxlength="100"
+                      appTrimOnBlur
+                    />
+                    <div class="field-footer">
+                      @if (metadataForm.get('docTitlePa')?.hasError('maxlength')) {
+                        <span class="validation-msg">Title cannot exceed 100 characters.</span>
+                      }
+                      <span class="char-count" [class.near-limit]="(metadataForm.get('docTitlePa')?.value?.length || 0) >= 90">
+                        {{ metadataForm.get('docTitlePa')?.value?.length || 0 }} / 100
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- Tags -->
+                  <div class="form-group full-width">
+                    <label class="form-label" for="tags">
+                      Search Tags <span class="label-hint">(comma separated)</span>
+                    </label>
+                    <input
+                      id="tags"
+                      type="text"
+                      formControlName="tags"
+                      placeholder="e.g., tax, receipt, 2026, zone-a"
+                      class="form-control"
+                      maxlength="200"
+                      appTrimOnBlur
+                    />
+                    <div class="field-footer">
+                      <span class="char-count">{{ metadataForm.get('tags')?.value?.length || 0 }} / 200</span>
+                    </div>
+                  </div>
+
+                  <!-- Description -->
+                  <div class="form-group full-width">
+                    <label class="form-label" for="description">
+                      Indexing Description / Remarks
+                    </label>
+                    <textarea
+                      id="description"
+                      formControlName="description"
+                      rows="2"
+                      placeholder="Enter indexing notes or verification remarks..."
+                      class="form-control textarea"
+                      maxlength="500"
+                      appTrimOnBlur
+                    ></textarea>
+                    <div class="field-footer">
+                      <span class="char-count">{{ metadataForm.get('description')?.value?.length || 0 }} / 500</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Card 3: Category Selection -->
+              <div class="card-section category-selection-card">
+                <div class="section-header-row">
+                  <div class="header-title-group">
+                    <h4 class="section-title">
+                      <i class="fa-solid fa-layer-group text-primary"></i> Document Category
+                    </h4>
+                  </div>
+                  @if (isCategoryPreAssigned()) {
+                    <span class="badge" style="background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 4px 10px; border-radius: 4px; font-size: 0.78rem; font-weight: 600;">
+                      <i class="fa-solid fa-circle-check"></i> Pre-assigned during Intake
+                    </span>
+                  } @else {
+                    <span class="badge" style="background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; padding: 4px 10px; border-radius: 4px; font-size: 0.78rem; font-weight: 600;">
+                      <i class="fa-solid fa-hand-pointer"></i> Category Selection Required
+                    </span>
+                  }
+                </div>
+
+                @if (isCategoryPreAssigned()) {
+                  <!-- PRE-ASSIGNED: Read-only confirmed category, NO dropdown -->
+                  <div class="preassigned-box" style="display: flex; align-items: center; gap: 12px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 12px 16px; margin-top: 8px;">
+                    <i class="fa-solid fa-tag" style="font-size: 1.3rem; color: #16a34a;"></i>
+                    <div style="flex: 1;">
+                      <div style="font-size: 1rem; font-weight: 700; color: #15803d;">
+                        {{ selectedDoc()?.categoryName || 'Pre-assigned Category' }}
+                      </div>
+                      <div style="font-size: 0.8rem; color: #166534; margin-top: 2px;">
+                        Category was specified during Physical Intake registry. Dynamic indexing fields are loaded below.
+                      </div>
+                    </div>
+                  </div>
+                } @else {
+                  <!-- NOT PRE-ASSIGNED: Maker selects category from department options -->
+                  <div class="form-grid">
+                    <div class="form-group full-width">
+                      <label class="form-label" for="categorySelect">
+                        Select Department Category <span class="required-star">*</span>
+                        <span class="label-hint">(Select category to unlock dynamic indexing fields)</span>
+                      </label>
+                      <div class="input-wrapper">
+                        <select
+                          id="categorySelect"
+                          class="form-control select-control"
+                          [class.is-invalid]="!selectedCategoryId()"
+                          [value]="selectedCategoryId() || ''"
+                          (change)="onCategoryChange($any($event.target).value)"
+                        >
+                          @if (loadingCategories()) {
+                            <option value="" disabled>Loading categories for department...</option>
+                          } @else if (categories().length === 0) {
+                            <option value="" disabled>-- No categories available for this department --</option>
+                          } @else {
+                            <option value="">-- Select Category --</option>
+                            @for (cat of categories(); track cat.id) {
+                              <option [value]="cat.id" [selected]="selectedCategoryId() === cat.id">{{ cat.name }}</option>
+                            }
+                          }
+                        </select>
+                      </div>
+                      @if (!selectedCategoryId()) {
+                        <div class="field-footer">
+                          <span class="validation-msg" style="color: #ea580c; font-weight: 500;">
+                            <i class="fa-solid fa-triangle-exclamation"></i> Category selection is required before dynamic metadata and QC submission.
+                          </span>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+
+              <!-- Card 4: Dynamic Category Metadata Fields -->
+              <div class="card-section">
+                <div class="section-header-row">
+                  <div class="header-title-group">
+                    <h4 class="section-title">
+                      <i class="fa-solid fa-tags text-indigo"></i> Category Metadata Fields
+                    </h4>
+                    <span class="badge-count">{{ metadataFields().length }} fields</span>
+                    @if (extractionConfidence() !== null) {
+                      <span class="confidence-badge" title="AI Extraction Confidence">
+                        <i class="fa-solid fa-circle-check"></i> {{ extractionConfidence() }}% AI Confidence
+                      </span>
+                    }
+                  </div>
+                  @if (metadataFields().length > 0) {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-ai-extract"
+                      [disabled]="extractingAi() || loadingMetadata()"
+                      (click)="autoExtractWithAi()"
+                      title="Auto-extract values for these fields from the scanned document using OCR and Gemini AI"
+                    >
+                      <i class="fa-solid" [class.fa-wand-magic-sparkles]="!extractingAi()" [class.fa-spinner]="extractingAi()" [class.fa-spin]="extractingAi()"></i>
+                      <span>{{ extractingAi() ? 'Extracting with AI...' : 'AI Auto-Extract' }}</span>
+                    </button>
+                  }
+                </div>
+
+                @if (!selectedCategoryId()) {
+                  <div class="empty-metadata-box">
+                    <i class="fa-solid fa-arrow-up text-primary" style="font-size: 1.8rem; margin-bottom: 8px;"></i>
+                    <p><strong>Please select a Category above.</strong></p>
+                    <p class="text-muted">Dynamic metadata fields will load automatically once a category is selected.</p>
+                  </div>
+                } @else if (metadataFields().length === 0) {
+                  <div class="empty-metadata-box">
+                    <i class="fa-regular fa-folder-open text-muted"></i>
+                    <p>No category-specific dynamic metadata fields are registered for this category.</p>
+                  </div>
+                } @else {
+                  <div class="form-grid">
+                    @for (field of metadataFields(); track field.metadataFieldId) {
+                      <div
+                        class="form-group"
+                        [class.full-width]="field.dataType === 'textarea' || getFieldMaxLength(field) > 80"
+                      >
+                        <label class="form-label" [for]="'field_' + field.metadataFieldId">
+                          {{ field.fieldLabel || field.fieldName }}
+                          @if (field.isRequired) {
+                            <span class="required-star">*</span>
+                          }
+                        </label>
+
+                        <!-- ZONE dropdown -->
+                        @if (isZoneField(field)) {
+                          <select
+                            [id]="'field_' + field.metadataFieldId"
+                            [formControlName]="'field_' + field.metadataFieldId"
+                            (change)="onZoneChange(field)"
+                            class="form-control form-select"
+                            [class.is-invalid]="isDynamicFieldInvalid(field.metadataFieldId)"
+                          >
+                            <option value="">-- Select Zone --</option>
+                            @for (z of zones(); track z.id) {
+                              <option [value]="z.name">{{ z.name }}</option>
+                            }
+                          </select>
+                        }
+
+                        <!-- BLOCK (formerly WARD) dropdown -->
+                        @else if (isWardField(field)) {
+                          <select
+                            [id]="'field_' + field.metadataFieldId"
+                            [formControlName]="'field_' + field.metadataFieldId"
+                            (change)="onWardChange(field)"
+                            class="form-control form-select"
+                            [class.is-invalid]="isDynamicFieldInvalid(field.metadataFieldId)"
+                          >
+                            <option value="">-- Select Block --</option>
+                            @for (w of filteredWards(); track w.id) {
+                              <option [value]="w.name">{{ w.name }}</option>
+                            }
+                          </select>
+                        }
+
+                        <!-- Textarea -->
+                        @else if (field.dataType === 'textarea') {
+                          <textarea
+                            [id]="'field_' + field.metadataFieldId"
+                            [formControlName]="'field_' + field.metadataFieldId"
+                            rows="2"
+                            [placeholder]="field.placeholder || ('Enter ' + (field.fieldLabel || field.fieldName))"
+                            class="form-control textarea"
+                            [class.is-invalid]="isDynamicFieldInvalid(field.metadataFieldId)"
+                            [maxlength]="getFieldMaxLength(field)"
+                            appTrimOnBlur
+                          ></textarea>
+                        }
+
+                        <!-- Date -->
+                        @else if (field.dataType === 'date') {
+                          <input
+                            [id]="'field_' + field.metadataFieldId"
+                            type="date"
+                            [formControlName]="'field_' + field.metadataFieldId"
+                            class="form-control"
+                            [class.is-invalid]="isDynamicFieldInvalid(field.metadataFieldId)"
+                          />
+                        }
+
+                        <!-- Default Text / Number -->
+                        @else {
+                          <input
+                            [id]="'field_' + field.metadataFieldId"
+                            [type]="field.dataType === 'number' ? 'number' : 'text'"
+                            [formControlName]="'field_' + field.metadataFieldId"
+                            [placeholder]="field.placeholder || ('Enter ' + (field.fieldLabel || field.fieldName))"
+                            class="form-control"
+                            [class.is-invalid]="isDynamicFieldInvalid(field.metadataFieldId)"
+                            [maxlength]="getFieldMaxLength(field)"
+                            appTrimOnBlur
+                            [appDisallowSpaces]="isNoSpaceField(field)"
+                          />
+                        }
+
+                        <!-- Field Validation & Hints -->
+                        <div class="field-footer">
+                          @if (isDynamicFieldInvalid(field.metadataFieldId)) {
+                            @if (getDynamicControl(field.metadataFieldId)?.hasError('required') || getDynamicControl(field.metadataFieldId)?.hasError('whitespace')) {
+                              <span class="validation-msg">{{ field.fieldLabel || field.fieldName }} is required.</span>
+                            } @else if (getDynamicControl(field.metadataFieldId)?.hasError('noSpaces')) {
+                              <span class="validation-msg">Spaces are not allowed in this field.</span>
+                            } @else if (getDynamicControl(field.metadataFieldId)?.hasError('pattern')) {
+                              <span class="validation-msg">Invalid format. Please check the value.</span>
+                            } @else if (getDynamicControl(field.metadataFieldId)?.hasError('maxlength')) {
+                              <span class="validation-msg">Maximum {{ getFieldMaxLength(field) }} characters allowed.</span>
+                            }
+                          }
+                          @if (field.dataType !== 'date' && !isZoneField(field) && !isWardField(field)) {
+                            <span class="char-count">
+                              {{ getDynamicControl(field.metadataFieldId)?.value?.length || 0 }} / {{ getFieldMaxLength(field) }}
+                            </span>
+                          }
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+
+              <!-- Sticky Action Bar at Bottom of Pane -->
+              <div class="form-action-bar">
+                <div class="action-info">
+                  <i class="fa-solid fa-shield-halved info-icon"></i>
+                  <span>Once submitted, this file advances to <strong>Agency Checker QC</strong> for verification.</span>
+                </div>
+
+                <div class="action-buttons">
+                  <button
+                    type="button"
+                    class="btn btn-outline"
+                    (click)="closeWorkspace()"
+                    [disabled]="saving() || submittingQc()"
+                  >
+                    Cancel
+                  </button>
+
+                  <!-- <button
+                    type="button"
+                    class="btn btn-secondary"
+                    (click)="saveDraft()"
+                    [disabled]="saving() || submittingQc()"
+                  >
+                    @if (saving()) {
+                      <i class="fa-solid fa-spinner fa-spin"></i> Saving...
+                    } @else {
+                      <i class="fa-regular fa-floppy-disk"></i> Save Draft
+                    }
+                  </button> -->
+
+                  <button
+                    type="submit"
+                    class="btn btn-success btn-submit-qc"
+                    [disabled]="submittingQc() || saving()"
+                  >
+                    @if (submittingQc()) {
+                      <i class="fa-solid fa-spinner fa-spin"></i> Submitting to QC...
+                    } @else {
+                      <i class="fa-solid fa-paper-plane"></i> Submit to QC
+                    }
+                  </button>
+                </div>
+              </div>
+
+            </form>
+          }
+        </div>
+
+      </div>
+    </div>
+  </div>
+}

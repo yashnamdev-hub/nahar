@@ -1,0 +1,388 @@
+<div class="guidelines-page">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-left">
+      <div class="step-pill">Pipeline Step 1 of 6</div>
+      <h1 class="page-title">Document Capture & Scanning Standard</h1>
+      <p class="page-subtitle">
+        Guidelines for Nahar Developers record digitization to ensure 99%+ AI OCR accuracy.
+      </p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" (click)="proceedToBatch()">
+        <span>⚡ Batch Scan</span>
+      </button>
+      <button class="btn btn-primary" (click)="proceedToUpload()">
+        <span>📤 Upload Document</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Key Requirements Quick Bar -->
+  <div class="quality-standards-grid">
+    <div class="standard-card">
+      <div class="standard-icon text-blue">📐</div>
+      <div class="standard-info">
+        <span class="standard-value">> 2000 px</span>
+        <span class="standard-label">Minimum Resolution</span>
+      </div>
+    </div>
+
+    <div class="standard-card">
+      <div class="standard-icon text-green">📄</div>
+      <div class="standard-info">
+        <span class="standard-value">300+ DPI</span>
+        <span class="standard-label">Flatbed Scanner Setting</span>
+      </div>
+    </div>
+
+    <div class="standard-card">
+      <div class="standard-icon text-orange">🖼️</div>
+      <div class="standard-info">
+        <span class="standard-value">4 Corners</span>
+        <span class="standard-label">Full Page Boundary</span>
+      </div>
+    </div>
+
+    <div class="standard-card">
+      <div class="standard-icon text-purple">✍️</div>
+      <div class="standard-info">
+        <span class="standard-value">High Contrast</span>
+        <span class="standard-label">Dark Ink / Punjabi (Gurmukhi)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Tabs Navigation -->
+  <div class="tabs-container">
+    <div class="tabs-header">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'dos-donts'"
+        (click)="setTab('dos-donts')">
+        <span>📸 Capture DOs & DON'Ts</span>
+      </button>
+
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'records'"
+        (click)="setTab('records')">
+        <span>🏢 Nahar Developers Record Types</span>
+      </button>
+
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'settings'"
+        (click)="setTab('settings')">
+        <span>⚙️ Device & Scanner Setup</span>
+      </button>
+    </div>
+
+    <!-- TAB 1: DOs & DON'Ts -->
+    @if (activeTab() === 'dos-donts') {
+      <div class="tab-content">
+        <div class="dos-donts-grid">
+          <!-- DO CARD 1 -->
+          <div class="rule-card do-card">
+            <div class="rule-header">
+              <span class="rule-badge badge-do">✓ DO</span>
+              <h3>Flat Page & Complete Boundaries</h3>
+            </div>
+            <p class="rule-desc">
+              Place the paper flat on a surface or scanner bed. Ensure all 4 outer margins, header text, and bottom signatures are completely inside the frame.
+            </p>
+            <ul class="rule-checklist">
+              <li>✓ Leave 10–20px margin around document edges</li>
+              <li>✓ Flat page without paper curls or finger shadows</li>
+              <li>✓ Fully aligned header and footer stamps</li>
+            </ul>
+          </div>
+          <!-- DON'T CARD 1 -->
+          <div class="rule-card dont-card">
+            <div class="rule-header">
+              <span class="rule-badge badge-dont">✕ DON'T</span>
+              <h3>Cropped Edges & Finger Obstruction</h3>
+            </div>
+            <p class="rule-desc">
+              Do not hold pages down with fingers over text or crop corners. The layout AI engine requires outer page borders to identify document templates.
+            </p>
+            <ul class="rule-checklist">
+              <li>✕ Fingers obscuring Gurmukhi / English text</li>
+              <li>✕ Cut-off seal borders or missing left margins</li>
+              <li>✕ Heavy paper folds blocking text lines</li>
+            </ul>
+          </div>
+          <!-- DO CARD 2 -->
+          <div class="rule-card do-card">
+            <div class="rule-header">
+              <span class="rule-badge badge-do">✓ DO</span>
+              <h3>Even Overhead Lighting</h3>
+            </div>
+            <p class="rule-desc">
+              Use diffuse, even room lighting directly above the paper. Ensure high contrast between paper background and handwritten ink lines.
+            </p>
+            <ul class="rule-checklist">
+              <li>✓ Consistent illumination across all columns</li>
+              <li>✓ Sharp contrast on dark blue/black ink</li>
+              <li>✓ Legible watermark and stamp background</li>
+            </ul>
+          </div>
+          <!-- DON'T CARD 2 -->
+          <div class="rule-card dont-card">
+            <div class="rule-header">
+              <span class="rule-badge badge-dont">✕ DON'T</span>
+              <h3>Phone Flash Glare & Dark Shadows</h3>
+            </div>
+            <p class="rule-desc">
+              Avoid camera flash directly over glossy stamp paper (₹500/₹1000) or phone body shadows cast over handwritten paragraphs.
+            </p>
+            <ul class="rule-checklist">
+              <li>✕ Harsh reflection on stamp paper foils</li>
+              <li>✕ Diagonal shadows across Gurmukhi handwritten notes</li>
+              <li>✕ Blurry or out-of-focus camera capture</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- TAB 2: NAHAR DEVELOPERS RECORD TYPES -->
+    @if (activeTab() === 'records') {
+      <div class="tab-content">
+        <div class="records-grid">
+          <!-- Stamp Papers -->
+          <div class="record-type-card">
+            <div class="record-icon">📜</div>
+            <div class="record-details">
+              <h3 class="record-title">Stamp Papers (₹500 / ₹1000)</h3>
+              <p class="record-desc">
+                High-value legal records. Ensure the top emblem, serial number, and foil seal are fully visible. Avoid folding across the middle agreement body.
+              </p>
+              <div class="record-tags">
+                <span class="tag">Header Seal</span>
+                <span class="tag">Serial No.</span>
+                <span class="tag">Legal Terms</span>
+              </div>
+            </div>
+          </div>
+          <!-- Sale Deeds & Registries -->
+          <div class="record-type-card">
+            <div class="record-icon">🏢</div>
+            <div class="record-details">
+              <h3 class="record-title">Sale Deeds & Property Registries</h3>
+              <p class="record-desc">
+                Multi-page property records (*Wasika*, *Khasra*, *Khewat* numbers). Scan all pages sequentially. Keep margin notes at full resolution.
+              </p>
+              <div class="record-tags">
+                <span class="tag">Wasika No.</span>
+                <span class="tag">Khasra/Khewat</span>
+                <span class="tag">Sequential Pages</span>
+              </div>
+            </div>
+          </div>
+          <!-- Project Forms & Applications -->
+          <div class="record-type-card">
+            <div class="record-icon">📋</div>
+            <div class="record-details">
+              <h3 class="record-title">Project Forms &amp; Applications</h3>
+              <p class="record-desc">
+                Printed forms containing typed or handwritten Punjabi (Gurmukhi) applicant details. High contrast is vital for character segmentation.
+              </p>
+              <div class="record-tags">
+                <span class="tag">House Tax</span>
+                <span class="tag">Applicant Name</span>
+                <span class="tag">Gurmukhi Ink</span>
+              </div>
+            </div>
+          </div>
+          <!-- Receipts & Notices -->
+          <div class="record-type-card">
+            <div class="record-icon">🧾</div>
+            <div class="record-details">
+              <h3 class="record-title">Receipts, Notices & Court Orders</h3>
+              <p class="record-desc">
+                Single-page documents with rubber stamps and officer signatures. Ensure rubber stamps do not obscure key numerical values.
+              </p>
+              <div class="record-tags">
+                <span class="tag">Receipt No.</span>
+                <span class="tag">Official Stamp</span>
+                <span class="tag">Date</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- TAB 3: DEVICE & SCANNER SETUP -->
+    @if (activeTab() === 'settings') {
+      <div class="tab-content">
+        <div class="setup-grid">
+          <div class="setup-card">
+            <div class="setup-title">
+              <span class="setup-icon">🖥️</span>
+              <h3>Flatbed / Desktop Scanner (Recommended)</h3>
+            </div>
+            <table class="spec-table">
+              <tr>
+                <td><strong>Resolution:</strong></td>
+                <td>300 DPI (Color) or 400 DPI (Grayscale for faint ink)</td>
+              </tr>
+              <tr>
+                <td><strong>Color Mode:</strong></td>
+                <td>24-bit Color (Best for Stamp papers & seals)</td>
+              </tr>
+              <tr>
+                <td><strong>File Format:</strong></td>
+                <td>PDF or TIFF / PNG (Lossless)</td>
+              </tr>
+              <tr>
+                <td><strong>Auto-crop:</strong></td>
+                <td>Enabled (with 5mm border margin padding)</td>
+              </tr>
+            </table>
+          </div>
+          <div class="setup-card">
+            <div class="setup-title">
+              <span class="setup-icon">📱</span>
+              <h3>Mobile / Tablet Camera Capture</h3>
+            </div>
+            <table class="spec-table">
+              <tr>
+                <td><strong>Camera Mode:</strong></td>
+                <td>Standard High-Res photo (or Document Scanner app mode)</td>
+              </tr>
+              <tr>
+                <td><strong>Orientation:</strong></td>
+                <td>Hold camera directly parallel (overhead 90°) to avoid tilt</td>
+              </tr>
+              <tr>
+                <td><strong>Flash:</strong></td>
+                <td>OFF — Use ambient room lighting to prevent reflections</td>
+              </tr>
+              <tr>
+                <td><strong>Grid Lines:</strong></td>
+                <td>ON — Align document margins with camera grid lines</td>
+              </tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- INTERACTIVE PRE-CHECK VALIDATOR WIDGET -->
+  <div class="validator-widget-card">
+    <div class="widget-header">
+      <div class="widget-title">
+        <span class="widget-badge">Interactive Tool</span>
+        <h2>Live Image Pre-Check Validator</h2>
+      </div>
+      <p class="widget-subtitle">
+        Test your scanned image before uploading. We analyze resolution, aspect ratio, and file size to predict AI OCR success.
+      </p>
+    </div>
+
+    <div class="widget-body">
+      <!-- Dropzone when no file checked -->
+      @if (!precheckResult() && !checkingImage()) {
+        <div
+          class="dropzone-box"
+          [class.drag-over]="dragOver()"
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave($event)"
+          (drop)="onDrop($event)">
+          <div class="dropzone-icon">📷</div>
+          <p class="dropzone-title">Drag & drop your scanned document image here to pre-test quality</p>
+          <p class="dropzone-hint">Supports JPEG, PNG, WEBP, TIFF (Max 25MB)</p>
+          <label class="btn btn-secondary btn-browse">
+            Browse File
+            <input type="file" (change)="onFileSelected($event)" accept="image/*" class="file-input-hidden" />
+          </label>
+        </div>
+      }
+
+      <!-- Loading State -->
+      @if (checkingImage()) {
+        <div class="checking-state">
+          <div class="spinner"></div>
+          <p>Analyzing image resolution, boundaries, and ink contrast...</p>
+        </div>
+      }
+
+      <!-- Result Panel -->
+      @if (precheckResult(); as res) {
+        <div class="result-panel">
+          <div class="result-left">
+            @if (previewUrl()) {
+              <div class="preview-container">
+                <img [src]="previewUrl()" alt="Precheck preview" class="preview-img" />
+              </div>
+            }
+          </div>
+          <div class="result-right">
+            <div class="result-header">
+              <div class="score-pill" [class.pass]="res.resolutionStatus === 'PASS'" [class.warning]="res.resolutionStatus === 'WARNING'" [class.fail]="res.resolutionStatus === 'FAIL'">
+                Quality Score: {{ res.score }}/100 ({{ res.resolutionStatus }})
+              </div>
+              <h3 class="file-title">{{ res.fileName }}</h3>
+            </div>
+            <div class="metrics-row">
+              <div class="metric-item">
+                <span class="m-label">Dimensions:</span>
+                <span class="m-value">{{ res.width }} × {{ res.height }} px</span>
+              </div>
+              <div class="metric-item">
+                <span class="m-label">File Size:</span>
+                <span class="m-value">{{ res.fileSizeFormatted }}</span>
+              </div>
+              <div class="metric-item">
+                <span class="m-label">Aspect Ratio:</span>
+                <span class="m-value">{{ res.aspectRatio }}</span>
+              </div>
+            </div>
+            <!-- Diagnostic Feedback Messages -->
+            <div class="feedback-list">
+              <h4>Diagnostic Feedback</h4>
+              <ul>
+                @for (msg of res.feedbackMessages; track msg) {
+                  <li [class.check-pass]="msg.startsWith('✓')" [class.check-warn]="msg.startsWith('⚠️')" [class.check-fail]="msg.startsWith('❌')">
+                    {{ msg }}
+                  </li>
+                }
+              </ul>
+            </div>
+            <!-- Action buttons -->
+            <div class="precheck-actions">
+              <button class="btn btn-secondary" (click)="resetPrecheck()">
+                Test Another Image
+              </button>
+              <button class="btn btn-primary" (click)="proceedToUpload()">
+                Proceed to Upload Document →
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Footer Banner -->
+  <div class="footer-navigation-card">
+    <div class="footer-text">
+      <h3>Ready to digitize your official records?</h3>
+      <p>Proceed to Register Document or launch Batch Scan mode for bulk project files.</p>
+    </div>
+    <div class="footer-btns">
+      <button class="btn btn-secondary" (click)="proceedToBatch()">
+        ⚡ Batch Processing
+      </button>
+      <button class="btn btn-primary" (click)="proceedToUpload()">
+        📤 Upload Document
+      </button>
+    </div>
+  </div>
+</div>

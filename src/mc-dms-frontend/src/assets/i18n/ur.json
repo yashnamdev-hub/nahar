@@ -1,0 +1,533 @@
+{
+  "app": {
+    "name": "نہار ڈیولپرز ڈی ایم ایس",
+    "tagline": "دستاویز مینجمنٹ سسٹم",
+    "copyright": "نہار ڈیولپرز"
+  },
+  "topbar": {
+    "systemOnline": "سسٹم آن لائن",
+    "systemOffline": "سسٹم آف لائن",
+    "notifications": "اطلاعات",
+    "switchLanguage": "زبان سوئچ کریں۔"
+  },
+  "auth": {
+    "login": "لاگ ان",
+    "logout": "لاگ آؤٹ",
+    "username": "صارف نام",
+    "password": "پاس ورڈ",
+    "accessRecords": "ریکارڈز تک رسائی حاصل کریں۔",
+    "twoFactor": "دو فیکٹر تصدیق",
+    "twoFactorSubtitle": "آپ کے رجسٹرڈ رابطہ کو ایک تصدیقی کوڈ بھیجا گیا ہے۔",
+    "verifyCode": "کوڈ کی تصدیق کریں۔",
+    "resendCode": "کوڈ دوبارہ بھیجیں۔",
+    "differentAccount": "ایک مختلف اکاؤنٹ استعمال کریں۔",
+    "locked": "اکاؤنٹ لاک ہو گیا۔ براہ کرم 30 منٹ کے بعد دوبارہ کوشش کریں۔",
+    "invalidCredentials": "غلط اسناد۔ براہ کرم دوبارہ کوشش کریں۔",
+    "invalidCode": "غلط توثیقی کوڈ۔ براہ کرم دوبارہ کوشش کریں۔",
+    "codeExpired": "توثیقی کوڈ کی میعاد ختم ہو گئی۔ براہ کرم ایک نئی درخواست کریں۔",
+    "changePassword": "پاس ورڈ تبدیل کریں۔",
+    "currentPassword": "موجودہ پاس ورڈ",
+    "newPassword": "نیا پاس ورڈ",
+    "confirmPassword": "پاس ورڈ کی تصدیق کریں۔",
+    "passwordChanged": "پاس ورڈ کامیابی سے تبدیل ہو گیا۔",
+    "passwordExpired": "آپ کے پاس ورڈ کی میعاد ختم ہو گئی ہے۔ براہ کرم ایک نیا پاس ورڈ سیٹ کریں۔",
+    "passwordRequirements": "کم از کم 8 حروف، بشمول بڑے، چھوٹے، نمبر، اور خصوصی کریکٹر۔",
+    "sessionExpired": "آپ کا سیشن ختم ہو گیا ہے۔ براہ کرم دوبارہ لاگ ان کریں۔",
+    "featureHighlight1": "محفوظ دستاویز کا ذخیرہ",
+    "featureHighlight2": "AI سے چلنے والی درجہ بندی",
+    "featureHighlight3": "دو لسانی OCR سپورٹ",
+    "featureHighlight4": "رول پر مبنی رسائی کنٹرول"
+  },
+  "sidebar": {
+    "dashboard": "ڈیش بورڈ",
+    "documents": "دستاویز کی حیثیت اور ڈائریکٹری",
+    "upload": "دستاویز اپ لوڈ کریں۔",
+    "search": "مکمل متن کی تلاش",
+    "deeds": "ڈیڈ رجسٹر",
+    "categories": "زمرے",
+    "attendance": "حاضری",
+    "aiProcessing": "اے آئی ڈاک پروسیسنگ",
+    "ocr": "کثیر زبان کا OCR",
+    "whatsapp": "واٹس ایپ ہب",
+    "merge": "فائلوں کو ضم کریں۔",
+    "ipWhitelist": "آئی پی وائٹ لسٹ",
+    "users": "یوزر مینجمنٹ",
+    "settings": "ترتیبات",
+    "workflow": "منظوری ورک فلو",
+    "reports": "رپورٹس",
+    "batch": "بیچ پروسیسنگ",
+    "trash": "ردی کی ٹوکری",
+    "agencyChecker": "ایجنسی چیکر قطار",
+    "deptAdmin": "شعبہ الاٹمنٹ قطار",
+    "deptChecker": "شعبہ تصدیق قطار",
+    "supervisorIndexing": "دستاویز وصولی",
+    "guidelines": "اسکیننگ کے رہنما اصول",
+    "metadataEntry": "متحرک میٹا ڈیٹا"
+  },
+  "dashboard": {
+    "title": "ڈیش بورڈ",
+    "subtitle": "سسٹم کا جائزہ اور تجزیات",
+    "totalDocuments": "کل دستاویزات",
+    "storageUsed": "استعمال شدہ اسٹوریج",
+    "activeDocs": "فعال دستاویزات",
+    "deedRegister": "ڈیڈ رجسٹر",
+    "categories": "زمرے",
+    "presentToday": "آج پیش کریں۔",
+    "recentActivity": "حالیہ سرگرمی",
+    "byFileType": "فائل کی قسم کے لحاظ سے",
+    "spaceByType": "قسم کے لحاظ سے جگہ",
+    "monthlyUploads": "ماہانہ اپ لوڈز (گزشتہ 12 ماہ)",
+    "uploadsByStaff": "عملے کے ذریعے اپ لوڈز",
+    "documentStatus": "دستاویز کی حیثیت",
+    "pendingReview": "زیر التواء جائزہ",
+    "archived": "محفوظ شدہ"
+  },
+  "documents": {
+    "title": "دستاویز کی حیثیت اور ڈائریکٹری",
+    "subtitle": "ریئل ٹائم ڈیجیٹائزیشن کی حیثیت کو ٹریک کریں اور دستاویز کی تفصیلات دیکھیں۔",
+    "upload": "دستاویز اپ لوڈ کریں۔",
+    "uploadTitle": "دستاویز اپ لوڈ کریں۔",
+    "uploadSubtitle": "سسٹم میں ایک نئی دستاویز رجسٹر کریں۔",
+    "allCategories": "تمام زمرے",
+    "allStatus": "تمام حیثیت",
+    "searchPlaceholder": "عنوان، فائل نام، یا ٹیگز کے ذریعے تلاش کریں...",
+    "actions": "اعمال",
+    "view": "دیکھیں",
+    "share": "شیئر کریں۔",
+    "comment": "تبصرہ",
+    "download": "ڈاؤن لوڈ کریں۔",
+    "delete": "حذف کریں۔",
+    "restore": "بحال کریں۔",
+    "permanentDelete": "مستقل حذف کریں۔",
+    "columns": {
+      "document": "دستاویز",
+      "category": "زمرہ",
+      "status": "اسٹیٹس",
+      "date": "DATE",
+      "actions": "کارروائیاں"
+    },
+    "form": {
+      "title": "دستاویز کا عنوان",
+      "titlePa": "دستاویز کا عنوان (پنجابی)",
+      "category": "زمرہ",
+      "tags": "ٹیگز (کوما سے الگ کردہ)",
+      "description": "تفصیل",
+      "descriptionPa": "تفصیل (پنجابی)",
+      "extractedText": "نکالا ہوا متن (OCR)",
+      "dropZone": "فائل کو یہاں گھسیٹیں اور چھوڑیں، یا براؤز کرنے کے لیے کلک کریں۔",
+      "dropZoneHint": "تعاون یافتہ: PDF، DOCX، JPG، PNG، TIFF (زیادہ سے زیادہ 2 GB)",
+      "registerDocument": "دستاویز رجسٹر کریں۔",
+      "encryptionPolicy": "دستاویز کی خفیہ کاری کی پالیسی",
+      "encryptionNote": "تمام دستاویزات آرام سے AES-256 کے ساتھ خفیہ کردہ ہیں اور ٹرانزٹ میں TLS 1.3 کے ذریعے محفوظ ہیں۔"
+    },
+    "validation": {
+      "titleRequired": "دستاویز کا عنوان درکار ہے۔",
+      "categoryRequired": "زمرہ درکار ہے۔",
+      "fileRequired": "براہ کرم اپ لوڈ کرنے کے لیے ایک فائل منتخب کریں۔",
+      "fileTooLarge": "فائل کا سائز 2 GB کی زیادہ سے زیادہ حد سے زیادہ ہے۔",
+      "invalidFormat": "غیر تعاون یافتہ فائل فارمیٹ۔ براہ کرم PDF، DOCX، JPG، PNG، یا TIFF استعمال کریں۔"
+    },
+    "messages": {
+      "uploadSuccess": "دستاویز کامیابی کے ساتھ اپ لوڈ ہو گئی۔",
+      "deleteSuccess": "دستاویز کو کوڑے دان میں منتقل کر دیا گیا۔",
+      "restoreSuccess": "دستاویز کامیابی کے ساتھ بحال ہو گئی۔",
+      "permanentDeleteSuccess": "دستاویز مستقل طور پر حذف کر دی گئی۔",
+      "shareSuccess": "اشتراک کا لنک کامیابی سے بن گیا۔"
+    }
+  },
+  "search": {
+    "title": "مکمل متن کی تلاش",
+    "subtitle": "تمام دستاویزی مواد بشمول گورمکھی (پنجابی) متن اور OCR سے نکالا گیا مواد تلاش کریں۔",
+    "placeholder": "دستاویزات تلاش کریں...",
+    "filters": "فلٹرز",
+    "category": "زمرہ",
+    "status": "حیثیت",
+    "fileType": "فائل کی قسم",
+    "dateRange": "تاریخ کی حد",
+    "from": "سے",
+    "to": "کو",
+    "statusBreakdown": "اسٹیٹس بریک ڈاؤن",
+    "fileTypes": "فائل کی اقسام",
+    "totalResults": "{{count}} نتائج ملے",
+    "sortBy": "ترتیب دیں",
+    "mostRelevant": "انتہائی متعلقہ",
+    "newest": "تازہ ترین پہلے",
+    "oldest": "سب سے پرانا پہلا",
+    "titleSort": "عنوان A-Z",
+    "noResults": "کوئی دستاویز آپ کی تلاش کے معیار سے مماثل نہیں ہے۔",
+    "viewDocument": "دیکھیں"
+  },
+  "deeds": {
+    "title": "ڈیڈ رجسٹر",
+    "subtitle": "جائیداد اور زمین کی نقل و حمل کا ریکارڈ۔",
+    "newDeed": "نیا ڈیڈ ریکارڈ",
+    "searchPlaceholder": "ڈیڈ نمبر، گرانٹر، یا گرانٹی کے ذریعہ تلاش کریں...",
+    "columns": {
+      "deedNo": "ڈیڈ نمبر",
+      "parties": "پارٹیز",
+      "recordedDate": "ریکارڈ شدہ تاریخ",
+      "bookPage": "کتاب/صفحہ",
+      "actions": "کارروائیاں"
+    },
+    "form": {
+      "deedNumber": "ڈیڈ نمبر",
+      "grantor": "گرانٹر کا نام",
+      "grantee": "گرانٹی کا نام",
+      "recordedDate": "ریکارڈ شدہ تاریخ",
+      "bookNumber": "کتاب کا نمبر",
+      "pageNumber": "صفحہ نمبر",
+      "propertyDescription": "پراپرٹی کی تفصیل",
+      "attachDocuments": "دستاویزات منسلک کریں۔"
+    },
+    "emptyState": "کوئی عمل آپ کے معیار سے مماثل نہیں ملا۔",
+    "messages": {
+      "createSuccess": "ڈیڈ ریکارڈ کامیابی کے ساتھ بنایا گیا۔",
+      "updateSuccess": "ڈیڈ ریکارڈ کامیابی کے ساتھ اپ ڈیٹ ہو گیا۔"
+    }
+  },
+  "categories": {
+    "title": "زمرے",
+    "subtitle": "دستاویز کی درجہ بندی اور درجہ بندی کا نظم کریں۔",
+    "addCategory": "زمرہ شامل کریں۔",
+    "editCategory": "زمرہ میں ترمیم کریں۔",
+    "form": {
+      "name": "زمرہ کا نام",
+      "namePa": "زمرہ کا نام (پنجابی)",
+      "description": "تفصیل",
+      "colorCode": "رنگین کوڈ"
+    },
+    "documentCount": "{{count}} دستاویزات",
+    "deleteWarning": "اس زمرے میں متعلقہ دستاویزات ہیں۔ اسے حذف کرنے کے لیے دوبارہ تفویض کی ضرورت ہوگی۔",
+    "messages": {
+      "createSuccess": "زمرہ کامیابی کے ساتھ بنایا گیا۔",
+      "updateSuccess": "زمرہ کامیابی سے اپ ڈیٹ ہو گیا۔",
+      "deleteSuccess": "زمرہ کامیابی سے حذف ہو گیا۔"
+    }
+  },
+  "workflow": {
+    "title": "منظوری ورک فلو",
+    "subtitle": "دستاویز کے جائزے اور منظوری کی درخواستوں کا نظم کریں۔",
+    "submitForApproval": "منظوری کے لیے جمع کروائیں۔",
+    "approve": "منظور کرو",
+    "reject": "واپس لوٹنا",
+    "bulkApprove": "بلک منظور",
+    "pending": "زیر التوا منظوریاں",
+    "history": "منظوری کی تاریخ",
+    "comments": "تبصرے",
+    "commentsRequired": "تبدیلی کے تبصرے درکار ہیں۔",
+    "escalated": "بڑھا ہوا",
+    "slaDeadline": "SLA کی آخری تاریخ",
+    "approver": "منظور کرنے والا",
+    "step": "{{total}} کا {{current}} مرحلہ",
+    "messages": {
+      "submitSuccess": "دستاویز منظوری کے لیے جمع کرائی گئی۔",
+      "approveSuccess": "دستاویز کامیابی کے ساتھ منظور ہو گئی۔",
+      "rejectSuccess": "دستاویز واپس کر دی گئی۔",
+      "bulkApproveSuccess": "{{count}} دستاویزات کی منظوری دی گئی۔"
+    }
+  },
+  "users": {
+    "title": "یوزر مینجمنٹ",
+    "subtitle": "صارف کے اکاؤنٹس، کرداروں اور اجازتوں کا نظم کریں۔",
+    "addUser": "صارف شامل کریں۔",
+    "editUser": "صارف میں ترمیم کریں۔",
+    "deactivateUser": "صارف کو غیر فعال کریں۔",
+    "activateUser": "صارف کو چالو کریں۔",
+    "columns": {
+      "name": "NAME",
+      "role": "رول",
+      "department": "محکمہ",
+      "zone": "زون",
+      "status": "اسٹیٹس",
+      "actions": "کارروائیاں"
+    },
+    "form": {
+      "fullName": "پورا نام",
+      "username": "صارف نام",
+      "email": "ای میل",
+      "phone": "فون",
+      "whatsapp": "واٹس ایپ نمبر",
+      "role": "کردار",
+      "department": "محکمہ",
+      "zone": "زون",
+      "password": "ابتدائی پاس ورڈ"
+    },
+    "roles": {
+      "operator": "آپریٹر",
+      "staff": "عملہ",
+      "departmentHead": "شعبہ سربراہ",
+      "zonalAdmin": "زونل ایڈمن",
+      "superAdmin": "سپر ایڈمن"
+    },
+    "deactivateConfirm": "اس صارف کو غیر فعال کرنے سے تمام فعال سیشنز منسوخ ہو جائیں گے۔ جاری رکھیں؟",
+    "messages": {
+      "createSuccess": "صارف بنایا۔ اسناد ای میل کے ذریعے بھیجی گئیں۔",
+      "updateSuccess": "صارف کامیابی کے ساتھ اپ ڈیٹ ہو گیا۔",
+      "deactivateSuccess": "صارف کو غیر فعال کر دیا گیا۔ تمام سیشنز منسوخ کر دیے گئے۔",
+      "activateSuccess": "صارف اکاؤنٹ ایکٹیویٹ ہو گیا۔"
+    }
+  },
+  "ipWhitelist": {
+    "title": "آئی پی وائٹ لسٹ",
+    "subtitle": "سسٹم تک رسائی کے لیے منظور شدہ IP پتوں کا نظم کریں۔",
+    "addIp": "آئی پی ایڈریس شامل کریں۔",
+    "columns": {
+      "ipAddress": "آئی پی ایڈریس",
+      "description": "تفصیل",
+      "addedBy": "کے ذریعے شامل کیا گیا۔",
+      "date": "DATE",
+      "actions": "کارروائیاں"
+    },
+    "form": {
+      "ipAddress": "آئی پی ایڈریس",
+      "description": "تفصیل"
+    },
+    "removeConfirm": "اس IP کو وائٹ لسٹ سے ہٹائیں؟",
+    "messages": {
+      "addSuccess": "IP ایڈریس کو وائٹ لسٹ میں شامل کر دیا گیا۔",
+      "removeSuccess": "IP ایڈریس کو وائٹ لسٹ سے ہٹا دیا گیا۔"
+    }
+  },
+  "attendance": {
+    "title": "حاضری",
+    "subtitle": "عملے کے لاگ ان پر مبنی حاضری کا ریکارڈ۔",
+    "date": "تاریخ",
+    "columns": {
+      "name": "اسٹاف کا نام",
+      "loginStatus": "اسٹیٹس",
+      "loginTime": "لاگ ان کا وقت",
+      "lastActive": "آخری فعال"
+    },
+    "present": "حاضر",
+    "absent": "غیر حاضر",
+    "presentToday": "آج کا دن: {{count}}"
+  },
+  "ai": {
+    "title": "AI دستاویز کی پروسیسنگ",
+    "subtitle": "AI سے چلنے والی درجہ بندی، OCR، اور خلاصہ۔",
+    "ocr": {
+      "title": "کثیر زبان کا OCR",
+      "subtitle": "انگریزی اور پنجابی میں اسکین شدہ دستاویزات سے متن نکالیں۔",
+      "triggerOcr": "OCR چلائیں۔",
+      "selectLanguage": "زبان منتخب کریں۔",
+      "english": "انگریزی",
+      "punjabi": "پنجابی (گرمکھی)",
+      "mixed": "مخلوط (خودکار پتہ لگانا)",
+      "confidence": "OCR اعتماد",
+      "extractedText": "نکالا ہوا متن",
+      "lowQuality": "کم معیار کے اسکین کا پتہ چلا۔ دوبارہ اسکیننگ پر غور کریں۔"
+    },
+    "classification": {
+      "title": "دستاویز کی درجہ بندی",
+      "subtitle": "دستاویز کے لیے AI کی تجویز کردہ زمرہ۔",
+      "suggestedCategory": "تجویز کردہ زمرہ",
+      "confidence": "اعتماد کا اسکور",
+      "alternatives": "متبادل تجاویز",
+      "autoAssigned": "خودکار تفویض (اعتماد> 85%)",
+      "requiresConfirmation": "تصدیق کی ضرورت ہے۔",
+      "manualRequired": "دستی درجہ بندی کی ضرورت ہے (اعتماد <50%)"
+    },
+    "summarization": {
+      "title": "دستاویز کا خلاصہ",
+      "subtitle": "دستاویز کے مواد کا AI سے تیار کردہ خلاصہ۔",
+      "generate": "خلاصہ تیار کریں۔",
+      "language": "خلاصہ زبان",
+      "bilingual": "دو لسانی (انگریزی + پنجابی)"
+    }
+  },
+  "batch": {
+    "title": "بیچ پروسیسنگ",
+    "subtitle": "متعدد TIFF فائلوں کو OCR کے ساتھ قابل تلاش پی ڈی ایف میں تبدیل کریں۔",
+    "selectFiles": "TIFF فائلیں منتخب کریں۔",
+    "startProcessing": "بیچ پروسیسنگ شروع کریں۔",
+    "progress": "پروسیسنگ کی پیشرفت",
+    "status": {
+      "queued": "قطار میں لگ گیا۔",
+      "processing": "پروسیسنگ",
+      "completed": "مکمل",
+      "failed": "ناکام"
+    },
+    "summary": "پروسیسنگ کا خلاصہ",
+    "successCount": "{{count}} فائلوں پر کامیابی کے ساتھ کارروائی ہوئی۔",
+    "failedCount": "{{count}} فائلیں ناکام ہوگئیں۔",
+    "overallProgress": "مجموعی پیشرفت"
+  },
+  "whatsapp": {
+    "title": "واٹس ایپ ہب",
+    "subtitle": "پیغام کی تاریخ اور اطلاع کا انتظام۔",
+    "messageHistory": "پیغام کی تاریخ",
+    "templates": "نوٹیفکیشن ٹیمپلیٹس",
+    "deliveryStatus": "ترسیل کی حیثیت",
+    "status": {
+      "queued": "قطار میں لگ گیا۔",
+      "sent": "بھیجا",
+      "delivered": "پہنچایا",
+      "failed": "ناکام"
+    },
+    "retryCount": "دوبارہ شمار کرنے کی کوشش کریں۔"
+  },
+  "merge": {
+    "title": "فائلوں کو ضم کریں۔",
+    "subtitle": "متعدد دستاویزات کو ایک پی ڈی ایف میں یکجا کریں۔",
+    "selectFiles": "ضم کرنے کے لیے فائلز کو منتخب کریں۔",
+    "reorder": "فائلوں کو دوبارہ ترتیب دینے کے لیے گھسیٹیں۔",
+    "mergeButton": "فائلوں کو ضم کریں۔",
+    "preview": "ضم شدہ دستاویز کا پیش نظارہ کریں۔",
+    "saveAsNew": "نئی دستاویز کے طور پر محفوظ کریں۔",
+    "downloadMerged": "ضم شدہ پی ڈی ایف ڈاؤن لوڈ کریں۔",
+    "supportedFormats": "تعاون یافتہ: پی ڈی ایف، جے پی جی، پی این جی، ٹی آئی ایف ایف"
+  },
+  "reports": {
+    "title": "رپورٹس اور تجزیات",
+    "subtitle": "سسٹم کے استعمال کے اعدادوشمار اور دستاویز کے تجزیات۔",
+    "userActivity": "صارف کی سرگرمی",
+    "categoryUsage": "زمرہ استعمال",
+    "departmentStats": "محکمہ شماریات",
+    "dateRange": "تاریخ کی حد",
+    "exportPdf": "پی ڈی ایف ایکسپورٹ کریں۔",
+    "exportExcel": "ایکسل برآمد کریں۔",
+    "loginFrequency": "لاگ ان فریکوئنسی",
+    "documentsAccessed": "دستاویزات تک رسائی حاصل کی گئی۔",
+    "actionsPerformed": "کارروائیاں کی گئیں۔",
+    "mostAccessed": "سب سے زیادہ رسائی والے زمرے",
+    "totalScanned": "کل ریکارڈ اسکین کیے گئے۔",
+    "totalIndexed": "ٹوٹل انڈیکسڈ",
+    "totalUploaded": "کل اپ لوڈ کیا گیا۔",
+    "departmentBreakdown": "محکمہ کی خرابی۔",
+    "wardBreakdown": "بلاک بریک ڈاؤن",
+    "categoryBreakdown": "زمرہ کی خرابی"
+  },
+  "settings": {
+    "title": "ترتیبات",
+    "subtitle": "سسٹم کنفیگریشن اور بلاک مینجمنٹ۔",
+    "wards": {
+      "title": "بلاک مینجمنٹ",
+      "addWard": "بلاک شامل کریں۔",
+      "editWard": "بلاک میں ترمیم کریں۔",
+      "deactivateWard": "بلاک کو غیر فعال کریں۔",
+      "wardNumber": "بلاک نمبر",
+      "wardName": "بلاک کا نام",
+      "zone": "زون",
+      "deactivateConfirm": "اس بلاک کو غیر فعال کرنے سے نئی دستاویزات اس کو تفویض ہونے سے روکیں گی۔ موجودہ دستاویزات کو برقرار رکھا جائے گا۔"
+    },
+    "retention": {
+      "title": "برقرار رکھنے کی پالیسیاں",
+      "addPolicy": "پالیسی شامل کریں۔",
+      "category": "دستاویز کا زمرہ",
+      "retentionDays": "برقرار رکھنے کی مدت (دن)",
+      "action": "ایکشن",
+      "archive": "محفوظ شدہ دستاویزات",
+      "delete": "حذف کریں۔"
+    },
+    "messages": {
+      "wardCreateSuccess": "بلاک کامیابی کے ساتھ بنایا گیا۔",
+      "wardUpdateSuccess": "بلاک کامیابی کے ساتھ اپ ڈیٹ ہو گیا۔",
+      "wardDeactivateSuccess": "بلاک کو غیر فعال کر دیا گیا۔",
+      "policyCreateSuccess": "برقرار رکھنے کی پالیسی بنائی گئی۔"
+    }
+  },
+  "trash": {
+    "title": "ردی کی ٹوکری",
+    "subtitle": "حذف شدہ دستاویزات کو مستقل طور پر ہٹانا زیر التواء ہے۔",
+    "columns": {
+      "document": "دستاویز",
+      "deletedBy": "حذف شدہ بذریعہ",
+      "deletedDate": "حذف شدہ تاریخ",
+      "autoDelete": "آٹو ڈیلیٹ ان",
+      "actions": "کارروائیاں"
+    },
+    "restore": "بحال کریں۔",
+    "permanentDelete": "مستقل طور پر حذف کریں۔",
+    "otpRequired": "مستقل حذف کرنے کے لیے OTP تصدیق درکار ہے۔",
+    "enterOtp": "OTP درج کریں۔",
+    "daysRemaining": "{{days}} دن باقی ہیں۔",
+    "emptyState": "ردی کی ٹوکری میں کوئی دستاویزات نہیں ہیں۔"
+  },
+  "sharing": {
+    "title": "دستاویز کا اشتراک کریں۔",
+    "redaction": "ریڈیکشن",
+    "applyRedaction": "ریڈیکشن کا اطلاق کریں۔",
+    "redactionHint": "حساس علاقوں کو درست کرنے کے لیے دستاویز پر مستطیل کھینچیں۔",
+    "passcode": "پاس کوڈ تحفظ",
+    "setPasscode": "پاس کوڈ سیٹ کریں۔",
+    "expiration": "میعاد ختم ہونا",
+    "expirationDays": "{{days}} دنوں میں ختم ہو جائے گا۔",
+    "expirationDefault": "ڈیفالٹ: 7 دن (زیادہ سے زیادہ: 30 دن)",
+    "generateLink": "شیئر لنک بنائیں",
+    "copyLink": "لنک کاپی کریں۔",
+    "linkCopied": "لنک کلپ بورڈ پر کاپی ہو گیا!",
+    "watermark": "واٹر مارک میں ناظر کی شناخت اور ٹائم اسٹیمپ شامل ہوگا۔"
+  },
+  "common": {
+    "save": "محفوظ کریں۔",
+    "cancel": "منسوخ کریں۔",
+    "confirm": "تصدیق کریں۔",
+    "close": "بند",
+    "edit": "ترمیم کریں۔",
+    "delete": "حذف کریں۔",
+    "add": "شامل کریں۔",
+    "create": "بنائیں",
+    "update": "اپڈیٹ کریں۔",
+    "submit": "جمع کروائیں۔",
+    "reset": "دوبارہ ترتیب دیں۔",
+    "back": "پیچھے",
+    "next": "اگلا",
+    "previous": "پچھلا",
+    "loading": "لوڈ ہو رہا ہے...",
+    "noData": "کوئی ڈیٹا دستیاب نہیں ہے۔",
+    "error": "ایک خرابی پیش آ گئی۔",
+    "success": "آپریشن کامیاب",
+    "search": "تلاش کریں۔",
+    "filter": "فلٹر",
+    "export": "برآمد کریں۔",
+    "import": "درآمد کریں۔",
+    "refresh": "ریفریش کریں۔",
+    "selectAll": "سبھی کو منتخب کریں۔",
+    "deselectAll": "سبھی کو غیر منتخب کریں۔",
+    "showing": "{{total}} کا {{from}}-{{to}} دکھا رہا ہے",
+    "page": "صفحہ",
+    "rowsPerPage": "قطار فی صفحہ",
+    "yes": "جی ہاں",
+    "no": "نہیں",
+    "required": "یہ فیلڈ درکار ہے۔",
+    "optional": "اختیاری",
+    "actions": "اعمال"
+  },
+  "status": {
+    "active": "فعال",
+    "pending": "زیر التواء جائزہ",
+    "archived": "محفوظ شدہ",
+    "rejected": "پلٹایا",
+    "trashed": "کوڑے دان",
+    "approved": "منظور شدہ",
+    "escalated": "بڑھا ہوا",
+    "locked": "مقفل",
+    "inactive": "غیر فعال"
+  },
+  "fileTypes": {
+    "pdf": "پی ڈی ایف",
+    "docx": "لفظ دستاویز",
+    "jpg": "تصویر (JPG)",
+    "png": "تصویر (PNG)",
+    "tiff": "تصویر (TIFF)",
+    "text": "ٹیکسٹ فائل"
+  },
+  "errors": {
+    "networkError": "نیٹ ورک کی خرابی۔ براہ کرم اپنا کنکشن چیک کریں۔",
+    "unauthorized": "آپ اس عمل کو انجام دینے کے مجاز نہیں ہیں۔",
+    "forbidden": "رسائی سے انکار کر دیا گیا۔ ناکافی اجازتیں۔",
+    "notFound": "مطلوبہ وسیلہ نہیں ملا۔",
+    "serverError": "اندرونی سرور کی خرابی۔ براہ کرم بعد میں دوبارہ کوشش کریں۔",
+    "rateLimited": "بہت زیادہ درخواستیں براہ کرم انتظار کریں اور دوبارہ کوشش کریں۔",
+    "validationFailed": "براہ کرم نمایاں کردہ خرابیوں کو ٹھیک کریں اور دوبارہ کوشش کریں۔",
+    "uploadFailed": "فائل اپ لوڈ ناکام ہو گئی۔ براہ کرم دوبارہ کوشش کریں۔",
+    "sessionTimeout": "غیرفعالیت کی وجہ سے سیشن ختم ہو گیا۔"
+  },
+  "confirmations": {
+    "deleteDocument": "کیا آپ واقعی اس دستاویز کو حذف کرنا چاہتے ہیں؟",
+    "permanentDelete": "اس کارروائی کو کالعدم نہیں کیا جا سکتا۔ دستاویز کو مستقل طور پر ہٹا دیا جائے گا۔",
+    "deactivateUser": "کیا آپ واقعی اس صارف کو غیر فعال کرنا چاہتے ہیں؟",
+    "logout": "کیا آپ واقعی لاگ آؤٹ کرنا چاہتے ہیں؟",
+    "discardChanges": "آپ کے پاس غیر محفوظ شدہ تبدیلیاں ہیں۔ انہیں ضائع کریں؟"
+  }
+}

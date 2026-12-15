@@ -1,0 +1,109 @@
+<div class="whatsapp-hub-page">
+  <div class="page-header">
+    <div class="header-content">
+      <h1>WhatsApp Hub</h1>
+      <p class="subtitle">Monitor WhatsApp notification delivery and message history</p>
+    </div>
+  </div>
+
+  <!-- Error State -->
+  @if (error()) {
+    <div class="error-banner">
+      <span class="error-icon">&#x26A0;</span>
+      <span>{{ error() }}</span>
+    </div>
+  }
+
+  <!-- Notification History Table -->
+  <div class="table-card">
+    <div class="table-header">
+      <h2>Message History</h2>
+      @if (!loading()) {
+        <span class="record-count">{{ totalCount() }} records</span>
+      }
+    </div>
+
+    <!-- Loading State -->
+    @if (loading()) {
+      <div class="loading-state">
+        <span class="spinner"></span>
+        <span>Loading notifications...</span>
+      </div>
+    }
+
+    <!-- Table -->
+    @if (!loading() && notifications().length > 0) {
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Template</th>
+              <th>Content</th>
+              <th>Status</th>
+              <th>Retries</th>
+              <th>Sent At</th>
+              <th>Delivered At</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (notification of notifications(); track notification) {
+              <tr>
+                <td class="cell-template">
+                  {{ notification.templateName || '—' }}
+                </td>
+                <td class="cell-content" [title]="notification.messageContent">
+                  {{ truncateContent(notification.messageContent) }}
+                </td>
+                <td>
+                  <span class="status-badge" [class]="getStatusClass(notification.deliveryStatus)">
+                    {{ notification.deliveryStatus }}
+                  </span>
+                </td>
+                <td class="cell-retries">
+                  {{ notification.retryCount }}
+                </td>
+                <td class="cell-date">
+                  {{ formatDate(notification.createdAt) }}
+                </td>
+                <td class="cell-date">
+                  {{ formatDate(notification.deliveredAt) }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <!-- Empty State -->
+    @if (!loading() && notifications().length === 0 && !error()) {
+      <div class="empty-state">
+        <span class="empty-icon">&#x1F4AC;</span>
+        <p>No WhatsApp notifications found</p>
+      </div>
+    }
+
+    <!-- Pagination -->
+    @if (totalPages() > 1) {
+      <div class="pagination">
+        <button
+          class="pagination-btn"
+          [disabled]="!hasPrevPage()"
+          (click)="prevPage()"
+          >
+          &laquo; Previous
+        </button>
+        <span class="pagination-info">
+          Page {{ currentPage() }} of {{ totalPages() }}
+        </span>
+        <button
+          class="pagination-btn"
+          [disabled]="!hasNextPage()"
+          (click)="nextPage()"
+          >
+          Next &raquo;
+        </button>
+      </div>
+    }
+  </div>
+</div>

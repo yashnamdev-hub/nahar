@@ -1,0 +1,180 @@
+<div class="batch-processing-page">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <h1>Batch Processing</h1>
+      <p class="subtitle">Convert multiple TIFF files to searchable PDFs with OCR extraction</p>
+    </div>
+  </div>
+
+  <!-- Upload Section -->
+  @if (!batchResult()) {
+    <div class="upload-section">
+      <div class="upload-card">
+        <div class="card-header">
+          <h2>Select TIFF Files</h2>
+          <p class="card-description">Upload one or more TIFF files for batch conversion and OCR processing</p>
+        </div>
+        <app-file-upload-zone
+          [acceptedTypes]="'.tiff,.tif'"
+          [multiple]="true"
+          (filesSelected)="onFilesSelected($event)"
+          (fileRemoved)="onFileRemoved($event)">
+        </app-file-upload-zone>
+        <!-- Language Selection -->
+        <div class="controls-row">
+          <div class="control-group">
+            <label for="batchLanguage" class="control-label">OCR Language</label>
+            <select
+              id="batchLanguage"
+              class="language-select"
+              [ngModel]="language()"
+              (ngModelChange)="onLanguageChange($event)">
+              <option value="english">English</option>
+              <option value="punjabi">Punjabi (Gurmukhi)</option>
+              <option value="mixed">Mixed (English + Punjabi)</option>
+            </select>
+          </div>
+          <button
+            class="btn-process"
+            [disabled]="!canProcess()"
+            (click)="startProcessing()">
+            @if (!isProcessing()) {
+              Start Batch Processing
+            }
+            @if (isProcessing()) {
+              <span class="spinner"></span> Processing...
+            }
+          </button>
+        </div>
+        <!-- Error Message -->
+        @if (errorMessage()) {
+          <div class="error-message">
+            {{ errorMessage() }}
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Progress Section -->
+  @if (isProcessing() || fileEntries().length > 0) {
+    <div class="progress-section">
+      <!-- Overall Progress Indicator -->
+      <div class="progress-card">
+        <div class="progress-header">
+          <h3>Overall Progress</h3>
+          <span class="progress-count">{{ processedCount() }} / {{ totalCount() }} files</span>
+        </div>
+        <div class="progress-bar-container">
+          <div class="progress-bar" [style.width.%]="progressPercent()"></div>
+        </div>
+        <span class="progress-percent">{{ progressPercent() }}%</span>
+      </div>
+      <!-- Per-File Status Table -->
+      <div class="file-status-card">
+        <h3>File Status</h3>
+        <div class="status-table-wrapper">
+          <table class="status-table">
+            <thead>
+              <tr>
+                <th>File Name</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (entry of fileEntries(); track entry) {
+                <tr>
+                  <td class="file-name-cell">{{ entry.name }}</td>
+                  <td>
+                    <span class="status-pill" [class]="getStatusClass(entry.status)">
+                      @if (entry.status === 'processing') {
+                        <span class="status-dot-inline"></span>
+                      }
+                      {{ getStatusLabel(entry.status) }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Results Section (after completion) -->
+  @if (batchResult()) {
+    <div class="results-section">
+      <!-- Summary Cards -->
+      <div class="summary-row">
+        <div class="summary-card summary-total">
+          <span class="summary-value">{{ batchResult()!.totalProcessed }}</span>
+          <span class="summary-label">Total Processed</span>
+        </div>
+        <div class="summary-card summary-success">
+          <span class="summary-value">{{ batchResult()!.successCount }}</span>
+          <span class="summary-label">Successful</span>
+        </div>
+        <div class="summary-card summary-failure">
+          <span class="summary-value">{{ batchResult()!.failureCount }}</span>
+          <span class="summary-label">Failed</span>
+        </div>
+        <div class="summary-card summary-duration">
+          <span class="summary-value">{{ formatDuration(batchResult()!.totalDurationMs) }}</span>
+          <span class="summary-label">Total Duration</span>
+        </div>
+      </div>
+      <!-- Detailed Results Table -->
+      <div class="results-card">
+        <h3>Detailed Results</h3>
+        <div class="results-table-wrapper">
+          <table class="results-table">
+            <thead>
+              <tr>
+                <th>File Name</th>
+                <th>Status</th>
+                <th>OCR Confidence</th>
+                <th>Error</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of batchResult()!.items; track item) {
+                <tr>
+                  <td class="file-name-cell">{{ item.filename }}</td>
+                  <td>
+                    <span class="status-pill" [class]="item.isSuccess ? 'status-completed' : 'status-failed'">
+                      {{ item.isSuccess ? 'Success' : 'Failed' }}
+                    </span>
+                  </td>
+                  <td>
+                    @if (item.isSuccess) {
+                      <span [class]="'confidence ' + getConfidenceClass(item.confidence)">
+                        {{ formatConfidence(item.confidence) }}
+                      </span>
+                    }
+                    @if (!item.isSuccess) {
+                      <span class="na-text">—</span>
+                    }
+                  </td>
+                  <td>
+                    @if (item.errorMessage) {
+                      <span class="error-text">{{ item.errorMessage }}</span>
+                    }
+                    @if (!item.errorMessage) {
+                      <span class="na-text">—</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <!-- Reset Button -->
+      <div class="actions-row">
+        <button class="btn-reset" (click)="reset()">Process New Batch</button>
+      </div>
+    </div>
+  }
+</div>

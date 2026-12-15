@@ -1,0 +1,60 @@
+<div class="categories-page">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-text">
+      <h1 class="page-title">Categories</h1>
+      <p class="page-subtitle">Manage document classifications and taxonomies.</p>
+    </div>
+    @if (canManage()) {
+      <button class="btn-primary" (click)="onAddCategory()" aria-label="Add new category">
+        <span class="btn-icon">+</span>
+        Add Category
+      </button>
+    }
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="loading-state" aria-live="polite" aria-busy="true">
+      <div class="spinner"></div>
+      <span>Loading categories...</span>
+    </div>
+  } @else if (categories().length === 0) {
+    <!-- Empty State -->
+    <div class="empty-state" role="status">
+      <div class="empty-icon">📁</div>
+      <p class="empty-text">No categories found.</p>
+      @if (canManage()) {
+        <p class="empty-hint">Click "Add Category" to create the first one.</p>
+      }
+    </div>
+  } @else {
+    <!-- Categories Card Grid -->
+    <div class="categories-grid" role="list">
+      @for (category of categories(); track category.id) {
+        <div class="category-card" role="listitem">
+          <div class="card-top-border"></div>
+          <div class="card-content">
+            <div class="card-header">
+              <h3 class="category-name">{{ category.name }}</h3>
+              <span class="document-count-badge" [attr.aria-label]="category.documentCount + ' documents'">
+                {{ category.documentCount }}
+              </span>
+            </div>
+            <p class="category-description">{{ category.description || 'No description provided.' }}</p>
+            @if (canManage()) {
+              <div class="card-actions">
+                <button class="btn-edit" (click)="onEditCategory(category)" [attr.aria-label]="'Edit ' + category.name">
+                  ✏️ Edit
+                </button>
+                <button class="btn-delete" (click)="onDeleteCategory(category)" [attr.aria-label]="'Delete ' + category.name">
+                  🗑️ Delete
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

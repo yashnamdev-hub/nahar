@@ -1,0 +1,434 @@
+@use 'styles/variables' as *;
+@use 'styles/typography' as *;
+
+:host {
+  display: block;
+}
+
+.topbar {
+  height: $topbar-height;
+  background-color: $bg-card;
+  border-bottom: 1px solid $border-default;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 $spacing-lg;
+  box-shadow: $shadow-sm;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.topbar-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.topbar-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: $radius-md;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: $text-secondary;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background-color: $bg-page;
+    color: $text-primary;
+  }
+
+  &.active {
+    background-color: rgba($accent-blue, 0.1);
+    color: $accent-blue;
+    border-color: rgba($accent-blue, 0.25);
+  }
+}
+
+.system-title {
+  font-family: $font-family-serif;
+  font-size: $font-size-lg;
+  font-weight: $font-weight-bold;
+  color: $text-primary;
+  margin: 0;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+}
+
+// Status Badge
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: $radius-full;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-medium;
+
+  &.online {
+    background-color: $status-active-bg;
+    color: $status-active;
+  }
+
+  &.offline {
+    background-color: $status-rejected-bg;
+    color: $status-rejected;
+  }
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: currentColor;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+// Topbar Buttons
+.topbar-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: $radius-md;
+  transition: background-color 0.15s ease;
+  padding: $spacing-sm;
+
+  &:hover {
+    background-color: $bg-page;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $accent-blue;
+    outline-offset: 2px;
+  }
+}
+
+// User Manual / Help Button
+.help-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 12px;
+  background: linear-gradient(135deg, #eff6ff 0%, #e0e7ff 50%, #f5f3ff 100%);
+  border: 1px solid #c7d2fe;
+  color: #3730a3;
+  font-size: $font-size-sm;
+  font-weight: 700;
+  border-radius: 20px;
+  box-shadow: 0 2px 6px rgba(99, 102, 241, 0.15);
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+
+  .sparkle-icon {
+    color: #6366f1;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    transition: transform 0.3s ease;
+  }
+
+  .help-btn-text {
+    font-size: 12.5px;
+    letter-spacing: 0.2px;
+  }
+
+  .audio-chip {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    background: rgba(99, 102, 241, 0.12);
+    color: #4f46e5;
+    padding: 2px 6px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    letter-spacing: 0.3px;
+
+    i {
+      font-size: 10px;
+    }
+  }
+
+  &:hover {
+    background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
+    border-color: #4338ca;
+    color: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(79, 70, 229, 0.35);
+
+    .sparkle-icon {
+      color: #fbbf24;
+      transform: rotate(15deg) scale(1.15);
+    }
+
+    .audio-chip {
+      background: rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+    }
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+// 4-Language Selector Dropdown
+.lang-dropdown-wrapper {
+  position: relative;
+}
+
+.language-selector-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid $border-default;
+  border-radius: 20px;
+  background-color: #f8fafc;
+  color: $text-primary;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  .globe-icon {
+    font-size: 14px;
+    color: #4f46e5;
+  }
+
+  .active-badge {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1e293b;
+    letter-spacing: 0.3px;
+  }
+
+  .arrow-icon {
+    font-size: 10px;
+    color: $text-secondary;
+    transition: transform 0.2s ease;
+
+    &.rotated {
+      transform: rotate(180deg);
+    }
+  }
+
+  &:hover {
+    background-color: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #1e293b;
+  }
+}
+
+.lang-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 240px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
+  z-index: 1000;
+  overflow: hidden;
+  animation: langDropdownFade 0.18s ease-out;
+
+  .lang-menu-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background-color: #f8fafc;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #64748b;
+
+    i {
+      font-size: 12px;
+      color: #6366f1;
+    }
+  }
+
+  .lang-menu-items {
+    padding: 4px;
+  }
+
+  .lang-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 12px;
+    border: none;
+    background: transparent;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+      background-color: #f1f5f9;
+    }
+
+    &.active {
+      background-color: #eff6ff;
+
+      .lang-badge {
+        background-color: #3b82f6;
+        color: #ffffff;
+      }
+
+      .native-name {
+        color: #1d4ed8;
+        font-weight: 700;
+      }
+    }
+
+    .lang-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 24px;
+      border-radius: 6px;
+      background-color: #e2e8f0;
+      color: #334155;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+
+      &.rtl-badge {
+        font-size: 10px;
+      }
+    }
+
+    .lang-names {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+
+      .native-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: #1e293b;
+      }
+
+      .sub-label {
+        font-size: 11px;
+        color: #94a3b8;
+      }
+    }
+
+    .check-icon {
+      font-size: 12px;
+      color: #2563eb;
+    }
+  }
+}
+
+@keyframes langDropdownFade {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// Notification Button
+.notification-btn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+}
+
+.bell-icon {
+  font-size: 1.2rem;
+}
+
+.notification-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  background-color: $status-rejected;
+  color: $text-inverse;
+  font-size: 10px;
+  font-weight: $font-weight-bold;
+  border-radius: $radius-full;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+}
+
+// User Section
+.user-section {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.user-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: $radius-full;
+  background: $primary-navy;
+  color: $text-inverse;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-bold;
+}
+
+.user-name {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  color: $text-primary;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Logout
+.logout-btn {
+  font-size: 1.1rem;
+  width: 36px;
+  height: 36px;
+
+  &:hover {
+    background-color: $status-rejected-bg;
+  }
+}

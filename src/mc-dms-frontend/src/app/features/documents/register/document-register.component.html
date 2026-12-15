@@ -1,0 +1,192 @@
+<div class="document-register">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-text">
+      <h1 class="page-title">Document Status & Directory</h1>
+      <p class="page-subtitle">Real-time status tracking, document directory, and record inspection.</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-refresh" (click)="onRefresh()" [disabled]="loading()" title="Refresh document list and statuses">
+        <i class="fa-solid fa-arrows-rotate" [class.fa-spin]="loading()"></i>
+        <span>Refresh Status</span>
+      </button>
+      <button class="btn-export-xml" (click)="onExportXml()" [disabled]="loading() || documents().length === 0" title="Export document register to XML format for data portability (RFP Req #25)">
+        <i class="fa-solid fa-file-code"></i>
+        <span>Export XML</span>
+      </button>
+      @if (canCreate()) {
+        <button class="btn-primary" (click)="onUploadDocument()">
+          <span class="btn-icon">+</span>
+          Upload Document
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Search and Filters -->
+  <div class="search-section">
+    <app-search-bar
+      placeholder="Search by title, filename, file number, or tags..."
+      [filters]="filterDropdowns()"
+      (search)="onSearch($event)">
+    </app-search-bar>
+  </div>
+
+  <!-- Documents Table -->
+  <div class="table-card">
+    <!-- Loading State -->
+    @if (loading()) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading real-time document records...</p>
+      </div>
+    }
+
+    <!-- Table Content -->
+    @if (!loading()) {
+      <div class="table-container">
+        <table class="documents-table">
+          <thead>
+            <tr>
+              <th class="col-sno">S.No</th>
+              <th class="col-document">Document</th>
+              <th class="col-category">Category</th>
+              <th class="col-status">Real-Time Status</th>
+              <th class="col-details">Details</th>
+              <th class="col-date">Date</th>
+              <th class="col-actions">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (documents().length === 0) {
+              <tr>
+                <td colspan="7" class="empty-state">
+                  <div class="empty-content">
+                    <span class="empty-icon">📂</span>
+                    <p class="empty-text">No documents found matching your criteria.</p>
+                  </div>
+                </td>
+              </tr>
+            }
+            @for (doc of documents(); track doc.id; let i = $index) {
+              <tr>
+                <td class="col-sno">
+                  <span class="sno-pill">{{ (currentPage() - 1) * pageSize() + i + 1 }}</span>
+                </td>
+                <td class="col-document">
+                  <div class="document-cell">
+                    <span class="file-icon">{{ getFileIcon(doc.fileExtension) }}</span>
+                    <div class="document-info">
+                      <span class="document-title" [title]="doc.title">{{ doc.title }}</span>
+                      <span class="document-filename" [title]="doc.filename">{{ doc.filename }}</span>
+                      @if (doc.fileNumber) {
+                        <span class="document-filenumber" [title]="doc.fileNumber">📁 {{ doc.fileNumber }}</span>
+                      }
+                    </div>
+                  </div>
+                </td>
+                <td class="col-category">
+                  <app-category-badge
+                    [label]="doc.categoryName"
+                    [backgroundColor]="doc.categoryColor || '#3B82F6'"
+                    textColor="#ffffff">
+                  </app-category-badge>
+                </td>
+                <td class="col-status">
+                  @let badge = getDigitizationStatusBadge(doc);
+                  <span class="status-badge" [ngClass]="badge.cssClass" [title]="badge.label">
+                    <i [class]="badge.icon"></i>
+                    <span>{{ badge.label }}</span>
+                  </span>
+                </td>
+                <td class="col-details">
+                  <div class="details-cell">
+                    @if (doc.uploaderName) {
+                      <span class="detail-item" title="Uploaded by">
+                        <i class="fa-solid fa-user"></i> {{ doc.uploaderName }}
+                      </span>
+                    }
+                    @if (doc.fileSizeBytes) {
+                      <span class="detail-item file-size" title="File size">
+                        <i class="fa-solid fa-hard-drive"></i> {{ formatFileSize(doc.fileSizeBytes) }}
+                      </span>
+                    }
+                  </div>
+                </td>
+                <td class="col-date">
+                  <div class="date-cell">
+                    <span class="date-main">{{ doc.createdAt | dateFormat:'dd MMM yyyy' }}</span>
+                    <span class="date-time">{{ doc.createdAt | dateFormat:'hh:mm a' }}</span>
+                  </div>
+                </td>
+                <td class="col-actions">
+                  <div class="actions-group">
+                    <button
+                      type="button"
+                      class="btn-view"
+                      title="View document"
+                      (click)="onAction('view', doc)">
+                      <i class="fa-solid fa-eye"></i>
+                      <span>View</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-share"
+                      title="Share document"
+                      (click)="onAction('share', doc)">
+                      <i class="fa-solid fa-share-nodes"></i>
+                      <span>Share</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <!-- Pagination -->
+    @if (!loading() && totalRecords() > 0) {
+      <div class="pagination">
+        <div class="pagination-info">
+          Showing {{ startRecord }} to {{ endRecord }} of {{ totalRecords() }} records
+        </div>
+        <div class="pagination-controls">
+          <button
+            class="btn-page"
+            [disabled]="currentPage() === 1"
+            (click)="onPageChange(1)">
+            &laquo;
+          </button>
+          <button
+            class="btn-page"
+            [disabled]="currentPage() === 1"
+            (click)="onPageChange(currentPage() - 1)">
+            &lsaquo;
+          </button>
+          @for (p of visiblePages; track p) {
+            <button
+              class="btn-page"
+              [class.active]="p === currentPage()"
+              (click)="onPageChange(p)">
+              {{ p }}
+            </button>
+          }
+          <button
+            class="btn-page"
+            [disabled]="currentPage() === totalPages()"
+            (click)="onPageChange(currentPage() + 1)">
+            &rsaquo;
+          </button>
+          <button
+            class="btn-page"
+            [disabled]="currentPage() === totalPages()"
+            (click)="onPageChange(totalPages())">
+            &raquo;
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</div>

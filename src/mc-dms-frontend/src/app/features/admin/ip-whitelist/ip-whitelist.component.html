@@ -1,0 +1,134 @@
+<div class="ip-whitelist-page">
+  <div class="page-header">
+    <div class="header-text">
+      <h1 class="page-title">IP Whitelist</h1>
+      <p class="page-subtitle">Manage approved IP addresses for system access.</p>
+    </div>
+    <button class="btn-primary" (click)="toggleAddForm()">
+      @if (showAddForm()) {
+        ✕ Cancel
+      } @else {
+        + Add IP Address
+      }
+    </button>
+  </div>
+
+  <!-- Add IP Form -->
+  @if (showAddForm()) {
+    <div class="add-form-card">
+      <h3 class="form-title">Add New IP Address</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="ipAddress">IP Address <span class="required">*</span></label>
+          <input
+            id="ipAddress"
+            type="text"
+            class="form-input"
+            maxlength="45"
+            [class.input-error]="ipError()"
+            placeholder="e.g. 192.168.1.100 or 2001:db8::1"
+            [value]="newIpAddress()"
+            (input)="onIpAddressChange($any($event.target).value)"
+            [disabled]="submitting()"
+          />
+          @if (ipError()) {
+            <span class="error-message">{{ ipError() }}</span>
+          }
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="description">Description</label>
+          <input
+            id="description"
+            type="text"
+            class="form-input"
+            maxlength="200"
+            placeholder="e.g. Office main gateway"
+            [value]="newDescription()"
+            (input)="onDescriptionChange($any($event.target).value)"
+            [disabled]="submitting()"
+          />
+        </div>
+        <div class="form-actions">
+          <button
+            class="btn-submit"
+            [disabled]="submitting()"
+            (click)="onSubmit()">
+            @if (submitting()) {
+              <span class="btn-spinner"></span> Adding...
+            } @else {
+              Add to Whitelist
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="loading-container">
+      <div class="loading-spinner"></div>
+      <p class="loading-text">Loading whitelisted IPs...</p>
+    </div>
+  }
+
+  <!-- Empty State -->
+  @if (isEmpty()) {
+    <div class="empty-state">
+      <div class="empty-icon">🔒</div>
+      <h3 class="empty-title">No IP addresses whitelisted</h3>
+      <p class="empty-message">Add IP addresses to restrict system access to approved networks only.</p>
+    </div>
+  }
+
+  <!-- IP Whitelist Table -->
+  @if (!loading() && entries().length > 0) {
+    <div class="table-card">
+      <div class="table-header">
+        <span class="entry-count">{{ totalCount() }} whitelisted IP{{ totalCount() !== 1 ? 's' : '' }}</span>
+      </div>
+      <table class="whitelist-table">
+        <thead>
+          <tr>
+            <th>IP ADDRESS</th>
+            <th>DESCRIPTION</th>
+            <th>ADDED BY</th>
+            <th>DATE ADDED</th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (entry of entries(); track entry.id) {
+            <tr>
+              <td class="ip-cell">
+                <span class="ip-badge">{{ entry.ipAddress }}</span>
+              </td>
+              <td class="description-cell">
+                {{ entry.description || '—' }}
+              </td>
+              <td class="added-by-cell">
+                {{ entry.addedByName }}
+              </td>
+              <td class="date-cell">
+                {{ entry.createdAt | dateFormat }}
+              </td>
+              <td class="actions-cell">
+                <button
+                  class="btn-action btn-remove"
+                  [disabled]="removingId() === entry.id"
+                  (click)="onRemove(entry)"
+                  title="Remove from whitelist">
+                  @if (removingId() === entry.id) {
+                    <span class="btn-spinner"></span>
+                  } @else {
+                    ✕ Remove
+                  }
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

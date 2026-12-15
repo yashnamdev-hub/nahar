@@ -1,0 +1,511 @@
+<div class="ai-processing-page">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <div class="pipeline-badge">Document AI Pipeline — Step 2 & 3</div>
+      <h1 class="page-title">Image Quality Gatekeeper, Enhancement & Multilingual OCR</h1>
+      <p class="page-subtitle">
+        Validates scanned records, applies auto-enhancement, and performs multilingual OCR with handwritten/printed detection and document type classification.
+      </p>
+    </div>
+  </div>
+
+  <!-- STEP 2: IMAGE PREPROCESSING & QUALITY GATEKEEPER WORKSPACE -->
+  <section class="section-card step2-workspace">
+    <div class="card-header">
+      <div class="title-with-icon">
+        <span class="step-num">2</span>
+        <h2>Image Quality Gatekeeper & Enhancement Engine</h2>
+      </div>
+      <span class="status-pill" [class.pass]="preprocessResult()?.isPassedGatekeeper" [class.fail]="preprocessResult() && !preprocessResult()?.isPassedGatekeeper">
+        {{ preprocessResult() ? (preprocessResult()?.isPassedGatekeeper ? 'Gatekeeper: PASSED' : 'Gatekeeper: REJECTED') : 'Ready for Preprocessing' }}
+      </span>
+    </div>
+
+    <div class="card-body">
+      <!-- File Selector Dropzone -->
+      @if (preprocessStatus() === 'idle') {
+        <div class="preprocess-upload-box">
+          <div class="upload-icon">🔍</div>
+          <h3>Select a Scanned Document Image to Preprocess & Validate</h3>
+          <p>Supports Stamp Papers (₹500/₹1000), Property Deeds, Tax Receipts (JPEG, PNG, TIFF)</p>
+          <label class="btn btn-primary btn-browse">
+            Upload Raw Image for Step 2
+            <input type="file" (change)="onPreprocessFileSelected($event)" accept="image/*" class="hidden-input" />
+          </label>
+        </div>
+      }
+
+      <!-- Loading State -->
+      @if (preprocessStatus() === 'loading') {
+        <div class="loading-box">
+          <div class="spinner"></div>
+          <p>Running Laplacian blur detection, contrast variance checks, and auto-deskewing algorithm...</p>
+        </div>
+      }
+
+      <!-- Error State -->
+      @if (preprocessStatus() === 'error') {
+        <div class="error-banner">
+          <span class="err-icon">⚠️</span>
+          <div class="err-content">
+            <strong>Preprocessing Error:</strong>
+            <p>{{ preprocessError() }}</p>
+          </div>
+        </div>
+      }
+
+      <!-- Result Workspace -->
+      @if (preprocessResult(); as res) {
+        <div class="preprocess-results">
+          <!-- Rejection Gatekeeper Alert -->
+          @if (!res.isPassedGatekeeper) {
+            <div class="rejection-alert">
+              <div class="alert-icon">❌</div>
+              <div class="alert-text">
+                <h3>QUALITY GATEKEEPER REVERT — Retake Required</h3>
+                <p>This image does not meet minimum readability thresholds for AI OCR. Please review the specific rejection reasons below and re-scan:</p>
+                <ul>
+                  @for (reason of res.rejectionReasons; track reason) {
+                    <li>{{ reason }}</li>
+                  }
+                </ul>
+              </div>
+            </div>
+          }
+          <!-- Passed Approval Alert -->
+          @if (res.isPassedGatekeeper) {
+            <div class="approval-alert">
+              <div class="alert-icon">✓</div>
+              <div class="alert-text">
+                <h3>QUALITY GATEKEEPER APPROVED</h3>
+                <p>Image resolution and contrast meet Nahar Developers digitization standards. Auto-deskewing and noise reduction applied.</p>
+              </div>
+            </div>
+          }
+          <!-- Metrics Grid -->
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <span class="m-title">Quality Score</span>
+              <span class="m-val score" [class.pass]="res.qualityScore >= 75" [class.warn]="res.qualityScore < 75 && res.qualityScore >= 50" [class.fail]="res.qualityScore < 50">
+                {{ res.qualityScore }}/100
+              </span>
+            </div>
+            <div class="metric-card">
+              <span class="m-title">Blur Variance Index</span>
+              <span class="m-val">{{ res.blurScore }} <small>(min 75)</small></span>
+            </div>
+            <div class="metric-card">
+              <span class="m-title">Estimated Tilt Angle</span>
+              <span class="m-val">{{ res.estimatedDeskewAngle }}°</span>
+            </div>
+            <div class="metric-card">
+              <span class="m-title">Resolution Tier</span>
+              <span class="m-val tier">{{ res.resolutionStatus }}</span>
+            </div>
+            <div class="metric-card">
+              <span class="m-title">Page Boundary Status</span>
+              <span class="m-val">{{ res.boundaryStatus }}</span>
+            </div>
+          </div>
+          <!-- Side-by-Side Visual Comparison & Controls -->
+          <div class="comparison-toolbar">
+            <div class="mode-toggles">
+              <button class="toggle-btn" [class.active]="activeViewMode() === 'side-by-side'" (click)="setViewMode('side-by-side')">
+                Side-by-Side View
+              </button>
+              <button class="toggle-btn" [class.active]="activeViewMode() === 'enhanced'" (click)="setViewMode('enhanced')">
+                Enhanced Only
+              </button>
+              <button class="toggle-btn" [class.active]="activeViewMode() === 'original'" (click)="setViewMode('original')">
+                Original Only
+              </button>
+            </div>
+            <div class="rotation-controls">
+              <button class="btn btn-icon" (click)="rotateManual(-90)" title="Rotate Left 90°">🔄 -90°</button>
+              <button class="btn btn-icon" (click)="rotateManual(90)" title="Rotate Right 90°">↪️ +90°</button>
+            </div>
+          </div>
+          <!-- Image Comparison Area -->
+          <div class="viewer-container" [class.mode-single]="activeViewMode() !== 'side-by-side'">
+            <!-- Original Panel -->
+            @if (activeViewMode() === 'side-by-side' || activeViewMode() === 'original') {
+              <div class="image-panel">
+                <div class="panel-header">
+                  <span>Original Raw Scan</span>
+                  <small class="badge-raw">Raw Input</small>
+                </div>
+                <div class="panel-body">
+                  <img [src]="originalPreviewUrl()" alt="Original raw scan" class="view-img" [style.transform]="'rotate(' + manualRotationAngle() + 'deg)'" />
+                </div>
+              </div>
+            }
+            <!-- Enhanced Panel -->
+            @if (activeViewMode() === 'side-by-side' || activeViewMode() === 'enhanced') {
+              <div class="image-panel enhanced-panel">
+                <div class="panel-header">
+                  <span>Step 2 Enhanced (Deskewed & Contrast Sharpened)</span>
+                  <small class="badge-enhanced">Enhanced Output</small>
+                </div>
+                <div class="panel-body">
+                  <img [src]="res.enhancedBase64Image" alt="Step 2 Enhanced Output" class="view-img" [style.transform]="'rotate(' + manualRotationAngle() + 'deg)'" />
+                </div>
+              </div>
+            }
+          </div>
+          <!-- Re-test or Next Step Action -->
+          <div class="step2-actions">
+            <label class="btn btn-secondary btn-browse">
+              Test Another Image
+              <input type="file" (change)="onPreprocessFileSelected($event)" accept="image/*" class="hidden-input" />
+            </label>
+            <button class="btn btn-primary" [disabled]="!res.isPassedGatekeeper">
+              Proceed to Step 3 Multilingual OCR →
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- Document Selector for Steps 3 to 5 -->
+  <div class="document-id-selector card-header-box">
+    <label for="docId">Document ID for Pipeline Execution (Steps 3–5):</label>
+    <div class="input-with-button">
+      <input
+        id="docId"
+        type="text"
+        class="form-control"
+        maxlength="50"
+        placeholder="Enter Document GUID (e.g. 3fa85f64-5717-4562-b3fc-2c963f66afa6)"
+        [value]="documentId()"
+        (input)="onDocumentIdChange($any($event.target).value)" />
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+  <!-- STEP 3: MULTILINGUAL OCR ENGINE & DOCUMENT CLASSIFIER WORKSPACE          -->
+  <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+  <section class="section-card step3-workspace">
+    <div class="card-header">
+      <div class="title-with-icon">
+        <span class="step-num">3</span>
+        <h2>Multilingual OCR Engine & Document Classifier</h2>
+      </div>
+      <div class="header-badges">
+        <span class="lang-support-badge">🇬🇧 English &nbsp; ਗੁਰਮੁਖੀ Gurmukhi &nbsp; हिन्दी Hindi</span>
+        <span class="status-pill"
+          [class.pass]="pipelineStatus() === 'success'"
+          [class.fail]="pipelineStatus() === 'error'"
+          [class.loading]="pipelineStatus() === 'loading'">
+          {{ pipelineStatus() === 'idle' ? 'Ready' : pipelineStatus() === 'loading' ? 'Processing...' : pipelineStatus() === 'success' ? 'Complete' : 'Error' }}
+        </span>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <!-- Controls Row -->
+      <div class="controls-row step3-controls">
+        <div class="form-group">
+          <label for="pipelineLang">OCR Language:</label>
+          <select id="pipelineLang" class="form-control"
+            [value]="pipelineLanguage()"
+            (change)="onPipelineLanguageChange($any($event.target).value)">
+            <option value="english">English</option>
+            <option value="punjabi">Punjabi (ਗੁਰਮੁਖੀ / Gurmukhi)</option>
+            <option value="hindi">Hindi (हिन्दी / Devanagari)</option>
+            <option value="mixed">Mixed (English + Gurmukhi + Hindi)</option>
+          </select>
+        </div>
+
+        <button class="btn btn-primary btn-pipeline"
+          [disabled]="!hasDocumentId() || pipelineStatus() === 'loading'"
+          (click)="runOcrPipeline()">
+          @if (pipelineStatus() !== 'loading') {
+            <span>▶ Run Step 3 OCR Pipeline</span>
+          }
+          @if (pipelineStatus() === 'loading') {
+            <span class="loading-text">
+              <span class="spinner-inline"></span> Extracting text & classifying...
+            </span>
+          }
+        </button>
+      </div>
+
+      <!-- Error Banner -->
+      @if (pipelineStatus() === 'error') {
+        <div class="error-banner">
+          <span class="err-icon">⚠️</span>
+          <div class="err-content">
+            <strong>Step 3 Pipeline Error:</strong>
+            <p>{{ pipelineError() }}</p>
+          </div>
+        </div>
+      }
+
+      <!-- Results Workspace -->
+      @if (pipelineResult(); as res) {
+        <div class="pipeline-results">
+          <!-- Top Summary Row -->
+          <div class="pipeline-summary-row">
+            <!-- Handwritten/Printed Badge -->
+            <div class="hw-badge" [class.handwritten]="res.isHandwritten" [class.printed]="!res.isHandwritten">
+              <span class="hw-icon">{{ res.isHandwritten ? '✍️' : '🖨️' }}</span>
+              <span class="hw-label">{{ res.isHandwritten ? 'HANDWRITTEN' : 'PRINTED' }}</span>
+            </div>
+            <!-- Document Type Classification -->
+            <div class="doc-type-card">
+              <span class="dt-label">Document Type</span>
+              <span class="dt-value">{{ res.documentType }}</span>
+              <span class="dt-confidence" [class]="getConfidenceClass(res.classificationConfidence)">
+                {{ formatConfidence(res.classificationConfidence) }} confidence
+              </span>
+            </div>
+            <!-- Language Detected -->
+            <div class="lang-card">
+              <span class="lc-label">Detected Language</span>
+              <span class="lc-value">{{ res.detectedLanguage }}</span>
+            </div>
+            <!-- Overall Confidence -->
+            <div class="confidence-card">
+              <span class="cc-label">OCR Confidence</span>
+              <span class="cc-value" [class]="getConfidenceClass(res.overallConfidence)">
+                {{ formatConfidence(res.overallConfidence) }}
+              </span>
+              <span class="cc-tier">{{ getConfidenceLabel(res.overallConfidence) }}</span>
+            </div>
+          </div>
+          <!-- Metrics Bar -->
+          <div class="metrics-bar">
+            <div class="metric-item">
+              <span class="mi-label">OCR Extraction</span>
+              <span class="mi-value">{{ formatDuration(res.metrics.ocrExtractionMs) }}</span>
+            </div>
+            <div class="metric-item">
+              <span class="mi-label">Classification</span>
+              <span class="mi-value">{{ formatDuration(res.metrics.classificationMs) }}</span>
+            </div>
+            <div class="metric-item">
+              <span class="mi-label">Total</span>
+              <span class="mi-value">{{ formatDuration(res.metrics.totalMs) }}</span>
+            </div>
+            <div class="metric-item">
+              <span class="mi-label">Regions</span>
+              <span class="mi-value">{{ res.metrics.totalRegions }}</span>
+            </div>
+            <div class="metric-item">
+              <span class="mi-label">Handwritten</span>
+              <span class="mi-value hw-count">{{ res.metrics.handwrittenRegions }}</span>
+            </div>
+            <div class="metric-item">
+              <span class="mi-label">Printed</span>
+              <span class="mi-value pr-count">{{ res.metrics.printedRegions }}</span>
+            </div>
+          </div>
+          <!-- Two-Column Layout: Text Regions List + Extracted Text Viewer -->
+          <div class="step3-two-col">
+            <!-- Left: Text Regions -->
+            <div class="regions-panel">
+              <h3 class="panel-title">Detected Text Regions ({{ res.textRegions.length }})</h3>
+              <div class="regions-list">
+                @for (region of res.textRegions; track region; let i = $index) {
+                  <div class="region-item"
+                    [class.selected]="selectedRegion() === region"
+                    [class.handwritten]="region.isHandwritten"
+                    (click)="selectRegion(region)">
+                    <div class="region-header">
+                      <span class="region-idx">R{{ i + 1 }}</span>
+                      <span class="region-lang">{{ region.detectedLanguage }}</span>
+                      <span class="region-type-tag" [class.hw]="region.isHandwritten">
+                        {{ region.isHandwritten ? '✍️ Handwritten' : '🖨️ Printed' }}
+                      </span>
+                      <span class="region-conf" [class]="getConfidenceClass(region.confidence)">
+                        {{ formatConfidence(region.confidence) }}
+                      </span>
+                    </div>
+                    <div class="region-text-preview">{{ region.text.length > 120 ? region.text.substring(0, 120) + '...' : region.text }}</div>
+                    <div class="region-bbox">
+                      <small>BBox: ({{ region.x }}, {{ region.y }}) {{ region.width }}×{{ region.height }}px</small>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+            <!-- Right: Full Extracted Text with Confidence Highlighting -->
+            <div class="text-viewer-panel">
+              <h3 class="panel-title">
+                Extracted Text
+                <span class="confidence-legend">
+                  <span class="legend-dot high"></span>≥85%
+                  <span class="legend-dot medium"></span>70-84%
+                  <span class="legend-dot low"></span>&lt;70%
+                </span>
+              </h3>
+              <!-- Selected Region Detail -->
+              @if (selectedRegion(); as sel) {
+                <div class="selected-region-detail">
+                  <div class="srd-header">
+                    <span>Selected Region — {{ sel.detectedLanguage }}</span>
+                    <span class="srd-conf" [class]="getConfidenceClass(sel.confidence)">{{ formatConfidence(sel.confidence) }}</span>
+                    <button class="btn-close-region" (click)="clearSelectedRegion()">✕</button>
+                  </div>
+                  <pre class="srd-text" [class]="getConfidenceClass(sel.confidence)">{{ sel.text }}</pre>
+                  <div class="srd-meta">
+                    <span>{{ sel.isHandwritten ? '✍️ Handwritten' : '🖨️ Printed' }}</span>
+                    <span>BBox: ({{ sel.x }}, {{ sel.y }}) {{ sel.width }}×{{ sel.height }}px</span>
+                  </div>
+                </div>
+              }
+              <!-- Full Text Output -->
+              @if (!selectedRegion()) {
+                <div class="text-output-container">
+                  <pre class="extracted-text-full" [class]="getConfidenceClass(res.overallConfidence)">{{ res.extractedText }}</pre>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- STEP 4 & 5: CLASSIFICATION & SUMMARIZATION (LLM) -->
+  <div class="two-col-grid ai-insights-grid">
+
+    <!-- ════ STEP 4: LLM CLASSIFICATION ════ -->
+    <section class="section-card step4-workspace">
+      <div class="card-header">
+        <div class="title-with-icon">
+          <span class="step-num">4</span>
+          <h2>LLM Classification</h2>
+        </div>
+        <span class="status-pill"
+          [class.pass]="classifyStatus() === 'success'"
+          [class.fail]="classifyStatus() === 'error'"
+          [class.loading]="classifyStatus() === 'loading'">
+          {{ classifyStatus() === 'idle' ? 'Ready' : classifyStatus() === 'loading' ? 'Analyzing...' : classifyStatus() === 'success' ? 'Categorized' : 'Error' }}
+        </span>
+      </div>
+
+      <div class="card-body">
+        <div class="controls-row">
+          <button class="btn btn-primary" [disabled]="!hasDocumentId() || classifyStatus() === 'loading'" (click)="runClassify()">
+            @if (classifyStatus() !== 'loading') {
+              <span>✨ Run LLM Classification</span>
+            }
+            @if (classifyStatus() === 'loading') {
+              <span class="loading-text">
+                <span class="spinner-inline"></span> Thinking...
+              </span>
+            }
+          </button>
+        </div>
+
+        @if (classifyStatus() === 'error') {
+          <div class="error-banner">
+            <span class="err-icon">⚠️</span>
+            <div class="err-content">
+              <strong>Classification Error:</strong>
+              <p>{{ classifyError() }}</p>
+            </div>
+          </div>
+        }
+
+        <!-- Rich Classification Result -->
+        @if (classifyResult(); as res) {
+          <div class="classification-result-card">
+            <div class="class-header">
+              <h3>Assigned Category</h3>
+            </div>
+            <div class="class-main">
+              <div class="category-name">{{ res.classification }}</div>
+              <div class="confidence-gauge" [class]="getConfidenceClass(res.confidence)">
+                <div class="gauge-ring">
+                  <span class="gauge-value">{{ res.confidence }}%</span>
+                </div>
+                <span class="gauge-label">Confidence</span>
+              </div>
+            </div>
+            @if (res.suggestedTags?.length) {
+              <div class="tags-section">
+                <h4>Suggested Tags</h4>
+                <div class="tags-container">
+                  @for (tag of res.suggestedTags; track tag) {
+                    <span class="tag-pill">#{{ tag }}</span>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- ════ STEP 5: LLM SUMMARIZATION ════ -->
+    <section class="section-card step5-workspace">
+      <div class="card-header">
+        <div class="title-with-icon">
+          <span class="step-num">5</span>
+          <h2>LLM Summarization & Entities</h2>
+        </div>
+        <span class="status-pill"
+          [class.pass]="summarizeStatus() === 'success'"
+          [class.fail]="summarizeStatus() === 'error'"
+          [class.loading]="summarizeStatus() === 'loading'">
+          {{ summarizeStatus() === 'idle' ? 'Ready' : summarizeStatus() === 'loading' ? 'Generating...' : summarizeStatus() === 'success' ? 'Generated' : 'Error' }}
+        </span>
+      </div>
+
+      <div class="card-body">
+        <div class="controls-row">
+          <button class="btn btn-primary" [disabled]="!hasDocumentId() || summarizeStatus() === 'loading'" (click)="runSummarize()">
+            @if (summarizeStatus() !== 'loading') {
+              <span>📝 Generate AI Summary</span>
+            }
+            @if (summarizeStatus() === 'loading') {
+              <span class="loading-text">
+                <span class="spinner-inline"></span> Reading...
+              </span>
+            }
+          </button>
+        </div>
+
+        @if (summarizeStatus() === 'error') {
+          <div class="error-banner">
+            <span class="err-icon">⚠️</span>
+            <div class="err-content">
+              <strong>Summarization Error:</strong>
+              <p>{{ summarizeError() }}</p>
+            </div>
+          </div>
+        }
+
+        <!-- Rich Summarization Result -->
+        @if (summarizeResult(); as res) {
+          <div class="summarize-result-workspace">
+            <div class="summary-meta-row">
+              <span class="summary-lang-badge">Language: {{ res.language }}</span>
+            </div>
+            <div class="summary-box">
+              <h4>Document Summary</h4>
+              <p class="summary-text">{{ res.summary }}</p>
+            </div>
+            @if (res.keyPoints?.length) {
+              <div class="key-points-box">
+                <h4>Key Points</h4>
+                <ul class="key-points-list">
+                  @for (point of res.keyPoints; track point) {
+                    <li>
+                      <span class="bullet-icon">✦</span>
+                      <span class="point-text">{{ point }}</span>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  </div>
+</div>

@@ -1,0 +1,201 @@
+// =============================================================================
+// Nahar Developers DMS — Global Styles
+// =============================================================================
+
+@use 'styles/variables' as *;
+@use 'styles/typography' as *;
+@use 'styles/mixins' as *;
+
+@import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css');
+
+// Reset
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+// Base
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: $font-family-sans;
+  font-size: $font-size-base;
+  line-height: $line-height-normal;
+  color: $text-primary;
+  background-color: $bg-page;
+  min-height: 100vh;
+}
+
+// Multilingual Typography Rules
+:root[lang="pa"], html[lang="pa"] {
+  font-family: 'Noto Sans Gurmukhi', $font-family-sans;
+}
+
+:root[lang="hi"], html[lang="hi"] {
+  font-family: 'Noto Sans Devanagari', $font-family-sans;
+}
+
+:root[lang="ur"], html[lang="ur"] {
+  font-family: 'Noto Nastaliq Urdu', 'Noto Sans Arabic', $font-family-sans;
+  line-height: 1.65; // Balanced line-height for Nastaliq diacritics
+}
+
+// Typography
+h1 { @include heading-1; }
+h2 { @include heading-2; }
+h3 { @include heading-3; }
+h4 { @include heading-4; }
+h5 { @include heading-5; }
+
+h1, h2, h3, h4, h5, h6 {
+  color: $text-primary;
+}
+
+a {
+  color: $accent-blue;
+  text-decoration: none;
+
+  &:hover {
+    color: $accent-blue-hover;
+    text-decoration: underline;
+  }
+}
+
+// Focus visible for keyboard accessibility
+:focus-visible {
+  outline: 2px solid $accent-blue;
+  outline-offset: 2px;
+}
+
+// Scrollbar styling
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: $text-muted;
+  border-radius: $radius-full;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: $text-secondary;
+}
+
+// Utility classes
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// =============================================================================
+// UX4G / Accessibility Modifier Styles
+// =============================================================================
+html.a11y-font-sm { font-size: 85% !important; }
+html.a11y-font-lg-1 { font-size: 115% !important; }
+html.a11y-font-lg-2 { font-size: 130% !important; }
+
+body.a11y-text-spacing {
+  letter-spacing: 0.12em !important;
+  word-spacing: 0.16em !important;
+}
+
+body.a11y-line-height {
+  line-height: 2.2 !important;
+}
+
+body.a11y-dyslexia * {
+  font-family: 'OpenDyslexic', 'Comic Sans MS', sans-serif !important;
+}
+
+body.a11y-invert {
+  filter: invert(100%) hue-rotate(180deg) !important;
+  img, video {
+    filter: invert(100%) hue-rotate(180deg) !important;
+  }
+}
+
+body.a11y-high-saturation {
+  filter: saturate(200%) !important;
+}
+
+body.a11y-grayscale {
+  filter: grayscale(100%) !important;
+}
+
+body.a11y-highlight-links {
+  a, button {
+    text-decoration: underline !important;
+    font-weight: 700 !important;
+    outline: 2px dashed #4f46e5 !important;
+  }
+}
+
+body.a11y-big-cursor, body.a11y-big-cursor * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 24 24' fill='%234f46e5' stroke='%23ffffff' stroke-width='2'%3E%3Cpath d='M3 3l7 18 3-7 7-3L3 3z'/%3E%3C/svg%3E"), auto !important;
+}
+
+body.a11y-pause-animations, body.a11y-pause-animations * {
+  animation: none !important;
+  transition: none !important;
+}
+
+body.a11y-hide-images {
+  img, video, iframe {
+    opacity: 0 !important;
+    visibility: hidden !important;
+  }
+}
+
+// =============================================================================
+// SweetAlert2 Nahar Developers Theme
+// =============================================================================
+.mc-swal-popup {
+  border-radius: 12px !important;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04) !important;
+  padding: 1.5rem !important;
+
+  .mc-swal-title {
+    font-size: 1.25rem !important;
+    font-weight: 700 !important;
+    color: #1e3a8a !important;
+  }
+
+  .swal2-html-container {
+    font-size: 0.95rem !important;
+    color: #475569 !important;
+    line-height: 1.5 !important;
+  }
+
+  .swal2-actions {
+    gap: 0.75rem !important;
+    margin-top: 1.25rem !important;
+  }
+
+  .swal2-styled {
+    font-weight: 600 !important;
+    font-size: 0.875rem !important;
+    padding: 0.625rem 1.25rem !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
+  }
+}

@@ -1,0 +1,253 @@
+<div class="dialog-overlay" (click)="onClose()">
+  <div class="dialog-container" (click)="$event.stopPropagation()">
+    <!-- Header -->
+    <div class="dialog-header">
+      <div class="header-title-row">
+        <span class="share-icon">🔗</span>
+        <h3 class="dialog-title">Share Document & Audience Control</h3>
+      </div>
+      <button class="btn-close" (click)="onClose()" aria-label="Close dialog">&times;</button>
+    </div>
+
+    <!-- Body -->
+    <div class="dialog-body">
+      <p class="document-name" title="{{ data.documentTitle }}">📄 {{ data.documentTitle }}</p>
+
+      <!-- Generated Link Section -->
+      @if (shareLink()) {
+        <div class="share-link-section">
+          <div class="success-banner">
+            <span class="badge-success">✓ Link Active</span>
+            <span>Shared securely with {{ targetAudienceType() === 'EXTERNAL_PARTY' ? 'External WhatsApp Recipient' : 'Specified Audience' }}</span>
+          </div>
+
+          <label class="field-label">Secure Access Link</label>
+          <div class="link-row">
+            <input
+              type="text"
+              class="link-input"
+              [value]="shareLink()"
+              readonly
+              aria-label="Share link URL" />
+            <button class="btn-copy" (click)="onCopyLink()">
+              {{ copied() ? '✓ Copied!' : 'Copy Link' }}
+            </button>
+          </div>
+
+          <div class="link-security-badges">
+            <span class="sec-badge" [class.strict]="!allowDownload()">
+              {{ allowDownload() ? '⬇️ Download Allowed' : '🛡️ View-Only (No Download)' }}
+            </span>
+            @if (requireOtp()) {
+              <span class="sec-badge otp">📱 WhatsApp OTP Required</span>
+            }
+            @if (passcode()) {
+              <span class="sec-badge pass">🔒 Passcode Protected</span>
+            }
+          </div>
+
+          <p class="link-note">
+            Valid for {{ expirationDays() }} day{{ expirationDays() > 1 ? 's' : '' }}
+            @if (maxViews()) {
+              • Maximum {{ maxViews() }} views
+            }
+          </p>
+        </div>
+      }
+
+      <!-- Configuration (shown before link generation) -->
+      @if (!shareLink()) {
+        <div class="config-section">
+          <!-- Target Audience Selection -->
+          <div class="field-group">
+            <label class="field-label">Target Audience & Authentication Policy</label>
+            <div class="audience-options">
+              <label class="audience-card" [class.selected]="targetAudienceType() === 'ANYONE_WITH_PASSCODE'">
+                <input
+                  type="radio"
+                  name="audience"
+                  value="ANYONE_WITH_PASSCODE"
+                  [checked]="targetAudienceType() === 'ANYONE_WITH_PASSCODE'"
+                  (change)="onAudienceChange('ANYONE_WITH_PASSCODE')" />
+                <div class="card-content">
+                  <span class="card-title">🌐 Link Access</span>
+                  <span class="card-desc">Anyone with link and optional passcode</span>
+                </div>
+              </label>
+
+              <label class="audience-card" [class.selected]="targetAudienceType() === 'EXTERNAL_PARTY'">
+                <input
+                  type="radio"
+                  name="audience"
+                  value="EXTERNAL_PARTY"
+                  [checked]="targetAudienceType() === 'EXTERNAL_PARTY'"
+                  (change)="onAudienceChange('EXTERNAL_PARTY')" />
+                <div class="card-content">
+                  <span class="card-title">📱 External Party (WhatsApp OTP)</span>
+                  <span class="card-desc">Recipient must verify via WhatsApp OTP before access</span>
+                </div>
+              </label>
+
+              <label class="audience-card" [class.selected]="targetAudienceType() === 'SPECIFIC_USERS'">
+                <input
+                  type="radio"
+                  name="audience"
+                  value="SPECIFIC_USERS"
+                  [checked]="targetAudienceType() === 'SPECIFIC_USERS'"
+                  (change)="onAudienceChange('SPECIFIC_USERS')" />
+                <div class="card-content">
+                  <span class="card-title">👤 Authorized Users Only</span>
+                  <span class="card-desc">Requires recipient to log in to Nahar DMS</span>
+                </div>
+              </label>
+
+              <label class="audience-card" [class.selected]="targetAudienceType() === 'SPECIFIC_ROLES'">
+                <input
+                  type="radio"
+                  name="audience"
+                  value="SPECIFIC_ROLES"
+                  [checked]="targetAudienceType() === 'SPECIFIC_ROLES'"
+                  (change)="onAudienceChange('SPECIFIC_ROLES')" />
+                <div class="card-content">
+                  <span class="card-title">🏢 Specific Roles</span>
+                  <span class="card-desc">Restricted to designated Department/Agency roles</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Recipient WhatsApp Mobile (if External Party) -->
+          @if (targetAudienceType() === 'EXTERNAL_PARTY') {
+            <div class="field-group external-phone-box">
+              <label class="field-label" for="recipient-phone">Recipient WhatsApp Mobile Number <span class="required">*</span></label>
+              <div class="phone-input-group">
+                <span class="country-prefix">+91</span>
+                <input
+                  id="recipient-phone"
+                  type="tel"
+                  class="input-field phone-field"
+                  maxlength="15"
+                  appDisallowSpaces
+                  appTrimOnBlur
+                  [ngModel]="recipientPhone()"
+                  (ngModelChange)="recipientPhone.set($event)"
+                  placeholder="e.g. 9876543210"
+                  autocomplete="tel" />
+              </div>
+              <p class="field-hint">A 6-digit one-time passcode will be sent via WhatsApp before unlocking the document.</p>
+            </div>
+          }
+
+          <!-- View-Only Strict Mode (Anti-Download & Anti-Print) -->
+          <div class="field-group view-only-box">
+            <label class="toggle-row">
+              <input
+                type="checkbox"
+                class="toggle-checkbox"
+                [checked]="!allowDownload()"
+                (change)="allowDownload.set(!allowDownload()); allowPrint.set(!allowDownload())" />
+              <div class="toggle-text">
+                <span class="toggle-label">🛡️ Strict View-Only (Anti-Download & Anti-Print)</span>
+                <span class="toggle-subtext">Disables file downloads, printing, right-click, and text selection</span>
+              </div>
+            </label>
+          </div>
+
+          <!-- Redaction Toggle -->
+          <div class="field-group">
+            <label class="toggle-row">
+              <input
+                type="checkbox"
+                class="toggle-checkbox"
+                [checked]="isRedacted()"
+                (change)="isRedacted.set(!isRedacted())" />
+              <div class="toggle-text">
+                <span class="toggle-label">Enable Redaction</span>
+                <span class="toggle-subtext">Sensitive citizen identifiers will be obscured</span>
+              </div>
+            </label>
+          </div>
+
+          <!-- Row: Expiration & Max Views -->
+          <div class="field-row-split">
+            <div class="field-group">
+              <label class="field-label" for="expiration-days">Validity (Days)</label>
+              <input
+                id="expiration-days"
+                type="number"
+                class="input-field"
+                [value]="expirationDays()"
+                min="1"
+                max="30"
+                (input)="onExpirationInput($event)" />
+              <p class="field-hint">1 to 30 days (default: 7)</p>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="max-views">Max Views (Optional)</label>
+              <input
+                id="max-views"
+                type="number"
+                class="input-field"
+                [value]="maxViews()"
+                min="1"
+                max="10000"
+                placeholder="Unlimited"
+                (input)="onMaxViewsInput($event)" />
+              <p class="field-hint">Auto-expires after N views</p>
+            </div>
+          </div>
+
+          <!-- Passcode -->
+          <div class="field-group">
+            <label class="field-label" for="passcode">Security Passcode (Optional)</label>
+            <input
+              id="passcode"
+              type="text"
+              class="input-field"
+              maxlength="50"
+              appDisallowSpaces
+              appTrimOnBlur
+              [ngModel]="passcode()"
+              (ngModelChange)="passcode.set($event)"
+              placeholder="Set access passcode"
+              autocomplete="off" />
+            <p class="field-hint">Viewers must supply this passcode to decrypt the link.</p>
+          </div>
+
+          <!-- Dynamic Watermark Preview -->
+          <div class="field-group">
+            <label class="field-label">Anti-Tamper Watermark Preview</label>
+            <div class="watermark-preview">
+              <div class="watermark-pattern"></div>
+              <span class="watermark-text">{{ watermarkText() }}</span>
+            </div>
+            <p class="field-hint">Watermark will be tiled across the shared view for compliance & audit tracking.</p>
+          </div>
+        </div>
+      }
+
+      <!-- Error -->
+      @if (error()) {
+        <div class="error-message">
+          ⚠️ {{ error() }}
+        </div>
+      }
+    </div>
+
+    <!-- Footer -->
+    <div class="dialog-footer">
+      <button class="btn btn-cancel" (click)="onClose()">
+        {{ shareLink() ? 'Close' : 'Cancel' }}
+      </button>
+      @if (!shareLink()) {
+        <button
+          class="btn btn-primary"
+          [disabled]="generating()"
+          (click)="onGenerateLink()">
+          {{ generating() ? 'Generating Link...' : 'Generate Controlled Link' }}
+        </button>
+      }
+    </div>
+  </div>
+</div>

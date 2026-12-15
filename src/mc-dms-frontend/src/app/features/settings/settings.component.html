@@ -1,0 +1,252 @@
+<div class="settings-page">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-text">
+      <h1 class="page-title">Settings</h1>
+      <p class="page-subtitle">System configuration, storage organization, and blocks management.</p>
+    </div>
+    @if (canManage()) {
+      <button class="btn-primary" (click)="onAddWard()">
+        <span class="btn-icon">+</span>
+        Add Block
+      </button>
+    }
+  </div>
+
+  <!-- Document Storage Folder Segregation (Super Admin only) -->
+  @if (isSuperAdmin()) {
+    <div class="section-card segregation-card">
+      <div class="section-header segregation-header">
+        <div>
+          <h2 class="section-title">Document Storage Folder Segregation</h2>
+          <p class="section-subtitle">
+            Organize uploaded files automatically into
+            <code class="path-code">Uploads / &#123;Zone&#125; / &#123;Block&#125; / &#123;DD__MM__YYYY&#125; /</code>
+            folders. New uploads route automatically; use this one-click action to segregate existing live documents.
+          </p>
+        </div>
+        <div class="segregation-actions">
+          <button
+            class="btn-action"
+            (click)="loadSegregationOverview()"
+            [disabled]="loadingSegregation() || isSegregationRunning()"
+            title="Refresh counts"
+          >
+            🔄 Refresh
+          </button>
+          <button
+            class="btn-primary btn-segregate"
+            (click)="onSegregateAllDocuments()"
+            [disabled]="isSegregationRunning() || loadingSegregation()"
+          >
+            @if (isSegregationRunning()) {
+              <span class="inline-spinner"></span>
+              Segregating...
+            } @else {
+              📁 Segregate Existing Documents
+            }
+          </button>
+        </div>
+      </div>
+
+      <div class="segregation-body">
+        @if (loadingSegregation() && !segregationPreview()) {
+          <div class="loading-state compact">
+            <div class="spinner"></div>
+            <span>Scanning document inventory...</span>
+          </div>
+        } @else if (segregationPreview(); as preview) {
+          <div class="segregation-stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">Total Active Documents</span>
+              <span class="stat-value">{{ preview.totalDocuments }}</span>
+            </div>
+            <div class="stat-box pending">
+              <span class="stat-label">Pending Segregation</span>
+              <span class="stat-value">{{ preview.pendingSegregationCount }}</span>
+            </div>
+            <div class="stat-box done">
+              <span class="stat-label">Already Segregated</span>
+              <span class="stat-value">{{ preview.alreadySegregatedCount }}</span>
+            </div>
+            @if (preview.versionFilesPendingCount > 0) {
+              <div class="stat-box">
+                <span class="stat-label">Archived Versions Pending</span>
+                <span class="stat-value">{{ preview.versionFilesPendingCount }}</span>
+              </div>
+            }
+          </div>
+
+          @if (preview.sampleMoves.length > 0) {
+            <div class="sample-toggle-row">
+              <button class="btn-link" (click)="toggleSampleMoves()">
+                {{ showSampleMoves() ? '▾ Hide sample target paths' : '▸ Preview sample target paths (' + preview.sampleMoves.length + ')' }}
+              </button>
+            </div>
+
+            @if (showSampleMoves()) {
+              <div class="table-container sample-table-wrap">
+                <table class="data-table compact-table">
+                  <thead>
+                    <tr>
+                      <th>DOC ID</th>
+                      <th>ZONE</th>
+                      <th>BLOCK</th>
+                      <th>DATE</th>
+                      <th>CURRENT PATH</th>
+                      <th>NEW FOLDER PATH</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (sample of preview.sampleMoves; track sample.documentId) {
+                      <tr>
+                        <td>#{{ sample.documentId }}</td>
+                        <td>{{ sample.zoneName }}</td>
+                        <td>{{ sample.blockName }}</td>
+                        <td>{{ sample.uploadDate }}</td>
+                        <td class="mono-cell">{{ sample.oldStorageKey }}</td>
+                        <td class="mono-cell target-path">{{ sample.newStorageKey }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          }
+        }
+
+        @if (segregationStatus(); as status) {
+          @if (status.state !== 'Idle') {
+            <div class="status-panel" [class]="'status-' + status.state.toLowerCase()">
+              <div class="status-top-row">
+                <span class="status-title">
+                  @if (status.state === 'Running') {
+                    ⏳ Segregation In Progress...
+                  } @else if (status.state === 'Completed') {
+                    ✅ Segregation Completed
+                  } @else {
+                    ❌ Segregation Failed
+                  }
+                </span>
+                <span class="status-counts">
+                  {{ status.processedCount }} / {{ status.totalDocuments }} ({{ status.percentComplete }}%)
+                </span>
+              </div>
+
+              <div class="progress-track">
+                <div class="progress-fill" [style.width.%]="status.percentComplete"></div>
+              </div>
+
+              @if (status.message) {
+                <p class="status-message">{{ status.message }}</p>
+              }
+
+              <div class="status-metrics">
+                <span>Migrated: <strong>{{ status.migratedCount }}</strong></span>
+                <span>Skipped: <strong>{{ status.skippedCount }}</strong></span>
+                <span>Missing Files: <strong>{{ status.missingFilesCount }}</strong></span>
+                <span>Errors: <strong>{{ status.errorCount }}</strong></span>
+                @if (status.versionFilesMigratedCount > 0) {
+                  <span>Versions Moved: <strong>{{ status.versionFilesMigratedCount }}</strong></span>
+                }
+              </div>
+
+              @if (status.recentIssues.length > 0) {
+                <details class="issues-details">
+                  <summary>View {{ status.recentIssues.length }} issue(s) / missing file(s)</summary>
+                  <ul class="issues-list">
+                    @for (issue of status.recentIssues; track issue.documentId) {
+                      <li>
+                        <strong>Doc #{{ issue.documentId }}</strong>: {{ issue.reason }}
+                        (<code>{{ issue.oldStorageKey }}</code>)
+                      </li>
+                    }
+                  </ul>
+                </details>
+              }
+            </div>
+          }
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Blocks Management Section -->
+  <div class="section-card">
+    <div class="section-header">
+      <h2 class="section-title">Blocks Management</h2>
+      <p class="section-subtitle">Create, edit, and deactivate blocks within your zone.</p>
+    </div>
+
+    @if (loading()) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <span>Loading blocks...</span>
+      </div>
+    } @else if (wards().length === 0) {
+      <div class="empty-state">
+        <span class="empty-icon">🏘️</span>
+        <p class="empty-text">No blocks configured</p>
+        <p class="empty-hint">Add blocks to organize documents by geographic area.</p>
+      </div>
+    } @else {
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>BLOCK NO.</th>
+              <th>NAME</th>
+              <th>ZONE</th>
+              <th>STATUS</th>
+              @if (canManage()) {
+                <th>ACTIONS</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (ward of wards(); track ward.id) {
+              <tr>
+                <td class="ward-number">{{ ward.wardNumber }}</td>
+                <td class="ward-name">{{ ward.name }}</td>
+                <td class="ward-zone">{{ ward.zoneName }}</td>
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.active]="ward.isActive"
+                    [class.inactive]="!ward.isActive"
+                  >
+                    {{ ward.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                @if (canManage()) {
+                  <td class="actions-cell">
+                    <button class="btn-action btn-edit" (click)="onEditWard(ward)" title="Edit block">
+                      ✏️ Edit
+                    </button>
+                    @if (ward.isActive) {
+                      <button
+                        class="btn-action btn-deactivate"
+                        (click)="onDeactivateWard(ward)"
+                        title="Deactivate block"
+                      >
+                        ⛔ Deactivate
+                      </button>
+                    } @else {
+                      <button
+                        class="btn-action btn-activate"
+                        (click)="onActivateWard(ward)"
+                        title="Activate block"
+                      >
+                        ✅ Activate
+                      </button>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

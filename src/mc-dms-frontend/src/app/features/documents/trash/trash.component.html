@@ -1,0 +1,130 @@
+<div class="trash-page">
+  <div class="page-header">
+    <div class="header-text">
+      <h1 class="page-title">Trash</h1>
+      <p class="page-subtitle">Deleted documents are retained for 90 days before automatic permanent deletion.</p>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="loading-container">
+      <div class="loading-spinner"></div>
+      <p class="loading-text">Loading trashed documents...</p>
+    </div>
+  }
+
+  <!-- Empty State -->
+  @if (isEmpty()) {
+    <div class="empty-state">
+      <div class="empty-icon">🗑️</div>
+      <h3 class="empty-title">Trash is empty</h3>
+      <p class="empty-message">No deleted documents found. Documents moved to trash will appear here.</p>
+    </div>
+  }
+
+  <!-- Documents Table -->
+  @if (!loading() && documents().length > 0) {
+    <div class="table-card">
+      <table class="trash-table">
+        <thead>
+          <tr>
+            <th>DOCUMENT</th>
+            <th>DELETED BY</th>
+            <th>DELETION DATE</th>
+            <th>AUTO-DELETE IN</th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (doc of documents(); track doc.id) {
+            <tr>
+              <td class="doc-cell">
+                <span class="file-icon">{{ getFileIcon(doc.fileExtension) }}</span>
+                <div class="doc-info">
+                  <span class="doc-title">{{ doc.title }}</span>
+                  <span class="doc-filename">{{ doc.filename }}</span>
+                </div>
+              </td>
+              <td class="deleted-by-cell">
+                <span class="deleted-by-name">{{ doc.deletedByName }}</span>
+              </td>
+              <td class="date-cell">
+                {{ doc.deletedAt | dateFormat }}
+              </td>
+              <td class="retention-cell">
+                <div class="retention-info">
+                  <span class="retention-days" [class]="getRetentionClass(doc.deletedAt)">
+                    {{ getDaysRemaining(doc.deletedAt) }} days
+                  </span>
+                  <div class="retention-bar">
+                    <div
+                      class="retention-bar-fill"
+                      [class]="getRetentionClass(doc.deletedAt)"
+                      [style.width.%]="getRetentionPercentage(doc.deletedAt)">
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td class="actions-cell">
+                <button
+                  class="btn-action btn-restore"
+                  [disabled]="restoringId() === doc.id"
+                  (click)="onRestore(doc)"
+                  title="Restore document">
+                  @if (restoringId() === doc.id) {
+                    <span class="btn-spinner"></span>
+                  } @else {
+                    ↩️ Restore
+                  }
+                </button>
+                <button
+                  class="btn-action btn-delete"
+                  [disabled]="deletingId() === doc.id"
+                  (click)="onPermanentDelete(doc)"
+                  title="Delete permanently">
+                  @if (deletingId() === doc.id) {
+                    <span class="btn-spinner"></span>
+                  } @else {
+                    🗑️ Delete Permanently
+                  }
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <!-- Pagination -->
+      @if (totalPages() > 1) {
+        <div class="pagination-container">
+          <div class="pagination-info">
+            Showing {{ startRecord }} to {{ endRecord }} of {{ totalRecords() }} documents
+          </div>
+          <div class="pagination-controls">
+            <button
+              class="page-btn"
+              [disabled]="currentPage() === 1"
+              (click)="onPageChange(currentPage() - 1)">
+              ‹
+            </button>
+            @for (page of visiblePages; track page) {
+              <button
+                class="page-btn"
+                [class.active]="page === currentPage()"
+                (click)="onPageChange(page)">
+                {{ page }}
+              </button>
+            }
+            <button
+              class="page-btn"
+              [disabled]="currentPage() === totalPages()"
+              (click)="onPageChange(currentPage() + 1)">
+              ›
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

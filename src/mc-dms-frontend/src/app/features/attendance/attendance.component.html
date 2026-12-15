@@ -1,0 +1,116 @@
+<div class="attendance-page">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-info">
+      <h1 class="page-title">Attendance</h1>
+      <p class="page-subtitle">View date-wise staff attendance and login activity.</p>
+    </div>
+    <div class="header-actions">
+      <div class="date-filter">
+        <label for="attendanceDate" class="date-label">Date</label>
+        <input
+          type="date"
+          id="attendanceDate"
+          class="date-input"
+          [value]="selectedDate()"
+          (change)="onDateChange($any($event.target).value)"
+        />
+      </div>
+    </div>
+  </div>
+
+  <!-- Present Today Stat Card -->
+  <div class="stats-row">
+    <app-stats-card
+      [value]="presentToday()?.count ?? 0"
+      label="Present Today"
+      iconClass="fas fa-user-check"
+    ></app-stats-card>
+  </div>
+
+  <!-- Attendance Table -->
+  <div class="table-section">
+    <div class="table-card" [class.loading]="loading()">
+      <table class="attendance-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Department</th>
+            <th>Zone</th>
+            <th>Status</th>
+            <th>Login Time</th>
+            <th>Last Active</th>
+            <th>IP Address</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            <tr>
+              <td colspan="7" class="empty-row">Loading attendance records...</td>
+            </tr>
+          } @else if (records().length === 0) {
+            <tr>
+              <td colspan="7" class="empty-row">No attendance records found for this date.</td>
+            </tr>
+          } @else {
+            @for (record of records(); track record.userId) {
+              <tr>
+                <td class="name-cell">{{ record.fullName }}</td>
+                <td>{{ record.departmentName }}</td>
+                <td>{{ record.zoneName }}</td>
+                <td>
+                  <span class="status-badge" [class.online]="record.isLoggedInToday" [class.offline]="!record.isLoggedInToday">
+                    <span class="status-dot"></span>
+                    {{ record.isLoggedInToday ? 'Online' : 'Offline' }}
+                  </span>
+                </td>
+                <td>{{ record.loginTime ? (record.loginTime | date:'shortTime') : '—' }}</td>
+                <td>{{ record.lastActiveTime ? (record.lastActiveTime | date:'shortTime') : '—' }}</td>
+                <td class="ip-cell">{{ record.ipAddress || '—' }}</td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+
+      <!-- Pagination -->
+      @if (!loading() && totalRecords() > pageSize()) {
+        <div class="pagination">
+          <div class="pagination-info">
+            Showing {{ (currentPage() - 1) * pageSize() + 1 }} to {{ currentPage() * pageSize() > totalRecords() ? totalRecords() : currentPage() * pageSize() }} of {{ totalRecords() }} records
+          </div>
+          <div class="pagination-controls">
+            <button
+              class="btn-page"
+              [disabled]="currentPage() === 1"
+              (click)="onPageChange({ page: 1, pageSize: pageSize() })">
+              &laquo;
+            </button>
+            <button
+              class="btn-page"
+              [disabled]="currentPage() === 1"
+              (click)="onPageChange({ page: currentPage() - 1, pageSize: pageSize() })">
+              &lsaquo;
+            </button>
+            <button
+              class="btn-page active">
+              {{ currentPage() }}
+            </button>
+            <button
+              class="btn-page"
+              [disabled]="currentPage() >= totalPages()"
+              (click)="onPageChange({ page: currentPage() + 1, pageSize: pageSize() })">
+              &rsaquo;
+            </button>
+            <button
+              class="btn-page"
+              [disabled]="currentPage() >= totalPages()"
+              (click)="onPageChange({ page: totalPages(), pageSize: pageSize() })">
+              &raquo;
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

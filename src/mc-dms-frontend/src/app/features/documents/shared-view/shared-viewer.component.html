@@ -1,0 +1,218 @@
+<div class="shared-view-wrapper">
+  <!-- Top Navigation / Brand Bar -->
+  <header class="shared-header">
+    <div class="header-brand">
+      <img src="assets/nahar-mark-white.png" alt="Nahar Developers Logo" class="mcl-emblem-img" />
+      <div class="brand-text">
+        <span class="brand-title">NAHAR DEVELOPERS</span>
+        <span class="brand-subtitle">Document Management System • Controlled Share Portal</span>
+      </div>
+    </div>
+
+    @if (docInfo()) {
+      <div class="header-badges">
+        <span class="badge-mode" [class.strict]="!docInfo()!.allowDownload">
+          {{ docInfo()!.allowDownload ? '⬇️ Download Allowed' : '🛡️ STRICT VIEW-ONLY' }}
+        </span>
+        @if (docInfo()!.isRedacted) {
+          <span class="badge-redacted">🔒 Redacted Copy</span>
+        }
+        <span class="badge-views">👁️ View {{ docInfo()!.viewCount }} {{ docInfo()!.maxViews ? 'of ' + docInfo()!.maxViews : '' }}</span>
+        <span class="badge-timer">⏳ {{ timeRemaining() }}</span>
+      </div>
+    }
+
+    <div class="header-actions">
+      @if (docInfo()?.allowDownload) {
+        <button class="btn btn-download" (click)="onDownload()">
+          ⬇️ Download Document
+        </button>
+      }
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="shared-body">
+    <!-- State 1: Loading -->
+    @if (loading()) {
+      <div class="state-card loading-card">
+        <div class="spinner"></div>
+        <p class="state-title">Verifying Security Credentials...</p>
+        <p class="state-desc">Validating cryptographic share token and permissions.</p>
+      </div>
+    }
+
+    <!-- State 2: Login Required (Specific Users / Roles) -->
+    @if (!loading() && needsLogin()) {
+      <div class="state-card challenge-card">
+        <div class="challenge-icon">🔐</div>
+        <h2 class="challenge-title">Authentication Required</h2>
+        <p class="challenge-desc">
+          This document is restricted to authorized Nahar Developers personnel.
+          Please sign in to your official account to verify access rights.
+        </p>
+        <a [routerLink]="['/auth/login']" [queryParams]="{ returnUrl: '/shared/' + token() }" class="btn btn-primary btn-lg">
+          Sign In to Nahar DMS
+        </a>
+      </div>
+    }
+
+    <!-- State 3: Passcode Required -->
+    @if (!loading() && needsPasscode() && !needsLogin()) {
+      <div class="state-card challenge-card">
+        <div class="challenge-icon">🔑</div>
+        <h2 class="challenge-title">Passcode Protected Document</h2>
+        <p class="challenge-desc">
+          Enter the security passcode provided by the document sender to view this record.
+        </p>
+
+        @if (error()) {
+          <div class="challenge-error">⚠️ {{ error() }}</div>
+        }
+
+        <form (ngSubmit)="submitChallenge()" class="challenge-form">
+          <div class="form-group">
+            <input
+              type="password"
+              class="challenge-input"
+              [(ngModel)]="passcode"
+              name="passcode"
+              placeholder="Enter passcode"
+              required
+              autofocus />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">
+            Unlock Document
+          </button>
+        </form>
+      </div>
+    }
+
+    <!-- State 4: WhatsApp OTP Required -->
+    @if (!loading() && needsOtp() && !needsLogin()) {
+      <div class="state-card challenge-card">
+        <div class="challenge-icon">📱</div>
+        <h2 class="challenge-title">WhatsApp Identity Verification</h2>
+        <p class="challenge-desc">
+          This document requires two-factor verification.
+          @if (docInfo()?.recipientPhoneMasked) {
+            An OTP code will be sent to <strong>{{ docInfo()!.recipientPhoneMasked }}</strong> via WhatsApp.
+          } @else {
+            Click below to receive your 6-digit verification code on WhatsApp.
+          }
+        </p>
+
+        @if (otpError()) {
+          <div class="challenge-error">⚠️ {{ otpError() }}</div>
+        }
+
+        @if (otpSent()) {
+          <div class="challenge-success">✓ Verification code has been sent to your WhatsApp!</div>
+        }
+
+        <div class="otp-actions">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="otpSending()"
+            (click)="sendWhatsAppOtp()">
+            {{ otpSending() ? 'Sending...' : (otpSent() ? 'Resend WhatsApp OTP' : 'Send WhatsApp OTP Code') }}
+          </button>
+        </div>
+
+        <form (ngSubmit)="submitChallenge()" class="challenge-form">
+          <div class="form-group">
+            <input
+              type="text"
+              class="challenge-input otp-input"
+              [(ngModel)]="otpCode"
+              name="otpCode"
+              maxlength="6"
+              placeholder="Enter 6-digit OTP"
+              required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" [disabled]="!otpCode() || otpCode().length < 6">
+            Verify & Unlock
+          </button>
+        </form>
+      </div>
+    }
+
+    <!-- State 5: Expired / Limit Reached / Other Error -->
+    @if (!loading() && error() && !needsLogin() && !needsPasscode() && !needsOtp()) {
+      <div class="state-card error-card">
+        <div class="error-icon">🚫</div>
+        <h2 class="error-title">Document Access Unavailable</h2>
+        <p class="error-desc">{{ error() }}</p>
+        <p class="error-hint">If you require access to this record, please contact the issuing department or request a new share link.</p>
+      </div>
+    }
+
+    <!-- State 6: Document Unlocked & Rendered -->
+    @if (!loading() && docInfo()) {
+      <div class="viewer-container" [class.strict-view]="!docInfo()!.allowDownload">
+        <!-- Floating Anti-Tamper Watermark Grid -->
+        <div class="watermark-grid-overlay" aria-hidden="true">
+          <div class="watermark-grid">
+            @for (item of [1,2,3,4,5,6,7,8,9,10,11,12]; track item) {
+              <div class="watermark-cell">
+                <span class="wm-stamp">{{ docInfo()!.watermarkText }}</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Document Preview Surface -->
+        <div class="viewer-surface">
+          <!-- PDF Viewer Frame -->
+          @if (previewType() === 'pdf' && safeContentUrl()) {
+            <iframe
+              [src]="safeContentUrl()!"
+              class="document-frame"
+              title="{{ docInfo()!.documentTitle }}">
+            </iframe>
+          }
+
+          <!-- Image Viewer -->
+          @if (previewType() === 'image' && safeContentUrl()) {
+            <div class="image-wrapper">
+              <img
+                [src]="safeContentUrl()!"
+                [alt]="docInfo()!.documentTitle"
+                class="document-image"
+                draggable="false" />
+            </div>
+          }
+
+          <!-- Text Viewer -->
+          @if (previewType() === 'text' && safeContentUrl()) {
+            <iframe
+              [src]="safeContentUrl()!"
+              class="document-frame text-frame"
+              title="{{ docInfo()!.documentTitle }}">
+            </iframe>
+          }
+
+          <!-- Generic/Other Viewer -->
+          @if (previewType() === 'other' && safeContentUrl()) {
+            <iframe
+              [src]="safeContentUrl()!"
+              class="document-frame"
+              title="{{ docInfo()!.documentTitle }}">
+            </iframe>
+          }
+        </div>
+
+        <!-- Strict Mode Bottom Notice -->
+        @if (!docInfo()!.allowDownload) {
+          <footer class="strict-footer">
+            <span class="strict-lock-icon">🔒</span>
+            <span>
+              <strong>CONFIDENTIAL DOCUMENT:</strong> Direct downloads, local printing, and clipboard copying are disabled per Nahar Developers Information Security Policy.
+            </span>
+          </footer>
+        }
+      </div>
+    }
+  </main>
+</div>

@@ -1,0 +1,137 @@
+<div class="deed-register">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-text">
+      <h1 class="page-title">Deed Register</h1>
+      <p class="page-subtitle">Property and land conveyance records.</p>
+    </div>
+    <button class="btn-primary" (click)="onNewDeedRecord()">
+      <span class="btn-icon">+</span>
+      New Deed Record
+    </button>
+  </div>
+
+  <!-- Search -->
+  <div class="search-section">
+    <app-search-bar
+      placeholder="Search by deed number, grantor, or grantee..."
+      [filters]="[]"
+      (search)="onSearch($event)">
+    </app-search-bar>
+  </div>
+
+  <!-- Deeds Table -->
+  <div class="table-card">
+    <!-- Loading State -->
+    @if (loading()) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading deed records...</p>
+      </div>
+    }
+
+    <!-- Table Content -->
+    @if (!loading()) {
+      <div class="table-container">
+        <table class="deeds-table">
+          <thead>
+            <tr>
+              <th class="col-deed-no">Deed No.</th>
+              <th class="col-parties">Parties</th>
+              <th class="col-date">Recorded Date</th>
+              <th class="col-book-page">Book/Page</th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Empty State -->
+            @if (deeds().length === 0) {
+              <tr>
+                <td colspan="5" class="empty-state">
+                  <div class="empty-content">
+                    <span class="empty-icon">📄</span>
+                    <p class="empty-text">No deeds found matching your criteria.</p>
+                  </div>
+                </td>
+              </tr>
+            }
+            <!-- Deed Rows -->
+            @for (deed of deeds(); track deed) {
+              <tr>
+                <td class="col-deed-no">
+                  <span class="deed-number">{{ deed.deedNumber }}</span>
+                </td>
+                <td class="col-parties">
+                  <div class="parties-cell">
+                    <span class="grantor">{{ deed.grantorName }}</span>
+                    <span class="arrow">→</span>
+                    <span class="grantee">{{ deed.granteeName }}</span>
+                  </div>
+                </td>
+                <td class="col-date">
+                  {{ deed.recordedDate | dateFormat:'dd MMM yyyy' }}
+                </td>
+                <td class="col-book-page">
+                  {{ formatBookPage(deed) }}
+                </td>
+                <td class="col-actions">
+                  <div class="action-buttons">
+                    <button
+                      class="btn-action btn-view"
+                      title="View deed"
+                      (click)="onViewDeed(deed)">
+                      👁️
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <!-- Pagination -->
+    @if (!loading() && totalRecords() > 0) {
+      <div class="pagination">
+        <div class="pagination-info">
+          Showing {{ startRecord }} to {{ endRecord }} of {{ totalRecords() }} records
+        </div>
+        <div class="pagination-controls">
+          <button
+            class="btn-page"
+            [disabled]="currentPage() === 1"
+            (click)="onPageChange(1)">
+            &laquo;
+          </button>
+          <button
+            class="btn-page"
+            [disabled]="currentPage() === 1"
+            (click)="onPageChange(currentPage() - 1)">
+            &lsaquo;
+          </button>
+          @for (p of visiblePages; track p) {
+            <button
+              class="btn-page"
+              [class.active]="p === currentPage()"
+              (click)="onPageChange(p)">
+              {{ p }}
+            </button>
+          }
+          <button
+            class="btn-page"
+            [disabled]="currentPage() === totalPages()"
+            (click)="onPageChange(currentPage() + 1)">
+            &rsaquo;
+          </button>
+          <button
+            class="btn-page"
+            [disabled]="currentPage() === totalPages()"
+            (click)="onPageChange(totalPages())">
+            &raquo;
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</div>

@@ -1,0 +1,592 @@
+<div class="agency-checker-container">
+  <!-- Header Title -->
+  <div class="page-header">
+    <div>
+      <h1><i class="fa-solid fa-stamp text-primary"></i> Agency Checker Inspection Studio</h1>
+      <p class="subtitle">Level-1 Quality Control: Verify document clarity, validate dynamic metadata, and approve or revert scanned files.</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-outline" (click)="loadMetrics(); loadAvailableQueue(); loadMyBucket();">
+        <i class="fa-solid fa-rotate"></i> Refresh Queue
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card purple">
+      <div class="kpi-icon"><i class="fa-solid fa-list-check"></i></div>
+      <div class="kpi-info">
+        <span class="kpi-label">Available Queue</span>
+        <span class="kpi-value">{{ metrics().availableQueueCount }}</span>
+      </div>
+    </div>
+
+    <div class="kpi-card blue">
+      <div class="kpi-icon"><i class="fa-solid fa-user-check"></i></div>
+      <div class="kpi-info">
+        <span class="kpi-label">My Bucket</span>
+        <span class="kpi-value">{{ metrics().myBucketCount }}</span>
+      </div>
+    </div>
+
+    <div class="kpi-card green">
+      <div class="kpi-icon"><i class="fa-solid fa-circle-check"></i></div>
+      <div class="kpi-info">
+        <span class="kpi-label">Approved Today</span>
+        <span class="kpi-value">{{ metrics().approvedTodayCount }}</span>
+      </div>
+    </div>
+
+    <div class="kpi-card red">
+      <div class="kpi-icon"><i class="fa-solid fa-rotate-left"></i></div>
+      <div class="kpi-info">
+        <span class="kpi-label">Reverted Today</span>
+        <span class="kpi-value">{{ metrics().rejectedTodayCount }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab Controls -->
+  <div class="tabs-bar">
+    <button
+      class="tab-btn"
+      [class.active]="activeTab() === 'available'"
+      (click)="setTab('available')"
+    >
+      <i class="fa-solid fa-inbox"></i> Available Queue ({{ availableTotal() }})
+    </button>
+    <button
+      class="tab-btn"
+      [class.active]="activeTab() === 'bucket'"
+      (click)="setTab('bucket')"
+    >
+      <i class="fa-solid fa-box-archive"></i> My Bucket ({{ bucketTotal() }})
+    </button>
+  </div>
+
+  <!-- Tab 1: Available Queue -->
+  @if (activeTab() === 'available') {
+    <div class="card queue-card">
+      <div class="card-header">
+        <div>
+          <h2>Unclaimed Pending Documents</h2>
+          <span class="text-muted text-sm">Documents submitted by Makers awaiting Level-1 Agency Checker QC.</span>
+        </div>
+        <div class="search-box">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input
+            type="text"
+            maxlength="100"
+            placeholder="Search by title, file name, or batch..."
+            [value]="availableSearch()"
+            (input)="availableSearch.set($any($event.target).value); loadAvailableQueue()"
+          />
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Doc ID</th>
+              <th>Document Details</th>
+              <th>Batch No.</th>
+              <th>Department</th>
+              <th>Pages (Scan/Exp)</th>
+              <th>Aging</th>
+              <th>Scanned By</th>
+              <th class="text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading()) {
+              <tr>
+                <td colspan="8" class="text-center py-4">
+                  <i class="fa-solid fa-spinner fa-spin"></i> Loading available documents...
+                </td>
+              </tr>
+            } @else if (availableItems().length === 0) {
+              <tr>
+                <td colspan="8" class="text-center py-4 text-muted">
+                  <div class="empty-state-cell">
+                    <i class="fa-solid fa-inbox text-muted mb-2" style="font-size: 2rem;"></i>
+                    <p>No unclaimed documents in the available queue right now.</p>
+                  </div>
+                </td>
+              </tr>
+            } @else {
+              @for (doc of availableItems(); track doc.documentId) {
+                <tr>
+                  <td><strong>#{{ doc.documentId }}</strong></td>
+                  <td>
+                    <div class="doc-title">{{ doc.title }}</div>
+                    <div class="doc-filename text-muted">{{ doc.filename }} ({{ doc.fileSizeBytes | fileSize }})</div>
+                  </td>
+                  <td><span class="badge badge-secondary">{{ doc.batchNumber || 'N/A' }}</span></td>
+                  <td><span class="dept-badge">{{ doc.departmentName || 'General' }}</span></td>
+                  <td>
+                    <span class="page-badge" [class.text-danger]="doc.expectedPageCount > 0 && doc.expectedPageCount !== doc.scannedPageCount">
+                      <i class="fa-solid fa-file-lines"></i> {{ doc.scannedPageCount }} / {{ doc.expectedPageCount || doc.scannedPageCount || 1 }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="aging-badge" [class.sla-breached]="doc.isSlaBreached">
+                      <i class="fa-regular fa-clock"></i> {{ doc.agingHours }} hrs
+                    </span>
+                  </td>
+                  <td>{{ doc.scannedByUserName || 'Operator' }}</td>
+                  <td class="text-right">
+                    <div class="action-buttons-inline">
+                      <button
+                        class="btn btn-outline btn-sm"
+                        title="Quick View Document"
+                        (click)="openStandaloneViewer(doc)"
+                      >
+                        <i class="fa-solid fa-eye"></i> View
+                      </button>
+                      <button
+                        class="btn btn-primary btn-sm"
+                        [disabled]="claimingId() === doc.documentId"
+                        (click)="claimDocument(doc)"
+                      >
+                        @if (claimingId() === doc.documentId) {
+                          <i class="fa-solid fa-spinner fa-spin"></i> Claiming...
+                        } @else {
+                          <i class="fa-solid fa-hand-pointer"></i> Pick Document
+                        }
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <!-- Tab 2: Personal Bucket -->
+  @if (activeTab() === 'bucket') {
+    <div class="card queue-card">
+      <div class="card-header">
+        <div>
+          <h2>My Assigned Bucket Documents</h2>
+          <span class="text-muted text-sm">Documents you have picked to conduct full Quality Control inspection.</span>
+        </div>
+        <div class="search-box">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input
+            type="text"
+            maxlength="100"
+            placeholder="Search my bucket..."
+            [value]="bucketSearch()"
+            (input)="bucketSearch.set($any($event.target).value); loadMyBucket()"
+          />
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Doc ID</th>
+              <th>Document Details</th>
+              <th>Batch No.</th>
+              <th>Department</th>
+              <th>Claimed At</th>
+              <th>Aging</th>
+              <th class="text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading()) {
+              <tr>
+                <td colspan="7" class="text-center py-4">
+                  <i class="fa-solid fa-spinner fa-spin"></i> Loading my bucket...
+                </td>
+              </tr>
+            } @else if (bucketItems().length === 0) {
+              <tr>
+                <td colspan="7" class="text-center py-4 text-muted">
+                  <div class="empty-state-cell">
+                    <i class="fa-solid fa-box-open text-muted mb-2" style="font-size: 2rem;"></i>
+                    <p>Your bucket is currently empty. Pick documents from the <strong>Available Queue</strong> tab above.</p>
+                  </div>
+                </td>
+              </tr>
+            } @else {
+              @for (doc of bucketItems(); track doc.documentId) {
+                <tr>
+                  <td><strong>#{{ doc.documentId }}</strong></td>
+                  <td>
+                    <div class="doc-title">{{ doc.title }}</div>
+                    <div class="doc-filename text-muted">{{ doc.filename }} ({{ doc.fileSizeBytes | fileSize }})</div>
+                  </td>
+                  <td><span class="badge badge-secondary">{{ doc.batchNumber || 'N/A' }}</span></td>
+                  <td><span class="dept-badge">{{ doc.departmentName || 'General' }}</span></td>
+                  <td>{{ doc.claimedAt | date:'medium' }}</td>
+                  <td>
+                    <span class="aging-badge">
+                      <i class="fa-regular fa-clock"></i> {{ doc.agingHours }} hrs
+                    </span>
+                  </td>
+                  <td class="text-right">
+                    <div class="action-buttons-inline">
+                      <button
+                        class="btn btn-outline btn-sm"
+                        title="Standalone Viewer"
+                        (click)="openStandaloneViewer(doc)"
+                      >
+                        <i class="fa-solid fa-eye"></i> View
+                      </button>
+                      <button class="btn btn-success btn-sm btn-review" (click)="openReviewModal(doc)">
+                        <i class="fa-solid fa-magnifying-glass-chart"></i> Review & QC
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>
+
+<!-- Executive Side-by-Side Quality Control & Metadata Inspection Modal -->
+@if (showReviewModal() && selectedDocument()) {
+  <div class="modal-backdrop">
+    <div class="modal-inspection-workspace">
+      <!-- Modal Workspace Top Header -->
+      <div class="inspection-header">
+        <div class="header-left">
+          <div class="doc-badge">Document #{{ selectedDocument()?.documentId }}</div>
+          <h2 class="doc-headline">{{ selectedDocument()?.title }}</h2>
+          <span class="dept-tag">{{ selectedDocument()?.departmentName || 'General' }}</span>
+        </div>
+        <div class="header-right">
+          <button class="btn btn-outline btn-sm" (click)="openStandaloneViewer(selectedDocument()!)" title="Open Fullscreen Viewer">
+            <i class="fa-solid fa-up-right-from-square"></i> Full Dialog Viewer
+          </button>
+          <button class="close-btn" (click)="closeReviewModal()" title="Close Inspection">&times;</button>
+        </div>
+      </div>
+
+      <!-- Main Dual-Pane Workspace -->
+      <div class="inspection-body">
+        <!-- Left Pane: Live Document Preview Viewport -->
+        <div class="preview-pane">
+          <!-- Viewport Toolbar -->
+          <div class="preview-toolbar">
+            <div class="toolbar-left">
+              <span class="toolbar-label">
+                <i class="fa-solid fa-file-lines"></i> Scanned Document Preview
+              </span>
+              @if (previewType() === 'image') {
+                <span class="zoom-badge">{{ zoomLevel() }}%</span>
+              }
+            </div>
+            <div class="toolbar-actions">
+              @if (previewType() === 'image') {
+                <button class="btn-icon" (click)="zoomIn()" title="Zoom In">
+                  <i class="fa-solid fa-magnifying-glass-plus"></i>
+                </button>
+                <button class="btn-icon" (click)="zoomOut()" title="Zoom Out">
+                  <i class="fa-solid fa-magnifying-glass-minus"></i>
+                </button>
+                <button class="btn-icon" (click)="rotateRight()" title="Rotate 90°">
+                  <i class="fa-solid fa-rotate-right"></i>
+                </button>
+                <button class="btn-icon" (click)="resetZoom()" title="Reset Zoom/Rotation">
+                  <i class="fa-solid fa-arrows-rotate"></i>
+                </button>
+              }
+              <button class="btn-icon" (click)="downloadCurrentDocument()" title="Download Original">
+                <i class="fa-solid fa-download"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Document Canvas Area -->
+          <div class="preview-canvas">
+            @if (loadingPreview()) {
+              <div class="preview-loader">
+                <i class="fa-solid fa-circle-notch fa-spin"></i>
+                <p>Loading authenticated document stream...</p>
+              </div>
+            } @else if (previewError()) {
+              <div class="preview-fallback">
+                <i class="fa-solid fa-file-circle-exclamation fallback-icon"></i>
+                <h3>Direct Preview Unavailable</h3>
+                <p>{{ previewError() }}</p>
+                <div class="fallback-actions">
+                  <button class="btn btn-primary btn-sm" (click)="openStandaloneViewer(selectedDocument()!)">
+                    <i class="fa-solid fa-eye"></i> Open in Document Viewer
+                  </button>
+                  <button class="btn btn-outline btn-sm" (click)="downloadCurrentDocument()">
+                    <i class="fa-solid fa-download"></i> Download File
+                  </button>
+                </div>
+              </div>
+            } @else if (previewType() === 'pdf') {
+              <iframe
+                [src]="safePdfUrl()"
+                class="pdf-iframe"
+                title="Document PDF Viewer"
+              ></iframe>
+            } @else if (previewType() === 'image') {
+              <div class="image-container">
+                <img
+                  [src]="safeImageUrl()"
+                  [style.transform]="'scale(' + (zoomLevel() / 100) + ') rotate(' + rotationAngle() + 'deg)'"
+                  alt="Scanned Document Image"
+                  class="preview-img"
+                />
+              </div>
+            } @else if (previewType() === 'text') {
+              <pre class="text-preview-box">{{ textContent() }}</pre>
+            } @else {
+              <div class="preview-fallback">
+                <i class="fa-solid fa-file-arrow-down fallback-icon"></i>
+                <h3>Binary File Preview</h3>
+                <p>This file format cannot be rendered directly inline. Please download or view in external viewer.</p>
+                <button class="btn btn-primary btn-sm" (click)="downloadCurrentDocument()">
+                  <i class="fa-solid fa-download"></i> Download {{ selectedDocument()?.filename }}
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Right Pane: Metadata & QC Verification Sidebar -->
+        <div class="inspection-pane">
+          <!-- Card 1: Core File Details -->
+          <div class="card-section">
+            <h4 class="section-title">
+              <i class="fa-solid fa-circle-info text-primary"></i> Core Document Index
+            </h4>
+            <div class="info-grid">
+              <div class="info-item">
+                <span class="info-key">File Name</span>
+                <span class="info-val text-break">{{ selectedDocument()?.filename }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-key">File Size</span>
+                <span class="info-val">{{ selectedDocument()?.fileSizeBytes | fileSize }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-key">Department</span>
+                <span class="info-val">{{ selectedDocument()?.departmentName || 'General' }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-key">Batch #</span>
+                <span class="info-val">{{ selectedDocument()?.batchNumber || 'N/A' }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-key">Scanned By</span>
+                <span class="info-val">{{ selectedDocument()?.scannedByUserName || 'Scanning Operator' }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-key">Scanned Date</span>
+                <span class="info-val">{{ selectedDocument()?.scannedAt | date:'mediumDate' }}</span>
+              </div>
+              @if (selectedDocSummary()?.fileNumber) {
+                <div class="info-item full-width">
+                  <span class="info-key">File Number</span>
+                  <span class="info-val file-num-val">{{ selectedDocSummary()?.fileNumber }}</span>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Card 2: Dynamic Category Metadata Entered by Maker -->
+          <div class="card-section">
+            <div class="section-header-row">
+              <h4 class="section-title">
+                <i class="fa-solid fa-tags text-indigo"></i> Category Metadata Fields
+              </h4>
+              <span class="badge-count">{{ metadataFields().length }} fields</span>
+            </div>
+
+            @if (loadingMetadata()) {
+              <div class="metadata-loader">
+                <i class="fa-solid fa-circle-notch fa-spin"></i>
+                <span>Loading dynamic metadata definition...</span>
+              </div>
+            } @else if (metadataFields().length === 0) {
+              <div class="empty-metadata-box">
+                <i class="fa-regular fa-folder-open text-muted"></i>
+                <p>No category-specific dynamic metadata fields are registered for this document.</p>
+              </div>
+            } @else {
+              <div class="metadata-table-wrapper">
+                <table class="metadata-table">
+                  <thead>
+                    <tr>
+                      <th>Field Label</th>
+                      <th>Entered Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (field of metadataFields(); track field.metadataFieldId) {
+                      <tr>
+                        <td class="field-label-cell">
+                          <span class="field-name">{{ field.fieldLabel }}</span>
+                          @if (field.isRequired) {
+                            <span class="required-star" title="Mandatory Field">*</span>
+                          }
+                          <small class="field-type-tag">{{ field.dataType }}</small>
+                        </td>
+                        <td class="field-value-cell">
+                          @if (field.currentValue !== null && field.currentValue !== undefined && field.currentValue !== '') {
+                            @if (field.dataType === 'boolean') {
+                              <span class="badge" [class.badge-success]="field.currentValue === 'true'" [class.badge-secondary]="field.currentValue !== 'true'">
+                                {{ field.currentValue === 'true' ? 'YES' : 'NO' }}
+                              </span>
+                            } @else if (field.dataType === 'date') {
+                              <span class="meta-val date-val">
+                                <i class="fa-regular fa-calendar"></i> {{ field.currentValue }}
+                              </span>
+                            } @else {
+                              <span class="meta-val">{{ field.currentValue }}</span>
+                            }
+                          } @else {
+                            <span class="text-muted fst-italic">-- Not Provided --</span>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+
+          <!-- Card 3: QC Verification Checklist & Review Form -->
+          <form [formGroup]="reviewForm" (ngSubmit)="submitReview()" class="qc-form">
+            <div class="card-section checklist-card">
+              <h4 class="section-title">
+                <i class="fa-solid fa-clipboard-check text-success"></i> Level-1 Quality Checklist
+              </h4>
+              <div class="checkbox-list">
+                <label class="check-item">
+                  <input type="checkbox" formControlName="isLegible" />
+                  <span class="check-text">
+                    <strong>Image Clarity & Legibility:</strong>
+                    Document text, stamps, and signatures are crisp and readable.
+                  </span>
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" formControlName="isPageCountMatched" />
+                  <span class="check-text">
+                    <strong>Page Count Match:</strong>
+                    Scanned pages ({{ selectedDocument()?.scannedPageCount }}) match expected total ({{ selectedDocument()?.expectedPageCount || selectedDocument()?.scannedPageCount || 1 }}).
+                  </span>
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" formControlName="isMarginAligned" />
+                  <span class="check-text">
+                    <strong>Margin & Orientation:</strong>
+                    Pages are upright, de-skewed, and not cut off on borders.
+                  </span>
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" formControlName="isComplete" />
+                  <span class="check-text">
+                    <strong>Completeness:</strong>
+                    No blank pages or missing attachments detected.
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Decision Cards -->
+            <div class="card-section decision-card">
+              <h4 class="section-title">
+                <i class="fa-solid fa-gavel text-primary"></i> Final QC Decision
+              </h4>
+              <div class="decision-radios">
+                <label class="radio-option approve" [class.selected]="reviewForm.value.decision === 'approve'">
+                  <input type="radio" value="approve" formControlName="decision" />
+                  <div class="radio-content">
+                    <div class="radio-icon"><i class="fa-solid fa-circle-check"></i></div>
+                    <div>
+                      <div class="radio-title">Approve Document</div>
+                      <div class="radio-desc">Pass to Department Checker for Level-2 Verification</div>
+                    </div>
+                  </div>
+                </label>
+
+                <label class="radio-option reject" [class.selected]="reviewForm.value.decision === 'reject'">
+                  <input type="radio" value="reject" formControlName="decision" />
+                  <div class="radio-content">
+                    <div class="radio-icon"><i class="fa-solid fa-rotate-left"></i></div>
+                    <div>
+                      <div class="radio-title">Revert Document</div>
+                      <div class="radio-desc">Revert to Scanning Team for re-scan or correction</div>
+                    </div>
+                  </div>
+                </label>
+              </div>
+
+              <!-- Rejection Category dropdown (if decision === 'reject') -->
+              @if (reviewForm.value.decision === 'reject') {
+                <div class="form-group reject-box animate-fade-in">
+                  <label class="form-label text-danger">
+                    <strong>Reversion Reason (Mandatory):</strong>
+                  </label>
+                  <select formControlName="rejectionCategory" class="form-select">
+                    <option value="">-- Select Reversion Reason --</option>
+                    @for (cat of rejectionCategories; track cat.value) {
+                      <option [value]="cat.value">{{ cat.label }}</option>
+                    }
+                  </select>
+                </div>
+              }
+
+              <!-- Remarks -->
+              <div class="form-group mt-3">
+                <label class="form-label">
+                  <strong>Inspection Notes / Remarks:</strong>
+                  @if (reviewForm.value.decision === 'reject') {
+                    <span class="text-danger">*</span>
+                  }
+                </label>
+                <textarea
+                  formControlName="remarks"
+                  class="form-control"
+                  rows="3"
+                  maxlength="1000"
+                  placeholder="Enter quality remarks, page mismatch details, or rework instructions..."
+                ></textarea>
+              </div>
+            </div>
+
+            <!-- Modal Action Footer -->
+            <div class="workspace-footer">
+              <button type="button" class="btn btn-outline" (click)="closeReviewModal()">Cancel</button>
+              <button
+                type="submit"
+                class="btn"
+                [class.btn-success]="reviewForm.value.decision === 'approve'"
+                [class.btn-danger]="reviewForm.value.decision === 'reject'"
+                [disabled]="reviewing() || reviewForm.invalid"
+              >
+                @if (reviewing()) {
+                  <i class="fa-solid fa-spinner fa-spin"></i> Submitting...
+                } @else if (reviewForm.value.decision === 'approve') {
+                  <i class="fa-solid fa-check-double"></i> Confirm & Pass to Dept QC
+                } @else {
+                  <i class="fa-solid fa-rotate-left"></i> Confirm Revert
+                }
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+}

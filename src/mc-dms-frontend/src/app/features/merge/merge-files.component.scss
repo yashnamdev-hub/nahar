@@ -1,0 +1,349 @@
+@use '../../../styles/variables' as *;
+
+.merge-files-page {
+  padding: $spacing-lg;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+// Page Header
+.page-header {
+  margin-bottom: $spacing-lg;
+
+  .page-title {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: $text-primary;
+    margin: 0 0 $spacing-xs;
+  }
+
+  .page-subtitle {
+    font-size: 0.875rem;
+    color: $text-secondary;
+    margin: 0;
+  }
+}
+
+// Cards
+.card {
+  background: $bg-card;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-md;
+  padding: $spacing-lg;
+  margin-bottom: $spacing-md;
+}
+
+.card-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: $text-primary;
+  margin: 0 0 $spacing-xs;
+}
+
+.card-description {
+  font-size: 0.875rem;
+  color: $text-secondary;
+  margin: 0 0 $spacing-md;
+}
+
+// Form elements
+.form-group {
+  margin-bottom: $spacing-md;
+}
+
+.form-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: $text-primary;
+  margin-bottom: $spacing-xs;
+}
+
+.form-textarea {
+  width: 100%;
+  padding: $spacing-sm $spacing-md;
+  border: 1px solid $border-default;
+  border-radius: $radius-md;
+  font-size: 0.875rem;
+  font-family: 'Courier New', monospace;
+  color: $text-primary;
+  background: $bg-card;
+  resize: vertical;
+  min-height: 120px;
+  transition: border-color 0.2s;
+
+  &:focus {
+    outline: none;
+    border-color: $accent-blue;
+    box-shadow: 0 0 0 3px rgba($accent-blue, 0.1);
+  }
+
+  &:disabled {
+    background: $bg-page;
+    cursor: not-allowed;
+  }
+
+  &::placeholder {
+    color: $text-muted;
+  }
+}
+
+.form-input {
+  width: 100%;
+  padding: $spacing-sm $spacing-md;
+  border: 1px solid $border-default;
+  border-radius: $radius-md;
+  font-size: 0.875rem;
+  color: $text-primary;
+  background: $bg-card;
+  transition: border-color 0.2s;
+
+  &:focus {
+    outline: none;
+    border-color: $accent-blue;
+    box-shadow: 0 0 0 3px rgba($accent-blue, 0.1);
+  }
+
+  &:disabled {
+    background: $bg-page;
+    cursor: not-allowed;
+  }
+
+  &::placeholder {
+    color: $text-muted;
+  }
+}
+
+// Actions
+.form-actions {
+  display: flex;
+  gap: $spacing-sm;
+  margin-top: $spacing-md;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: $spacing-sm $spacing-lg;
+  border-radius: $radius-md;
+  font-size: 0.875rem;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.2s, opacity 0.2s;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.btn-primary {
+  background-color: $primary-navy;
+  color: $text-inverse;
+
+  &:hover:not(:disabled) {
+    background-color: $primary-navy-light;
+  }
+}
+
+.btn-secondary {
+  background-color: $bg-page;
+  color: $text-primary;
+  border: 1px solid $border-default;
+
+  &:hover:not(:disabled) {
+    background-color: $border-default;
+  }
+}
+
+// Reorder File List
+.file-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-sm $spacing-md;
+  border: 1px solid $border-default;
+  border-radius: $radius-md;
+  margin-bottom: $spacing-xs;
+  background: $bg-page;
+  transition: background-color 0.15s;
+
+  &:hover {
+    background: $border-light;
+  }
+}
+
+.file-index {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: $primary-navy;
+  color: $text-inverse;
+  border-radius: $radius-full;
+  font-size: 0.75rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.file-id {
+  flex: 1;
+  font-family: 'Courier New', monospace;
+  font-size: 0.8rem;
+  color: $text-primary;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-actions {
+  display: flex;
+  gap: $spacing-xs;
+  flex-shrink: 0;
+}
+
+.btn-icon {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: $bg-card;
+  border: 1px solid $border-default;
+  border-radius: $radius-sm;
+  cursor: pointer;
+  font-size: 0.75rem;
+  color: $text-secondary;
+  transition: background-color 0.15s, color 0.15s;
+
+  &:hover:not(:disabled) {
+    background: $accent-blue;
+    color: $text-inverse;
+    border-color: $accent-blue;
+  }
+
+  &:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+}
+
+.btn-icon-danger {
+  font-size: 1rem;
+
+  &:hover:not(:disabled) {
+    background: $status-rejected;
+    color: $text-inverse;
+    border-color: $status-rejected;
+  }
+}
+
+// Error state
+.error-card {
+  border-left: 4px solid $status-rejected;
+  text-align: center;
+
+  .error-icon {
+    font-size: 2rem;
+    color: $status-rejected;
+    margin-bottom: $spacing-sm;
+  }
+
+  .error-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: $text-primary;
+    margin: 0 0 $spacing-xs;
+  }
+
+  .error-message {
+    font-size: 0.875rem;
+    color: $text-secondary;
+    margin: 0 0 $spacing-md;
+  }
+}
+
+// Success state
+.success-card {
+  border-left: 4px solid $status-active;
+  text-align: center;
+
+  .success-icon {
+    font-size: 2rem;
+    color: $status-active;
+    margin-bottom: $spacing-sm;
+  }
+
+  .success-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: $text-primary;
+    margin: 0 0 $spacing-md;
+  }
+}
+
+.result-details {
+  text-align: left;
+  background: $bg-page;
+  border-radius: $radius-md;
+  padding: $spacing-md;
+  margin-bottom: $spacing-md;
+}
+
+.result-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: $spacing-xs 0;
+
+  & + .result-row {
+    border-top: 1px solid $border-default;
+  }
+}
+
+.result-label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: $text-secondary;
+}
+
+.result-value {
+  font-size: 0.8rem;
+  font-family: 'Courier New', monospace;
+  color: $text-primary;
+  word-break: break-all;
+}
+
+.result-actions {
+  margin-top: $spacing-md;
+}
+
+// Info card
+.info-card {
+  background: $bg-page;
+  border: 1px solid $border-default;
+  box-shadow: none;
+
+  .info-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: $text-primary;
+    margin: 0 0 $spacing-xs;
+  }
+
+  .info-text {
+    font-size: 0.8rem;
+    color: $text-secondary;
+    margin: 0;
+    line-height: 1.5;
+  }
+}

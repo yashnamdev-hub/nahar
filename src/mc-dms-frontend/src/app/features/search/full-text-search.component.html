@@ -1,0 +1,257 @@
+<div class="search-page">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <h1 class="page-title">Full-Text Search</h1>
+      <p class="page-subtitle">
+        Search across all document content including Gurmukhi (Punjabi) text and OCR-extracted content.
+      </p>
+    </div>
+  </div>
+
+  <!-- Search Bar -->
+  <div class="search-bar-container">
+    <div class="search-input-wrapper">
+      <i class="fa-solid fa-magnifying-glass search-icon" aria-hidden="true"></i>
+      <input
+        type="text"
+        class="search-input"
+        maxlength="100"
+        appTrimOnBlur
+        placeholder="Search documents by content, title, or tags..."
+        [value]="searchQuery()"
+        (input)="onSearchInput($event)"
+        (keydown.enter)="onSearchSubmit()"
+        aria-label="Search documents"
+      />
+      <button
+        class="btn-filters"
+        (click)="toggleFilters()"
+        [class.active]="showFilters()"
+        aria-label="Toggle filters"
+      >
+        <i class="fa-solid fa-sliders filter-icon" aria-hidden="true"></i>
+        Filters
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Content Area -->
+  <div class="search-content" [class.filters-hidden]="!showFilters()">
+    <!-- Left Sidebar Filters -->
+    @if (showFilters()) {
+      <aside class="filters-sidebar" role="complementary" aria-label="Search filters">
+        <div class="filters-header">
+          <h3>Filters</h3>
+          <button class="btn-clear" (click)="clearFilters()">Clear All</button>
+        </div>
+
+        <!-- Category Filter -->
+        <div class="filter-group">
+          <label class="filter-label" for="category-filter">Category</label>
+          <select
+            id="category-filter"
+            class="filter-select"
+            [ngModel]="selectedCategory()"
+            (ngModelChange)="onCategoryChange($event)"
+          >
+            @for (cat of categories(); track cat.value) {
+              <option [value]="cat.value">{{ cat.label }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Status Filter -->
+        <div class="filter-group">
+          <label class="filter-label" for="status-filter">Status</label>
+          <select
+            id="status-filter"
+            class="filter-select"
+            [ngModel]="selectedStatus()"
+            (ngModelChange)="onStatusChange($event)"
+          >
+            @for (opt of statusOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- File Type Filter -->
+        <div class="filter-group">
+          <label class="filter-label" for="filetype-filter">File Type</label>
+          <select
+            id="filetype-filter"
+            class="filter-select"
+            [ngModel]="selectedFileType()"
+            (ngModelChange)="onFileTypeChange($event)"
+          >
+            @for (opt of fileTypeOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Date Range -->
+        <div class="filter-group">
+          <label class="filter-label">Date Range</label>
+          <div class="date-range">
+            <input
+              type="date"
+              class="filter-input"
+              placeholder="From"
+              [ngModel]="fromDate()"
+              (ngModelChange)="onFromDateChange($event)"
+              aria-label="From date"
+            />
+            <input
+              type="date"
+              class="filter-input"
+              placeholder="To"
+              [ngModel]="toDate()"
+              (ngModelChange)="onToDateChange($event)"
+              aria-label="To date"
+            />
+          </div>
+        </div>
+      </aside>
+    }
+
+    <!-- Search Results -->
+    <main class="results-section" role="main">
+      <!-- Results Header -->
+      @if (hasSearched()) {
+        <div class="results-header">
+          <span class="results-count">
+            {{ totalCount() }} result{{ totalCount() !== 1 ? 's' : '' }} found
+          </span>
+          <div class="sort-wrapper">
+            <label for="sort-select" class="sort-label">Sort by:</label>
+            <select
+              id="sort-select"
+              class="sort-select"
+              [ngModel]="selectedSort()"
+              (ngModelChange)="onSortChange($event)"
+            >
+              @for (opt of sortOptions; track opt.value) {
+                <option [value]="opt.value">{{ opt.label }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      }
+
+      <!-- Loading State -->
+      @if (loading()) {
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <p>Searching documents...</p>
+        </div>
+      }
+
+      <!-- Results List -->
+      @if (!loading() && hasResults()) {
+        <div class="results-list">
+          @for (result of results(); track result.id) {
+            <article class="result-card">
+              <div class="result-card-header">
+                <div class="result-badges">
+                  <span class="file-type-badge" [class]="getFileTypeBadgeClass(result.fileExtension)">
+                    {{ result.fileExtension.toUpperCase().replace('.', '') }}
+                  </span>
+                  <app-status-badge [status]="$any(result.status)"></app-status-badge>
+                  <app-category-badge
+                    [label]="result.category"
+                    [backgroundColor]="result.categoryColor || '#3B82F6'"
+                  ></app-category-badge>
+                </div>
+                <button
+                  class="btn-view"
+                  (click)="viewDocument(result)"
+                  [attr.aria-label]="'View document ' + result.title"
+                >
+                  View
+                </button>
+              </div>
+
+              <h3 class="result-title">{{ result.title }}</h3>
+
+              <p
+                class="result-snippet"
+                [innerHTML]="result.highlightedSnippet || result.contentSnippet"
+              ></p>
+
+              @if (result.tags.length > 0) {
+                <div class="result-tags">
+                  @for (tag of result.tags; track tag) {
+                    <span class="tag">{{ tag }}</span>
+                  }
+                </div>
+              }
+
+              <div class="result-meta">
+                <span class="meta-item">
+                  <span class="meta-icon">📅</span>
+                  {{ result.uploadedAt | date: 'mediumDate' }}
+                </span>
+                <span class="meta-item">
+                  <span class="meta-icon">👤</span>
+                  {{ result.uploadedBy }}
+                </span>
+                <span class="meta-item">
+                  <span class="meta-icon">📦</span>
+                  {{ result.fileSizeBytes | fileSize }}
+                </span>
+              </div>
+            </article>
+          }
+        </div>
+
+        <!-- Pagination -->
+        @if (totalPages() > 1) {
+          <nav class="pagination" aria-label="Search results pagination">
+            <button
+              class="pagination-btn"
+              [disabled]="currentPage() === 1"
+              (click)="onPageChange(currentPage() - 1)"
+              aria-label="Previous page"
+            >
+              ← Previous
+            </button>
+            <span class="pagination-info">
+              Page {{ currentPage() }} of {{ totalPages() }}
+            </span>
+            <button
+              class="pagination-btn"
+              [disabled]="currentPage() === totalPages()"
+              (click)="onPageChange(currentPage() + 1)"
+              aria-label="Next page"
+            >
+              Next →
+            </button>
+          </nav>
+        }
+      }
+
+      <!-- No Results State -->
+      @if (!loading() && hasSearched() && !hasResults()) {
+        <div class="empty-state">
+          <div class="empty-icon">🔍</div>
+          <h3>No results found</h3>
+          <p>Try adjusting your search query or filters to find what you're looking for.</p>
+        </div>
+      }
+
+      <!-- Initial State -->
+      @if (!hasSearched() && !loading()) {
+        <div class="initial-state">
+          <div class="initial-icon">📚</div>
+          <h3>Search Documents</h3>
+          <p>
+            Enter a search query to find documents by content, title, or tags.
+            Supports English and Punjabi (Gurmukhi) text search across OCR-extracted content.
+          </p>
+        </div>
+      }
+    </main>
+  </div>
+</div>

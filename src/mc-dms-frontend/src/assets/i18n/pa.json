@@ -1,0 +1,533 @@
+{
+  "app": {
+    "name": "ਨਾਹਰ ਡਿਵੈਲਪਰਜ਼ ਡੀ.ਐਮ.ਐਸ",
+    "tagline": "ਦਸਤਾਵੇਜ਼ ਪ੍ਰਬੰਧਨ ਸਿਸਟਮ",
+    "copyright": "ਨਾਹਰ ਡਿਵੈਲਪਰਜ਼"
+  },
+  "topbar": {
+    "systemOnline": "ਸਿਸਟਮ ਔਨਲਾਈਨ",
+    "systemOffline": "ਸਿਸਟਮ ਔਫਲਾਈਨ",
+    "notifications": "ਸੂਚਨਾਵਾਂ",
+    "switchLanguage": "ਭਾਸ਼ਾ ਬਦਲੋ"
+  },
+  "auth": {
+    "login": "ਲੌਗਇਨ",
+    "logout": "ਲੌਗਆਊਟ",
+    "username": "ਉਪਭੋਗਤਾ ਨਾਮ",
+    "password": "ਪਾਸਵਰਡ",
+    "accessRecords": "ਰਿਕਾਰਡ ਐਕਸੈਸ ਕਰੋ",
+    "twoFactor": "ਦੋ-ਕਾਰਕ ਤਸਦੀਕ",
+    "twoFactorSubtitle": "ਤੁਹਾਡੇ ਰਜਿਸਟਰਡ ਸੰਪਰਕ 'ਤੇ ਇੱਕ ਤਸਦੀਕ ਕੋਡ ਭੇਜਿਆ ਗਿਆ ਹੈ",
+    "verifyCode": "ਕੋਡ ਤਸਦੀਕ ਕਰੋ",
+    "resendCode": "ਕੋਡ ਦੁਬਾਰਾ ਭੇਜੋ",
+    "differentAccount": "ਕੋਈ ਹੋਰ ਖਾਤਾ ਵਰਤੋ",
+    "locked": "ਖਾਤਾ ਲੌਕ ਹੋ ਗਿਆ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ 30 ਮਿੰਟ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+    "invalidCredentials": "ਅਵੈਧ ਪ੍ਰਮਾਣ ਪੱਤਰ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+    "invalidCode": "ਅਵੈਧ ਤਸਦੀਕ ਕੋਡ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+    "codeExpired": "ਤਸਦੀਕ ਕੋਡ ਮਿਆਦ ਪੁੱਗ ਗਈ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਨਵਾਂ ਕੋਡ ਮੰਗੋ।",
+    "changePassword": "ਪਾਸਵਰਡ ਬਦਲੋ",
+    "currentPassword": "ਮੌਜੂਦਾ ਪਾਸਵਰਡ",
+    "newPassword": "ਨਵਾਂ ਪਾਸਵਰਡ",
+    "confirmPassword": "ਪਾਸਵਰਡ ਪੁਸ਼ਟੀ ਕਰੋ",
+    "passwordChanged": "ਪਾਸਵਰਡ ਸਫਲਤਾਪੂਰਵਕ ਬਦਲ ਦਿੱਤਾ ਗਿਆ।",
+    "passwordExpired": "ਤੁਹਾਡੇ ਪਾਸਵਰਡ ਦੀ ਮਿਆਦ ਪੁੱਗ ਗਈ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਨਵਾਂ ਪਾਸਵਰਡ ਸੈੱਟ ਕਰੋ।",
+    "passwordRequirements": "ਘੱਟੋ-ਘੱਟ 8 ਅੱਖਰ, ਵੱਡੇ ਅੱਖਰ, ਛੋਟੇ ਅੱਖਰ, ਨੰਬਰ ਅਤੇ ਵਿਸ਼ੇਸ਼ ਅੱਖਰ ਸ਼ਾਮਲ।",
+    "sessionExpired": "ਤੁਹਾਡਾ ਸੈਸ਼ਨ ਮਿਆਦ ਪੁੱਗ ਗਈ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਲੌਗਇਨ ਕਰੋ।",
+    "featureHighlight1": "ਸੁਰੱਖਿਅਤ ਦਸਤਾਵੇਜ਼ ਸਟੋਰੇਜ",
+    "featureHighlight2": "AI-ਸੰਚਾਲਿਤ ਵਰਗੀਕਰਨ",
+    "featureHighlight3": "ਦੋਭਾਸ਼ੀ OCR ਸਹਾਇਤਾ",
+    "featureHighlight4": "ਭੂਮਿਕਾ-ਅਧਾਰਿਤ ਪਹੁੰਚ ਨਿਯੰਤਰਣ"
+  },
+  "sidebar": {
+    "dashboard": "ਡੈਸ਼ਬੋਰਡ",
+    "documents": "ਦਸਤਾਵੇਜ਼ ਰਜਿਸਟਰ",
+    "upload": "ਦਸਤਾਵੇਜ਼ ਅੱਪਲੋਡ ਕਰੋ",
+    "search": "ਪੂਰਾ ਟੈਕਸਟ ਖੋਜ",
+    "deeds": "ਡੀਡ ਰਜਿਸਟਰ",
+    "categories": "ਸ਼੍ਰੇਣੀਆਂ",
+    "attendance": "ਹਾਜ਼ਰੀ",
+    "aiProcessing": "AI ਦਸਤਾਵੇਜ਼ ਪ੍ਰੋਸੈਸਿੰਗ",
+    "ocr": "ਬਹੁ-ਭਾਸ਼ਾਈ OCR",
+    "whatsapp": "ਵਟਸਐਪ ਹੱਬ",
+    "merge": "ਫਾਈਲਾਂ ਮਿਲਾਓ",
+    "ipWhitelist": "IP ਵ੍ਹਾਈਟਲਿਸਟ",
+    "users": "ਉਪਭੋਗਤਾ ਪ੍ਰਬੰਧਨ",
+    "settings": "ਸੈਟਿੰਗਾਂ",
+    "workflow": "ਮਨਜ਼ੂਰੀ ਵਰਕਫਲੋ",
+    "reports": "ਰਿਪੋਰਟਾਂ",
+    "batch": "ਬੈਚ ਪ੍ਰੋਸੈਸਿੰਗ",
+    "trash": "ਰੱਦੀ",
+    "agencyChecker": "ਏਜੰਸੀ ਚੈਕਰ ਕਤਾਰ",
+    "deptAdmin": "ਵਿਭਾਗ ਵੰਡ ਕਤਾਰ",
+    "deptChecker": "ਵਿਭਾਗ ਪੜਤਾਲ ਕਤਾਰ",
+    "supervisorIndexing": "ਦਸਤਾਵੇਜ਼ ਪ੍ਰਾਪਤੀ",
+    "guidelines": "ਸਕੈਨਿੰਗ ਦਿਸ਼ਾ-ਨਿਰਦੇਸ਼",
+    "metadataEntry": "ਡਾਇਨਾਮਿਕ ਮੈਟਾਡੇਟਾ"
+  },
+  "dashboard": {
+    "title": "ਡੈਸ਼ਬੋਰਡ",
+    "subtitle": "ਸਿਸਟਮ ਸੰਖੇਪ ਅਤੇ ਵਿਸ਼ਲੇਸ਼ਣ",
+    "totalDocuments": "ਕੁੱਲ ਦਸਤਾਵੇਜ਼",
+    "storageUsed": "ਵਰਤੀ ਗਈ ਸਟੋਰੇਜ",
+    "activeDocs": "ਸਰਗਰਮ ਦਸਤਾਵੇਜ਼",
+    "deedRegister": "ਡੀਡ ਰਜਿਸਟਰ",
+    "categories": "ਸ਼੍ਰੇਣੀਆਂ",
+    "presentToday": "ਅੱਜ ਮੌਜੂਦ",
+    "recentActivity": "ਤਾਜ਼ਾ ਗਤੀਵਿਧੀ",
+    "byFileType": "ਫਾਈਲ ਕਿਸਮ ਅਨੁਸਾਰ",
+    "spaceByType": "ਕਿਸਮ ਅਨੁਸਾਰ ਥਾਂ",
+    "monthlyUploads": "ਮਹੀਨਾਵਾਰ ਅੱਪਲੋਡ (ਪਿਛਲੇ 12 ਮਹੀਨੇ)",
+    "uploadsByStaff": "ਸਟਾਫ ਦੁਆਰਾ ਅੱਪਲੋਡ",
+    "documentStatus": "ਦਸਤਾਵੇਜ਼ ਸਥਿਤੀ",
+    "pendingReview": "ਸਮੀਖਿਆ ਅਧੀਨ",
+    "archived": "ਪੁਰਾਲੇਖ"
+  },
+  "documents": {
+    "title": "ਦਸਤਾਵੇਜ਼ ਰਜਿਸਟਰ",
+    "subtitle": "ਸਰਕਾਰੀ ਰਿਕਾਰਡਾਂ ਦੀ ਖੋਜ ਅਤੇ ਪ੍ਰਬੰਧਨ।",
+    "upload": "ਦਸਤਾਵੇਜ਼ ਅੱਪਲੋਡ ਕਰੋ",
+    "uploadTitle": "ਦਸਤਾਵੇਜ਼ ਅੱਪਲੋਡ ਕਰੋ",
+    "uploadSubtitle": "ਸਿਸਟਮ ਵਿੱਚ ਇੱਕ ਨਵਾਂ ਦਸਤਾਵੇਜ਼ ਦਰਜ ਕਰੋ।",
+    "allCategories": "ਸਾਰੀਆਂ ਸ਼੍ਰੇਣੀਆਂ",
+    "allStatus": "ਸਾਰੀ ਸਥਿਤੀ",
+    "searchPlaceholder": "ਸਿਰਲੇਖ, ਫਾਈਲ ਨਾਮ, ਜਾਂ ਟੈਗ ਦੁਆਰਾ ਖੋਜੋ...",
+    "actions": "ਕਾਰਵਾਈਆਂ",
+    "view": "ਵੇਖੋ",
+    "share": "ਸਾਂਝਾ ਕਰੋ",
+    "comment": "ਟਿੱਪਣੀ",
+    "download": "ਡਾਊਨਲੋਡ ਕਰੋ",
+    "delete": "ਮਿਟਾਓ",
+    "restore": "ਬਹਾਲ ਕਰੋ",
+    "permanentDelete": "ਸਥਾਈ ਮਿਟਾਓ",
+    "columns": {
+      "document": "ਦਸਤਾਵੇਜ਼",
+      "category": "ਸ਼੍ਰੇਣੀ",
+      "status": "ਸਥਿਤੀ",
+      "date": "ਮਿਤੀ",
+      "actions": "ਕਾਰਵਾਈਆਂ"
+    },
+    "form": {
+      "title": "ਦਸਤਾਵੇਜ਼ ਸਿਰਲੇਖ",
+      "titlePa": "ਦਸਤਾਵੇਜ਼ ਸਿਰਲੇਖ (ਪੰਜਾਬੀ)",
+      "category": "ਸ਼੍ਰੇਣੀ",
+      "tags": "ਟੈਗ (ਕਾਮੇ ਨਾਲ ਵੱਖ ਕਰੋ)",
+      "description": "ਵੇਰਵਾ",
+      "descriptionPa": "ਵੇਰਵਾ (ਪੰਜਾਬੀ)",
+      "extractedText": "ਕੱਢਿਆ ਟੈਕਸਟ (OCR)",
+      "dropZone": "ਫਾਈਲ ਇੱਥੇ ਡ੍ਰੈਗ ਅਤੇ ਡ੍ਰੌਪ ਕਰੋ, ਜਾਂ ਬ੍ਰਾਊਜ਼ ਕਰਨ ਲਈ ਕਲਿੱਕ ਕਰੋ",
+      "dropZoneHint": "ਸਮਰਥਿਤ: PDF, DOCX, JPG, PNG, TIFF (ਵੱਧ ਤੋਂ ਵੱਧ 2 GB)",
+      "registerDocument": "ਦਸਤਾਵੇਜ਼ ਦਰਜ ਕਰੋ",
+      "encryptionPolicy": "ਦਸਤਾਵੇਜ਼ ਏਨਕ੍ਰਿਪਸ਼ਨ ਨੀਤੀ",
+      "encryptionNote": "ਸਾਰੇ ਦਸਤਾਵੇਜ਼ AES-256 ਨਾਲ ਸਟੋਰੇਜ ਵਿੱਚ ਏਨਕ੍ਰਿਪਟ ਕੀਤੇ ਜਾਂਦੇ ਹਨ ਅਤੇ TLS 1.3 ਨਾਲ ਟ੍ਰਾਂਸਫਰ ਵਿੱਚ ਸੁਰੱਖਿਅਤ ਹਨ।"
+    },
+    "validation": {
+      "titleRequired": "ਦਸਤਾਵੇਜ਼ ਸਿਰਲੇਖ ਲੋੜੀਂਦਾ ਹੈ।",
+      "categoryRequired": "ਸ਼੍ਰੇਣੀ ਲੋੜੀਂਦੀ ਹੈ।",
+      "fileRequired": "ਕਿਰਪਾ ਕਰਕੇ ਅੱਪਲੋਡ ਕਰਨ ਲਈ ਇੱਕ ਫਾਈਲ ਚੁਣੋ।",
+      "fileTooLarge": "ਫਾਈਲ ਦਾ ਆਕਾਰ 2 GB ਦੀ ਵੱਧ ਤੋਂ ਵੱਧ ਸੀਮਾ ਤੋਂ ਵੱਧ ਹੈ।",
+      "invalidFormat": "ਅਸਮਰਥਿਤ ਫਾਈਲ ਫਾਰਮੈਟ। ਕਿਰਪਾ ਕਰਕੇ PDF, DOCX, JPG, PNG, ਜਾਂ TIFF ਵਰਤੋ।"
+    },
+    "messages": {
+      "uploadSuccess": "ਦਸਤਾਵੇਜ਼ ਸਫਲਤਾਪੂਰਵਕ ਅੱਪਲੋਡ ਹੋਇਆ।",
+      "deleteSuccess": "ਦਸਤਾਵੇਜ਼ ਰੱਦੀ ਵਿੱਚ ਭੇਜਿਆ ਗਿਆ।",
+      "restoreSuccess": "ਦਸਤਾਵੇਜ਼ ਸਫਲਤਾਪੂਰਵਕ ਬਹਾਲ ਕੀਤਾ ਗਿਆ।",
+      "permanentDeleteSuccess": "ਦਸਤਾਵੇਜ਼ ਸਥਾਈ ਤੌਰ 'ਤੇ ਮਿਟਾਇਆ ਗਿਆ।",
+      "shareSuccess": "ਸ਼ੇਅਰ ਲਿੰਕ ਸਫਲਤਾਪੂਰਵਕ ਬਣਾਈ ਗਈ।"
+    }
+  },
+  "search": {
+    "title": "ਪੂਰਾ ਟੈਕਸਟ ਖੋਜ",
+    "subtitle": "ਗੁਰਮੁਖੀ (ਪੰਜਾਬੀ) ਟੈਕਸਟ ਅਤੇ OCR-ਐਕਸਟ੍ਰੈਕਟ ਕੀਤੀ ਸਮੱਗਰੀ ਸਮੇਤ ਸਾਰੀ ਦਸਤਾਵੇਜ਼ ਸਮੱਗਰੀ ਵਿੱਚ ਖੋਜੋ।",
+    "placeholder": "ਦਸਤਾਵੇਜ਼ ਖੋਜੋ...",
+    "filters": "ਫਿਲਟਰ",
+    "category": "ਸ਼੍ਰੇਣੀ",
+    "status": "ਸਥਿਤੀ",
+    "fileType": "ਫਾਈਲ ਕਿਸਮ",
+    "dateRange": "ਮਿਤੀ ਸੀਮਾ",
+    "from": "ਤੋਂ",
+    "to": "ਤੱਕ",
+    "statusBreakdown": "ਸਥਿਤੀ ਵੰਡ",
+    "fileTypes": "ਫਾਈਲ ਕਿਸਮਾਂ",
+    "totalResults": "{{count}} ਨਤੀਜੇ ਮਿਲੇ",
+    "sortBy": "ਕ੍ਰਮਬੱਧ ਕਰੋ",
+    "mostRelevant": "ਸਭ ਤੋਂ ਢੁਕਵੇਂ",
+    "newest": "ਸਭ ਤੋਂ ਨਵੇਂ ਪਹਿਲਾਂ",
+    "oldest": "ਸਭ ਤੋਂ ਪੁਰਾਣੇ ਪਹਿਲਾਂ",
+    "titleSort": "ਸਿਰਲੇਖ ੳ-ੜ",
+    "noResults": "ਤੁਹਾਡੇ ਖੋਜ ਮਾਪਦੰਡਾਂ ਨਾਲ ਕੋਈ ਦਸਤਾਵੇਜ਼ ਨਹੀਂ ਮਿਲਿਆ।",
+    "viewDocument": "ਵੇਖੋ"
+  },
+  "deeds": {
+    "title": "ਡੀਡ ਰਜਿਸਟਰ",
+    "subtitle": "ਜਾਇਦਾਦ ਅਤੇ ਜ਼ਮੀਨ ਤਬਾਦਲਾ ਰਿਕਾਰਡ।",
+    "newDeed": "ਨਵਾਂ ਡੀਡ ਰਿਕਾਰਡ",
+    "searchPlaceholder": "ਡੀਡ ਨੰਬਰ, ਦੇਣ ਵਾਲੇ, ਜਾਂ ਲੈਣ ਵਾਲੇ ਦੁਆਰਾ ਖੋਜੋ...",
+    "columns": {
+      "deedNo": "ਡੀਡ ਨੰ.",
+      "parties": "ਧਿਰਾਂ",
+      "recordedDate": "ਦਰਜ ਮਿਤੀ",
+      "bookPage": "ਕਿਤਾਬ/ਸਫ਼ਾ",
+      "actions": "ਕਾਰਵਾਈਆਂ"
+    },
+    "form": {
+      "deedNumber": "ਡੀਡ ਨੰਬਰ",
+      "grantor": "ਦੇਣ ਵਾਲੇ ਦਾ ਨਾਮ",
+      "grantee": "ਲੈਣ ਵਾਲੇ ਦਾ ਨਾਮ",
+      "recordedDate": "ਦਰਜ ਮਿਤੀ",
+      "bookNumber": "ਕਿਤਾਬ ਨੰਬਰ",
+      "pageNumber": "ਸਫ਼ਾ ਨੰਬਰ",
+      "propertyDescription": "ਜਾਇਦਾਦ ਵੇਰਵਾ",
+      "attachDocuments": "ਦਸਤਾਵੇਜ਼ ਜੋੜੋ"
+    },
+    "emptyState": "ਤੁਹਾਡੇ ਮਾਪਦੰਡਾਂ ਨਾਲ ਕੋਈ ਡੀਡ ਨਹੀਂ ਮਿਲੀ।",
+    "messages": {
+      "createSuccess": "ਡੀਡ ਰਿਕਾਰਡ ਸਫਲਤਾਪੂਰਵਕ ਬਣਾਇਆ ਗਿਆ।",
+      "updateSuccess": "ਡੀਡ ਰਿਕਾਰਡ ਸਫਲਤਾਪੂਰਵਕ ਅੱਪਡੇਟ ਕੀਤਾ ਗਿਆ।"
+    }
+  },
+  "categories": {
+    "title": "ਸ਼੍ਰੇਣੀਆਂ",
+    "subtitle": "ਦਸਤਾਵੇਜ਼ ਵਰਗੀਕਰਨ ਅਤੇ ਟੈਕਸੋਨੋਮੀ ਪ੍ਰਬੰਧਿਤ ਕਰੋ।",
+    "addCategory": "ਸ਼੍ਰੇਣੀ ਸ਼ਾਮਲ ਕਰੋ",
+    "editCategory": "ਸ਼੍ਰੇਣੀ ਸੋਧੋ",
+    "form": {
+      "name": "ਸ਼੍ਰੇਣੀ ਨਾਮ",
+      "namePa": "ਸ਼੍ਰੇਣੀ ਨਾਮ (ਪੰਜਾਬੀ)",
+      "description": "ਵੇਰਵਾ",
+      "colorCode": "ਰੰਗ ਕੋਡ"
+    },
+    "documentCount": "{{count}} ਦਸਤਾਵੇਜ਼",
+    "deleteWarning": "ਇਸ ਸ਼੍ਰੇਣੀ ਨਾਲ ਦਸਤਾਵੇਜ਼ ਜੁੜੇ ਹਨ। ਮਿਟਾਉਣ ਲਈ ਮੁੜ-ਨਿਰਧਾਰਨ ਦੀ ਲੋੜ ਹੋਵੇਗੀ।",
+    "messages": {
+      "createSuccess": "ਸ਼੍ਰੇਣੀ ਸਫਲਤਾਪੂਰਵਕ ਬਣਾਈ ਗਈ।",
+      "updateSuccess": "ਸ਼੍ਰੇਣੀ ਸਫਲਤਾਪੂਰਵਕ ਅੱਪਡੇਟ ਕੀਤੀ ਗਈ।",
+      "deleteSuccess": "ਸ਼੍ਰੇਣੀ ਸਫਲਤਾਪੂਰਵਕ ਮਿਟਾਈ ਗਈ।"
+    }
+  },
+  "workflow": {
+    "title": "ਮਨਜ਼ੂਰੀ ਵਰਕਫਲੋ",
+    "subtitle": "ਦਸਤਾਵੇਜ਼ ਸਮੀਖਿਆ ਅਤੇ ਮਨਜ਼ੂਰੀ ਬੇਨਤੀਆਂ ਪ੍ਰਬੰਧਿਤ ਕਰੋ।",
+    "submitForApproval": "ਮਨਜ਼ੂਰੀ ਲਈ ਜਮ੍ਹਾਂ ਕਰੋ",
+    "approve": "ਮਨਜ਼ੂਰ ਕਰੋ",
+    "reject": "ਵਾਪਸ ਭੇਜੋ (Revert)",
+    "bulkApprove": "ਥੋਕ ਮਨਜ਼ੂਰੀ",
+    "pending": "ਬਕਾਇਆ ਮਨਜ਼ੂਰੀਆਂ",
+    "history": "ਮਨਜ਼ੂਰੀ ਇਤਿਹਾਸ",
+    "comments": "ਟਿੱਪਣੀਆਂ",
+    "commentsRequired": "ਵਾਪਸ ਭੇਜਣ ਦੀਆਂ ਟਿੱਪਣੀਆਂ ਲੋੜੀਂਦੀਆਂ ਹਨ।",
+    "escalated": "ਵਧਾਇਆ ਗਿਆ",
+    "slaDeadline": "SLA ਸਮਾਂ ਸੀਮਾ",
+    "approver": "ਮਨਜ਼ੂਰ ਕਰਨ ਵਾਲਾ",
+    "step": "ਕਦਮ {{current}} ਵਿੱਚੋਂ {{total}}",
+    "messages": {
+      "submitSuccess": "ਦਸਤਾਵੇਜ਼ ਮਨਜ਼ੂਰੀ ਲਈ ਜਮ੍ਹਾਂ ਕੀਤਾ ਗਿਆ।",
+      "approveSuccess": "ਦਸਤਾਵੇਜ਼ ਸਫਲਤਾਪੂਰਵਕ ਮਨਜ਼ੂਰ ਕੀਤਾ ਗਿਆ।",
+      "rejectSuccess": "ਦਸਤਾਵੇਜ਼ ਵਾਪਸ ਕੀਤਾ ਗਿਆ (Reverted)।",
+      "bulkApproveSuccess": "{{count}} ਦਸਤਾਵੇਜ਼ ਮਨਜ਼ੂਰ ਕੀਤੇ ਗਏ।"
+    }
+  },
+  "users": {
+    "title": "ਉਪਭੋਗਤਾ ਪ੍ਰਬੰਧਨ",
+    "subtitle": "ਉਪਭੋਗਤਾ ਖਾਤੇ, ਭੂਮਿਕਾਵਾਂ ਅਤੇ ਅਧਿਕਾਰ ਪ੍ਰਬੰਧਿਤ ਕਰੋ।",
+    "addUser": "ਉਪਭੋਗਤਾ ਸ਼ਾਮਲ ਕਰੋ",
+    "editUser": "ਉਪਭੋਗਤਾ ਸੋਧੋ",
+    "deactivateUser": "ਉਪਭੋਗਤਾ ਅਯੋਗ ਕਰੋ",
+    "activateUser": "ਉਪਭੋਗਤਾ ਯੋਗ ਕਰੋ",
+    "columns": {
+      "name": "ਨਾਮ",
+      "role": "ਭੂਮਿਕਾ",
+      "department": "ਵਿਭਾਗ",
+      "zone": "ਜ਼ੋਨ",
+      "status": "ਸਥਿਤੀ",
+      "actions": "ਕਾਰਵਾਈਆਂ"
+    },
+    "form": {
+      "fullName": "ਪੂਰਾ ਨਾਮ",
+      "username": "ਉਪਭੋਗਤਾ ਨਾਮ",
+      "email": "ਈਮੇਲ",
+      "phone": "ਫ਼ੋਨ",
+      "whatsapp": "ਵਟਸਐਪ ਨੰਬਰ",
+      "role": "ਭੂਮਿਕਾ",
+      "department": "ਵਿਭਾਗ",
+      "zone": "ਜ਼ੋਨ",
+      "password": "ਸ਼ੁਰੂਆਤੀ ਪਾਸਵਰਡ"
+    },
+    "roles": {
+      "operator": "ਆਪਰੇਟਰ",
+      "staff": "ਸਟਾਫ",
+      "departmentHead": "ਵਿਭਾਗ ਮੁਖੀ",
+      "zonalAdmin": "ਜ਼ੋਨਲ ਪ੍ਰਸ਼ਾਸਕ",
+      "superAdmin": "ਸੁਪਰ ਪ੍ਰਸ਼ਾਸਕ"
+    },
+    "deactivateConfirm": "ਇਸ ਉਪਭੋਗਤਾ ਨੂੰ ਅਯੋਗ ਕਰਨ ਨਾਲ ਸਾਰੇ ਸਰਗਰਮ ਸੈਸ਼ਨ ਰੱਦ ਹੋ ਜਾਣਗੇ। ਜਾਰੀ ਰੱਖੋ?",
+    "messages": {
+      "createSuccess": "ਉਪਭੋਗਤਾ ਬਣਾਇਆ ਗਿਆ। ਪ੍ਰਮਾਣ ਪੱਤਰ ਈਮੇਲ ਰਾਹੀਂ ਭੇਜੇ ਗਏ।",
+      "updateSuccess": "ਉਪਭੋਗਤਾ ਸਫਲਤਾਪੂਰਵਕ ਅੱਪਡੇਟ ਕੀਤਾ ਗਿਆ।",
+      "deactivateSuccess": "ਉਪਭੋਗਤਾ ਅਯੋਗ ਕੀਤਾ ਗਿਆ। ਸਾਰੇ ਸੈਸ਼ਨ ਰੱਦ।",
+      "activateSuccess": "ਉਪਭੋਗਤਾ ਖਾਤਾ ਯੋਗ ਕੀਤਾ ਗਿਆ।"
+    }
+  },
+  "ipWhitelist": {
+    "title": "IP ਵ੍ਹਾਈਟਲਿਸਟ",
+    "subtitle": "ਸਿਸਟਮ ਪਹੁੰਚ ਲਈ ਮਨਜ਼ੂਰ IP ਪਤੇ ਪ੍ਰਬੰਧਿਤ ਕਰੋ।",
+    "addIp": "IP ਪਤਾ ਸ਼ਾਮਲ ਕਰੋ",
+    "columns": {
+      "ipAddress": "IP ਪਤਾ",
+      "description": "ਵੇਰਵਾ",
+      "addedBy": "ਦੁਆਰਾ ਸ਼ਾਮਲ",
+      "date": "ਮਿਤੀ",
+      "actions": "ਕਾਰਵਾਈਆਂ"
+    },
+    "form": {
+      "ipAddress": "IP ਪਤਾ",
+      "description": "ਵੇਰਵਾ"
+    },
+    "removeConfirm": "ਇਹ IP ਵ੍ਹਾਈਟਲਿਸਟ ਤੋਂ ਹਟਾਓ?",
+    "messages": {
+      "addSuccess": "IP ਪਤਾ ਵ੍ਹਾਈਟਲਿਸਟ ਵਿੱਚ ਸ਼ਾਮਲ ਕੀਤਾ ਗਿਆ।",
+      "removeSuccess": "IP ਪਤਾ ਵ੍ਹਾਈਟਲਿਸਟ ਤੋਂ ਹਟਾਇਆ ਗਿਆ।"
+    }
+  },
+  "attendance": {
+    "title": "ਹਾਜ਼ਰੀ",
+    "subtitle": "ਸਟਾਫ ਲੌਗਇਨ-ਅਧਾਰਿਤ ਹਾਜ਼ਰੀ ਰਿਕਾਰਡ।",
+    "date": "ਮਿਤੀ",
+    "columns": {
+      "name": "ਸਟਾਫ ਨਾਮ",
+      "loginStatus": "ਸਥਿਤੀ",
+      "loginTime": "ਲੌਗਇਨ ਸਮਾਂ",
+      "lastActive": "ਆਖਰੀ ਸਰਗਰਮ"
+    },
+    "present": "ਮੌਜੂਦ",
+    "absent": "ਗੈਰ-ਹਾਜ਼ਰ",
+    "presentToday": "ਅੱਜ ਮੌਜੂਦ: {{count}}"
+  },
+  "ai": {
+    "title": "AI ਦਸਤਾਵੇਜ਼ ਪ੍ਰੋਸੈਸਿੰਗ",
+    "subtitle": "AI-ਸੰਚਾਲਿਤ ਵਰਗੀਕਰਨ, OCR, ਅਤੇ ਸੰਖੇਪ।",
+    "ocr": {
+      "title": "ਬਹੁ-ਭਾਸ਼ਾਈ OCR",
+      "subtitle": "ਸਕੈਨ ਕੀਤੇ ਦਸਤਾਵੇਜ਼ਾਂ ਵਿੱਚੋਂ ਅੰਗਰੇਜ਼ੀ ਅਤੇ ਪੰਜਾਬੀ ਵਿੱਚ ਟੈਕਸਟ ਕੱਢੋ।",
+      "triggerOcr": "OCR ਚਲਾਓ",
+      "selectLanguage": "ਭਾਸ਼ਾ ਚੁਣੋ",
+      "english": "ਅੰਗਰੇਜ਼ੀ",
+      "punjabi": "ਪੰਜਾਬੀ (ਗੁਰਮੁਖੀ)",
+      "mixed": "ਮਿਸ਼ਰਤ (ਆਟੋ-ਡਿਟੈਕਟ)",
+      "confidence": "OCR ਵਿਸ਼ਵਾਸ",
+      "extractedText": "ਕੱਢਿਆ ਟੈਕਸਟ",
+      "lowQuality": "ਘੱਟ ਗੁਣਵੱਤਾ ਸਕੈਨ ਪਤਾ ਲੱਗੀ। ਦੁਬਾਰਾ ਸਕੈਨ ਕਰਨ ਬਾਰੇ ਸੋਚੋ।"
+    },
+    "classification": {
+      "title": "ਦਸਤਾਵੇਜ਼ ਵਰਗੀਕਰਨ",
+      "subtitle": "ਦਸਤਾਵੇਜ਼ ਲਈ AI-ਸੁਝਾਈ ਸ਼੍ਰੇਣੀ।",
+      "suggestedCategory": "ਸੁਝਾਈ ਸ਼੍ਰੇਣੀ",
+      "confidence": "ਵਿਸ਼ਵਾਸ ਸਕੋਰ",
+      "alternatives": "ਬਦਲਵੇਂ ਸੁਝਾਅ",
+      "autoAssigned": "ਆਟੋ-ਨਿਰਧਾਰਿਤ (ਵਿਸ਼ਵਾਸ > 85%)",
+      "requiresConfirmation": "ਪੁਸ਼ਟੀ ਲੋੜੀਂਦੀ",
+      "manualRequired": "ਮੈਨੂਅਲ ਵਰਗੀਕਰਨ ਲੋੜੀਂਦਾ (ਵਿਸ਼ਵਾਸ < 50%)"
+    },
+    "summarization": {
+      "title": "ਦਸਤਾਵੇਜ਼ ਸੰਖੇਪ",
+      "subtitle": "ਦਸਤਾਵੇਜ਼ ਸਮੱਗਰੀ ਦਾ AI-ਜਨਰੇਟ ਕੀਤਾ ਸੰਖੇਪ।",
+      "generate": "ਸੰਖੇਪ ਬਣਾਓ",
+      "language": "ਸੰਖੇਪ ਭਾਸ਼ਾ",
+      "bilingual": "ਦੋਭਾਸ਼ੀ (ਅੰਗਰੇਜ਼ੀ + ਪੰਜਾਬੀ)"
+    }
+  },
+  "batch": {
+    "title": "ਬੈਚ ਪ੍ਰੋਸੈਸਿੰਗ",
+    "subtitle": "OCR ਨਾਲ ਕਈ TIFF ਫਾਈਲਾਂ ਨੂੰ ਖੋਜਣਯੋਗ PDF ਵਿੱਚ ਬਦਲੋ।",
+    "selectFiles": "TIFF ਫਾਈਲਾਂ ਚੁਣੋ",
+    "startProcessing": "ਬੈਚ ਪ੍ਰੋਸੈਸਿੰਗ ਸ਼ੁਰੂ ਕਰੋ",
+    "progress": "ਪ੍ਰੋਸੈਸਿੰਗ ਪ੍ਰਗਤੀ",
+    "status": {
+      "queued": "ਕਤਾਰ ਵਿੱਚ",
+      "processing": "ਪ੍ਰੋਸੈਸ ਹੋ ਰਿਹਾ ਹੈ",
+      "completed": "ਪੂਰਾ ਹੋਇਆ",
+      "failed": "ਅਸਫਲ"
+    },
+    "summary": "ਪ੍ਰੋਸੈਸਿੰਗ ਸੰਖੇਪ",
+    "successCount": "{{count}} ਫਾਈਲਾਂ ਸਫਲਤਾਪੂਰਵਕ ਪ੍ਰੋਸੈਸ ਹੋਈਆਂ",
+    "failedCount": "{{count}} ਫਾਈਲਾਂ ਅਸਫਲ ਹੋਈਆਂ",
+    "overallProgress": "ਕੁੱਲ ਪ੍ਰਗਤੀ"
+  },
+  "whatsapp": {
+    "title": "ਵਟਸਐਪ ਹੱਬ",
+    "subtitle": "ਸੁਨੇਹਾ ਇਤਿਹਾਸ ਅਤੇ ਸੂਚਨਾ ਪ੍ਰਬੰਧਨ।",
+    "messageHistory": "ਸੁਨੇਹਾ ਇਤਿਹਾਸ",
+    "templates": "ਸੂਚਨਾ ਟੈਂਪਲੇਟ",
+    "deliveryStatus": "ਡਿਲੀਵਰੀ ਸਥਿਤੀ",
+    "status": {
+      "queued": "ਕਤਾਰ ਵਿੱਚ",
+      "sent": "ਭੇਜਿਆ",
+      "delivered": "ਡਿਲੀਵਰ ਹੋਇਆ",
+      "failed": "ਅਸਫਲ"
+    },
+    "retryCount": "ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਗਿਣਤੀ"
+  },
+  "merge": {
+    "title": "ਫਾਈਲਾਂ ਮਿਲਾਓ",
+    "subtitle": "ਕਈ ਦਸਤਾਵੇਜ਼ਾਂ ਨੂੰ ਇੱਕ PDF ਵਿੱਚ ਜੋੜੋ।",
+    "selectFiles": "ਮਿਲਾਉਣ ਲਈ ਫਾਈਲਾਂ ਚੁਣੋ",
+    "reorder": "ਫਾਈਲਾਂ ਦਾ ਕ੍ਰਮ ਬਦਲਣ ਲਈ ਡ੍ਰੈਗ ਕਰੋ",
+    "mergeButton": "ਫਾਈਲਾਂ ਮਿਲਾਓ",
+    "preview": "ਮਿਲਾਏ ਦਸਤਾਵੇਜ਼ ਦਾ ਪ੍ਰੀਵਿਊ",
+    "saveAsNew": "ਨਵੇਂ ਦਸਤਾਵੇਜ਼ ਵਜੋਂ ਸੇਵ ਕਰੋ",
+    "downloadMerged": "ਮਿਲਾਈ PDF ਡਾਊਨਲੋਡ ਕਰੋ",
+    "supportedFormats": "ਸਮਰਥਿਤ: PDF, JPG, PNG, TIFF"
+  },
+  "reports": {
+    "title": "ਰਿਪੋਰਟਾਂ ਅਤੇ ਵਿਸ਼ਲੇਸ਼ਣ",
+    "subtitle": "ਸਿਸਟਮ ਵਰਤੋਂ ਅੰਕੜੇ ਅਤੇ ਦਸਤਾਵੇਜ਼ ਵਿਸ਼ਲੇਸ਼ਣ।",
+    "userActivity": "ਉਪਭੋਗਤਾ ਗਤੀਵਿਧੀ",
+    "categoryUsage": "ਸ਼੍ਰੇਣੀ ਵਰਤੋਂ",
+    "departmentStats": "ਵਿਭਾਗ ਅੰਕੜੇ",
+    "dateRange": "ਮਿਤੀ ਸੀਮਾ",
+    "exportPdf": "PDF ਐਕਸਪੋਰਟ",
+    "exportExcel": "Excel ਐਕਸਪੋਰਟ",
+    "loginFrequency": "ਲੌਗਇਨ ਬਾਰੰਬਾਰਤਾ",
+    "documentsAccessed": "ਐਕਸੈਸ ਕੀਤੇ ਦਸਤਾਵੇਜ਼",
+    "actionsPerformed": "ਕੀਤੀਆਂ ਕਾਰਵਾਈਆਂ",
+    "mostAccessed": "ਸਭ ਤੋਂ ਵੱਧ ਐਕਸੈਸ ਕੀਤੀਆਂ ਸ਼੍ਰੇਣੀਆਂ",
+    "totalScanned": "ਕੁੱਲ ਰਿਕਾਰਡ ਸਕੈਨ",
+    "totalIndexed": "ਕੁੱਲ ਇੰਡੈਕਸ",
+    "totalUploaded": "ਕੁੱਲ ਅੱਪਲੋਡ",
+    "departmentBreakdown": "ਵਿਭਾਗ ਵੰਡ",
+    "wardBreakdown": "ਬਲਾਕ ਵੰਡ",
+    "categoryBreakdown": "ਸ਼੍ਰੇਣੀ ਵੰਡ"
+  },
+  "settings": {
+    "title": "ਸੈਟਿੰਗਾਂ",
+    "subtitle": "ਸਿਸਟਮ ਸੰਰਚਨਾ ਅਤੇ ਬਲਾਕ ਪ੍ਰਬੰਧਨ।",
+    "wards": {
+      "title": "ਬਲਾਕ ਪ੍ਰਬੰਧਨ",
+      "addWard": "ਬਲਾਕ ਸ਼ਾਮਲ ਕਰੋ",
+      "editWard": "ਬਲਾਕ ਸੋਧੋ",
+      "deactivateWard": "ਬਲਾਕ ਅਯੋਗ ਕਰੋ",
+      "wardNumber": "ਬਲਾਕ ਨੰਬਰ",
+      "wardName": "ਬਲਾਕ ਨਾਮ",
+      "zone": "ਜ਼ੋਨ",
+      "deactivateConfirm": "ਇਸ ਬਲਾਕ ਨੂੰ ਅਯੋਗ ਕਰਨ ਨਾਲ ਨਵੇਂ ਦਸਤਾਵੇਜ਼ ਇਸ ਨੂੰ ਨਿਰਧਾਰਿਤ ਨਹੀਂ ਕੀਤੇ ਜਾ ਸਕਣਗੇ। ਮੌਜੂਦਾ ਦਸਤਾਵੇਜ਼ ਬਰਕਰਾਰ ਰਹਿਣਗੇ।"
+    },
+    "retention": {
+      "title": "ਧਾਰਨ ਨੀਤੀਆਂ",
+      "addPolicy": "ਨੀਤੀ ਸ਼ਾਮਲ ਕਰੋ",
+      "category": "ਦਸਤਾਵੇਜ਼ ਸ਼੍ਰੇਣੀ",
+      "retentionDays": "ਧਾਰਨ ਸਮਾਂ (ਦਿਨ)",
+      "action": "ਕਾਰਵਾਈ",
+      "archive": "ਪੁਰਾਲੇਖ",
+      "delete": "ਮਿਟਾਓ"
+    },
+    "messages": {
+      "wardCreateSuccess": "ਬਲਾਕ ਸਫਲਤਾਪੂਰਵਕ ਬਣਾਇਆ ਗਿਆ।",
+      "wardUpdateSuccess": "ਬਲਾਕ ਸਫਲਤਾਪੂਰਵਕ ਅੱਪਡੇਟ ਕੀਤਾ ਗਿਆ।",
+      "wardDeactivateSuccess": "ਬਲਾਕ ਅਯੋਗ ਕੀਤਾ ਗਿਆ।",
+      "policyCreateSuccess": "ਧਾਰਨ ਨੀਤੀ ਬਣਾਈ ਗਈ।"
+    }
+  },
+  "trash": {
+    "title": "ਰੱਦੀ",
+    "subtitle": "ਸਥਾਈ ਹਟਾਉਣ ਦੀ ਉਡੀਕ ਵਿੱਚ ਮਿਟਾਏ ਦਸਤਾਵੇਜ਼।",
+    "columns": {
+      "document": "ਦਸਤਾਵੇਜ਼",
+      "deletedBy": "ਦੁਆਰਾ ਮਿਟਾਇਆ",
+      "deletedDate": "ਮਿਟਾਉਣ ਦੀ ਮਿਤੀ",
+      "autoDelete": "ਆਟੋ-ਮਿਟਾਓ",
+      "actions": "ਕਾਰਵਾਈਆਂ"
+    },
+    "restore": "ਬਹਾਲ ਕਰੋ",
+    "permanentDelete": "ਸਥਾਈ ਮਿਟਾਓ",
+    "otpRequired": "ਸਥਾਈ ਮਿਟਾਉਣ ਲਈ OTP ਤਸਦੀਕ ਲੋੜੀਂਦੀ ਹੈ।",
+    "enterOtp": "OTP ਦਰਜ ਕਰੋ",
+    "daysRemaining": "{{days}} ਦਿਨ ਬਾਕੀ",
+    "emptyState": "ਰੱਦੀ ਵਿੱਚ ਕੋਈ ਦਸਤਾਵੇਜ਼ ਨਹੀਂ।"
+  },
+  "sharing": {
+    "title": "ਦਸਤਾਵੇਜ਼ ਸਾਂਝਾ ਕਰੋ",
+    "redaction": "ਰੈਡੈਕਸ਼ਨ",
+    "applyRedaction": "ਰੈਡੈਕਸ਼ਨ ਲਾਗੂ ਕਰੋ",
+    "redactionHint": "ਸੰਵੇਦਨਸ਼ੀਲ ਖੇਤਰਾਂ ਨੂੰ ਰੈਡੈਕਟ ਕਰਨ ਲਈ ਦਸਤਾਵੇਜ਼ 'ਤੇ ਆਇਤ ਬਣਾਓ।",
+    "passcode": "ਪਾਸਕੋਡ ਸੁਰੱਖਿਆ",
+    "setPasscode": "ਪਾਸਕੋਡ ਸੈੱਟ ਕਰੋ",
+    "expiration": "ਮਿਆਦ",
+    "expirationDays": "{{days}} ਦਿਨਾਂ ਵਿੱਚ ਮਿਆਦ ਪੁੱਗੇਗੀ",
+    "expirationDefault": "ਡਿਫਾਲਟ: 7 ਦਿਨ (ਵੱਧ ਤੋਂ ਵੱਧ: 30 ਦਿਨ)",
+    "generateLink": "ਸ਼ੇਅਰ ਲਿੰਕ ਬਣਾਓ",
+    "copyLink": "ਲਿੰਕ ਕਾਪੀ ਕਰੋ",
+    "linkCopied": "ਲਿੰਕ ਕਲਿੱਪਬੋਰਡ 'ਤੇ ਕਾਪੀ ਹੋ ਗਈ!",
+    "watermark": "ਵਾਟਰਮਾਰਕ ਵਿੱਚ ਦੇਖਣ ਵਾਲੇ ਦੀ ID ਅਤੇ ਸਮਾਂ ਸ਼ਾਮਲ ਹੋਵੇਗਾ।"
+  },
+  "common": {
+    "save": "ਸੇਵ ਕਰੋ",
+    "cancel": "ਰੱਦ ਕਰੋ",
+    "confirm": "ਪੁਸ਼ਟੀ ਕਰੋ",
+    "close": "ਬੰਦ ਕਰੋ",
+    "edit": "ਸੋਧੋ",
+    "delete": "ਮਿਟਾਓ",
+    "add": "ਸ਼ਾਮਲ ਕਰੋ",
+    "create": "ਬਣਾਓ",
+    "update": "ਅੱਪਡੇਟ ਕਰੋ",
+    "submit": "ਜਮ੍ਹਾਂ ਕਰੋ",
+    "reset": "ਰੀਸੈੱਟ ਕਰੋ",
+    "back": "ਪਿੱਛੇ",
+    "next": "ਅਗਲਾ",
+    "previous": "ਪਿਛਲਾ",
+    "loading": "ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ...",
+    "noData": "ਕੋਈ ਡੇਟਾ ਉਪਲਬਧ ਨਹੀਂ",
+    "error": "ਇੱਕ ਗਲਤੀ ਹੋ ਗਈ",
+    "success": "ਕਾਰਵਾਈ ਸਫਲ",
+    "search": "ਖੋਜੋ",
+    "filter": "ਫਿਲਟਰ",
+    "export": "ਐਕਸਪੋਰਟ",
+    "import": "ਇੰਪੋਰਟ",
+    "refresh": "ਤਾਜ਼ਾ ਕਰੋ",
+    "selectAll": "ਸਭ ਚੁਣੋ",
+    "deselectAll": "ਸਭ ਅਣ-ਚੁਣੋ",
+    "showing": "{{from}}-{{to}} ਵਿੱਚੋਂ {{total}} ਦਿਖਾ ਰਿਹਾ ਹੈ",
+    "page": "ਸਫ਼ਾ",
+    "rowsPerPage": "ਪ੍ਰਤੀ ਸਫ਼ਾ ਕਤਾਰਾਂ",
+    "yes": "ਹਾਂ",
+    "no": "ਨਹੀਂ",
+    "required": "ਇਹ ਖੇਤਰ ਲੋੜੀਂਦਾ ਹੈ।",
+    "optional": "ਵਿਕਲਪਿਕ",
+    "actions": "ਕਾਰਵਾਈਆਂ"
+  },
+  "status": {
+    "active": "ਸਰਗਰਮ",
+    "pending": "ਸਮੀਖਿਆ ਅਧੀਨ",
+    "archived": "ਪੁਰਾਲੇਖ",
+    "rejected": "ਵਾਪਸ ਕੀਤਾ (Reverted)",
+    "trashed": "ਰੱਦੀ",
+    "approved": "ਮਨਜ਼ੂਰ",
+    "escalated": "ਵਧਾਇਆ ਗਿਆ",
+    "locked": "ਲੌਕ",
+    "inactive": "ਅਯੋਗ"
+  },
+  "fileTypes": {
+    "pdf": "PDF",
+    "docx": "ਵਰਡ ਦਸਤਾਵੇਜ਼",
+    "jpg": "ਚਿੱਤਰ (JPG)",
+    "png": "ਚਿੱਤਰ (PNG)",
+    "tiff": "ਚਿੱਤਰ (TIFF)",
+    "text": "ਟੈਕਸਟ ਫਾਈਲ"
+  },
+  "errors": {
+    "networkError": "ਨੈੱਟਵਰਕ ਗਲਤੀ। ਕਿਰਪਾ ਕਰਕੇ ਆਪਣਾ ਕਨੈਕਸ਼ਨ ਚੈੱਕ ਕਰੋ।",
+    "unauthorized": "ਤੁਸੀਂ ਇਹ ਕਾਰਵਾਈ ਕਰਨ ਲਈ ਅਧਿਕਾਰਤ ਨਹੀਂ ਹੋ।",
+    "forbidden": "ਪਹੁੰਚ ਤੋਂ ਇਨਕਾਰ। ਨਾਕਾਫ਼ੀ ਅਧਿਕਾਰ।",
+    "notFound": "ਬੇਨਤੀ ਕੀਤਾ ਸਰੋਤ ਨਹੀਂ ਮਿਲਿਆ।",
+    "serverError": "ਅੰਦਰੂਨੀ ਸਰਵਰ ਗਲਤੀ। ਕਿਰਪਾ ਕਰਕੇ ਬਾਅਦ ਵਿੱਚ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+    "rateLimited": "ਬਹੁਤ ਸਾਰੀਆਂ ਬੇਨਤੀਆਂ। ਕਿਰਪਾ ਕਰਕੇ ਉਡੀਕ ਕਰੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+    "validationFailed": "ਕਿਰਪਾ ਕਰਕੇ ਉਜਾਗਰ ਕੀਤੀਆਂ ਗਲਤੀਆਂ ਠੀਕ ਕਰੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+    "uploadFailed": "ਫਾਈਲ ਅੱਪਲੋਡ ਅਸਫਲ ਹੋਈ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+    "sessionTimeout": "ਅਕਿਰਿਆਸ਼ੀਲਤਾ ਕਾਰਨ ਸੈਸ਼ਨ ਮਿਆਦ ਪੁੱਗ ਗਈ।"
+  },
+  "confirmations": {
+    "deleteDocument": "ਕੀ ਤੁਸੀਂ ਇਹ ਦਸਤਾਵੇਜ਼ ਮਿਟਾਉਣਾ ਚਾਹੁੰਦੇ ਹੋ?",
+    "permanentDelete": "ਇਹ ਕਾਰਵਾਈ ਵਾਪਸ ਨਹੀਂ ਕੀਤੀ ਜਾ ਸਕਦੀ। ਦਸਤਾਵੇਜ਼ ਸਥਾਈ ਤੌਰ 'ਤੇ ਹਟਾ ਦਿੱਤਾ ਜਾਵੇਗਾ।",
+    "deactivateUser": "ਕੀ ਤੁਸੀਂ ਇਸ ਉਪਭੋਗਤਾ ਨੂੰ ਅਯੋਗ ਕਰਨਾ ਚਾਹੁੰਦੇ ਹੋ?",
+    "logout": "ਕੀ ਤੁਸੀਂ ਲੌਗ ਆਊਟ ਕਰਨਾ ਚਾਹੁੰਦੇ ਹੋ?",
+    "discardChanges": "ਤੁਹਾਡੇ ਕੋਲ ਅਣ-ਸੇਵ ਕੀਤੀਆਂ ਤਬਦੀਲੀਆਂ ਹਨ। ਕੀ ਇਹਨਾਂ ਨੂੰ ਛੱਡਣਾ ਹੈ?"
+  }
+}
