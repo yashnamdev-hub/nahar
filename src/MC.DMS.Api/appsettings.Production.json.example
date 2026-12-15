@@ -8,14 +8,13 @@
   "AllowedHosts": "*",
   "Cors": {
     "AllowedOrigins": [
-      "http://156.238.99.122",
-      "https://YOUR_NAHAR_FRONTEND_DOMAIN"
+      "http://156.238.99.122"
     ]
   },
   "ConnectionStrings": {
-    "DefaultConnection": "Server=YOUR_PROD_SQL_SERVER;Database=YOUR_PROD_DB;User Id=YOUR_DB_USER;Password=YOUR_DB_PASSWORD;Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=True;",
-    "WriteDb": "Server=YOUR_PROD_SQL_SERVER;Database=YOUR_PROD_DB;User Id=YOUR_DB_USER;Password=YOUR_DB_PASSWORD;Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=True;",
-    "ReadDb": "Server=YOUR_PROD_SQL_SERVER;Database=YOUR_PROD_DB;User Id=YOUR_DB_USER;Password=YOUR_DB_PASSWORD;Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=True;",
+    "DefaultConnection": "Server=localhost\\SQLEXPRESS;Database=Nahar-DMS;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;",
+    "WriteDb": "Server=localhost\\SQLEXPRESS;Database=Nahar-DMS;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;",
+    "ReadDb": "Server=localhost\\SQLEXPRESS;Database=Nahar-DMS;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;",
     "Redis": "localhost:6379"
   },
   "Jwt": {

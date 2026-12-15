@@ -30,13 +30,22 @@ This repository is configured with a two-stage GitHub Actions pipeline in `.gith
 
 1. Copy `src/MC.DMS.Api/appsettings.Production.json.example` to:
    **`C:\inetpub\wwwroot\nahar\api\appsettings.Production.json`** on the RDP server.
-2. Update:
-   - `ConnectionStrings:DefaultConnection`, `WriteDb`, `ReadDb` -> your new SQL Server & DB credentials
-   - `Cors:AllowedOrigins` -> your exact Frontend URL (e.g., `http://156.238.99.122` or your domain)
+2. The connection strings are pre-filled for your RDP SQL instance **`localhost\SQLEXPRESS`** and database **`Nahar-DMS`**:
+   - If using **Windows Authentication (`Trusted_Connection=True`)**, grant your IIS AppPool identity access in SSMS on `localhost\SQLEXPRESS`:
+     ```sql
+     USE [Nahar-DMS];
+     CREATE LOGIN [IIS APPPOOL\NaharApiPool] FROM WINDOWS;
+     CREATE USER [IIS APPPOOL\NaharApiPool] FOR LOGIN [IIS APPPOOL\NaharApiPool];
+     ALTER ROLE [db_owner] ADD MEMBER [IIS APPPOOL\NaharApiPool];
+     ```
+     *(If your IIS AppPool runs under `NetworkService`, grant `[NT AUTHORITY\NETWORK SERVICE]` instead.)*
+   - If using **SQL Server Authentication**, replace `Trusted_Connection=True;` with `User Id=YOUR_SQL_USER;Password=YOUR_SQL_PASSWORD;`.
+3. Also set in `appsettings.Production.json`:
+   - `Cors:AllowedOrigins` -> your exact Frontend URL (e.g., `http://156.238.99.122` or `http://156.238.99.122:8080`)
    - `Jwt:Secret` -> strong random 32+ char key
    - `Encryption:Keys:key-v1` -> 32-byte Base64 AES key
    - `RabbitMQ:Enabled` -> set to `false` if RabbitMQ is not installed on the server
-3. `deploy-rdp.ps1` **preserves `appsettings.Production.json`** across every deployment (unless you intentionally store it in the optional `APPSETTINGS_PRODUCTION_JSON` GitHub Secret).
+4. `deploy-rdp.ps1` **preserves `appsettings.Production.json`** across every deployment (unless you intentionally store it in the optional `APPSETTINGS_PRODUCTION_JSON` GitHub Secret).
 
 ---
 
