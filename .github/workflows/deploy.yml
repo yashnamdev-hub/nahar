@@ -50,7 +50,8 @@ jobs:
         run: |
           $envFile = "src/mc-dms-frontend/src/environments/environment.prod.ts"
           $content = Get-Content $envFile -Raw
-          $updated = $content -replace "apiUrl:\s*'[^']*'", "apiUrl: '${{ vars.FRONTEND_API_URL }}'"
+          $targetUrl = if ('${{ vars.FRONTEND_API_URL }}' -eq 'SAME_ORIGIN') { '' } else { '${{ vars.FRONTEND_API_URL }}' }
+          $updated = $content -replace "apiUrl:\s*'[^']*'", "apiUrl: '$targetUrl'"
           Set-Content -Path $envFile -Value $updated -Encoding UTF8
 
       - name: Install & Build Angular Frontend
@@ -141,13 +142,13 @@ jobs:
           APPSETTINGS_PRODUCTION_JSON: ${{ secrets.APPSETTINGS_PRODUCTION_JSON }}
         run: |
           $frontendPath = "${{ vars.FRONTEND_DEPLOY_PATH }}"
-          if ([string]::IsNullOrWhiteSpace($frontendPath)) { $frontendPath = "C:\inetpub\nahar-dms\frontend" }
+          if ([string]::IsNullOrWhiteSpace($frontendPath)) { $frontendPath = "C:\inetpub\wwwroot\nahar\frontend" }
 
           $apiPath = "${{ vars.API_DEPLOY_PATH }}"
-          if ([string]::IsNullOrWhiteSpace($apiPath)) { $apiPath = "C:\inetpub\nahar-dms\api" }
+          if ([string]::IsNullOrWhiteSpace($apiPath)) { $apiPath = "C:\inetpub\wwwroot\nahar\api" }
 
           $ocrPath = "${{ vars.OCR_DEPLOY_PATH }}"
-          if ([string]::IsNullOrWhiteSpace($ocrPath)) { $ocrPath = "C:\nahar-dms\ocr-service" }
+          if ([string]::IsNullOrWhiteSpace($ocrPath)) { $ocrPath = "C:\inetpub\wwwroot\nahar\ocr-service" }
 
           $frontendPool = "${{ vars.IIS_FRONTEND_APPPOOL }}"
           $apiPool = "${{ vars.IIS_API_APPPOOL }}"

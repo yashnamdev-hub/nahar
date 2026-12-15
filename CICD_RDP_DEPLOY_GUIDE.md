@@ -2,72 +2,56 @@
 
 This repository is configured with a two-stage GitHub Actions pipeline in `.github/workflows/deploy.yml`:
 1. **`build` job (`windows-latest`)**: Compiles the Angular production bundle (`dist/mc-dms-frontend/browser`) and publishes the self-contained `.NET 10` API (`win-x64`) on GitHub's cloud runner.
-2. **`deploy` job (`[self-hosted, windows]`)**: Runs on a lightweight GitHub Actions Self-Hosted Runner installed on your Windows RDP server, safely syncs files to IIS via `scripts/deploy/deploy-rdp.ps1`, preserves `Uploads/`, `logs/`, and `appsettings.Production.json`, and restarts IIS AppPools cleanly.
-
-> Because the self-hosted runner connects **outbound over HTTPS** from your RDP server to GitHub, you do **not** need to open SSH, WinRM, or WebDeploy ports on your firewall.
+2. **`deploy` job (`[self-hosted, windows]`)**: Runs on your `nahar-server` self-hosted runner on the Windows RDP server, safely syncs files to `C:\inetpub\wwwroot\nahar\frontend` and `C:\inetpub\wwwroot\nahar\api` via `scripts/deploy/deploy-rdp.ps1` (using `app_offline.htm` so `NETWORK SERVICE` can safely unlock and replace `.NET` DLLs without needing IIS admin privileges), and preserves `Uploads/`, `logs/`, and `appsettings.Production.json`.
 
 ---
 
-## Step 1: Create `nahar` Repo on GitHub & Push
+## Step 1: IIS Setup on Your Windows RDP Server
 
-1. Sign in to `https://github.com/yashnamdev-hub` and create a **new Private repository** named **`nahar`** (do **not** initialize with README or `.gitignore`, since those are already committed locally).
-2. From this project folder (`d:\yash_atishay\MC_Ludhiana - Copy`), push your local commit:
-   ```powershell
-   git remote add origin https://github.com/yashnamdev-hub/nahar.git
-   git branch -M main
-   git push -u origin main
-   ```
-
----
-
-## Step 2: One-Time Setup on Your Windows RDP Server
-
-1. **Install Prerequisites on the RDP Server** (skip any already installed):
+1. **Install Prerequisites** (skip any already installed):
    - **IIS** with **URL Rewrite Module 2.1** (required by `src/mc-dms-frontend/public/web.config` for Angular routes)
    - **.NET 10 Hosting Bundle** (provides `AspNetCoreModuleV2` in IIS for `src/MC.DMS.Api/web.config`)
    - **Tesseract OCR** (`C:\Program Files\Tesseract-OCR`) + Python 3.10+ & **NSSM** (if running `ocr-service` on port `8500`)
-2. **Create Deployment Folders & IIS Sites**:
-   - Frontend IIS site root (example): `C:\inetpub\nahar-dms\frontend` (dedicated AppPool: **No Managed Code**, e.g. `NaharFrontendPool`)
-   - API IIS site root (example): `C:\inetpub\nahar-dms\api` (dedicated AppPool: **No Managed Code**, e.g. `NaharApiPool`)
-   - Grant the IIS AppPool identity (`IIS AppPool\NaharApiPool`) **Modify** permissions on `C:\inetpub\nahar-dms\api\Uploads` and `C:\inetpub\nahar-dms\api\logs`.
-3. **Configure Production Secrets**:
-   - Either place `appsettings.Production.json` directly inside `C:\inetpub\nahar-dms\api\` (based on `src/MC.DMS.Api/appsettings.Production.json.example`) — `deploy-rdp.ps1` preserves it on every deploy — **OR** store the full JSON in a GitHub Secret named `APPSETTINGS_PRODUCTION_JSON` so CI/CD keeps it updated automatically.
+2. **Create Two Separate IIS Sites** (do **not** point both Frontend and API to the same folder, as both have a root `web.config`):
+   - **Frontend IIS Site** -> Physical Path: **`C:\inetpub\wwwroot\nahar\frontend`**
+     - Dedicated AppPool: **No Managed Code** (e.g., `NaharFrontendPool`)
+     - Binding: e.g. port `80` (or your domain `https://nahardms.yourdomain.com`)
+   - **API IIS Site** -> Physical Path: **`C:\inetpub\wwwroot\nahar\api`**
+     - Dedicated AppPool: **No Managed Code** (e.g., `NaharApiPool`)
+     - Binding: e.g. port `5001` (or your API domain `https://api-nahardms.yourdomain.com`)
+   - *(Note: API controllers use `[Route("api/v1/[controller]")]`, so avoid mounting the API as an `/api` virtual sub-app unless you configure an IIS URL Rewrite reverse proxy.)*
+3. **Folder Permissions**:
+   - Because `NETWORK SERVICE` is already allowed on `C:\inetpub\wwwroot\nahar`, sub-folders `frontend` and `api` inherit permissions automatically.
+   - Ensure the API AppPool identity (`IIS AppPool\NaharApiPool` or `NETWORK SERVICE`) has **Modify** permissions on `C:\inetpub\wwwroot\nahar\api\Uploads` and `C:\inetpub\wwwroot\nahar\api\logs`.
 
 ---
 
-## Step 3: Install GitHub Self-Hosted Runner on the RDP Server
+## Step 2: Configure Your Production Database & `appsettings.Production.json`
 
-1. On GitHub, open **`https://github.com/yashnamdev-hub/nahar/settings/actions/runners/new`**.
-2. Select **Windows (x64)** and run the commands shown there in an **Administrator PowerShell** on your RDP server (for example under `C:\actions-runner`).
-3. When prompted during `./config.cmd`:
-   - Accept default labels (`self-hosted,Windows,X64`)
-   - **Install as a Windows Service** (`Yes`) using an account that has permission to write to `C:\inetpub\nahar-dms\` and manage IIS AppPools (e.g., `NT AUTHORITY\SYSTEM` or a local Administrator service account).
+1. Copy `src/MC.DMS.Api/appsettings.Production.json.example` to:
+   **`C:\inetpub\wwwroot\nahar\api\appsettings.Production.json`** on the RDP server.
+2. Update:
+   - `ConnectionStrings:DefaultConnection`, `WriteDb`, `ReadDb` -> your new SQL Server & DB credentials
+   - `Cors:AllowedOrigins` -> your exact Frontend URL (e.g., `http://156.238.99.122` or your domain)
+   - `Jwt:Secret` -> strong random 32+ char key
+   - `Encryption:Keys:key-v1` -> 32-byte Base64 AES key
+   - `RabbitMQ:Enabled` -> set to `false` if RabbitMQ is not installed on the server
+3. `deploy-rdp.ps1` **preserves `appsettings.Production.json`** across every deployment (unless you intentionally store it in the optional `APPSETTINGS_PRODUCTION_JSON` GitHub Secret).
 
 ---
 
-## Step 4: Configure GitHub Variables & Secrets
+## Step 3: Set GitHub Variables & Run Deployment
 
-In **`Settings -> Secrets and variables -> Actions`**:
+In **`https://github.com/yashnamdev-hub/nahar/settings/variables/actions`**:
 
-### Repository Variables (`Variables` tab)
-| Variable | Example Value | Notes |
+| Variable | Value | Notes |
 | :--- | :--- | :--- |
-| `FRONTEND_DEPLOY_PATH` | `C:\inetpub\nahar-dms\frontend` | Defaults to `C:\inetpub\nahar-dms\frontend` if unset |
-| `API_DEPLOY_PATH` | `C:\inetpub\nahar-dms\api` | Defaults to `C:\inetpub\nahar-dms\api` if unset |
-| `IIS_FRONTEND_APPPOOL` | `NaharFrontendPool` | Optional; stops/starts AppPool around sync |
-| `IIS_API_APPPOOL` | `NaharApiPool` | Strongly recommended so `MC.DMS.Api.exe`/DLLs aren't locked |
-| `FRONTEND_API_URL` | `https://api.nahargroup.co.in` | Optional; overrides `apiUrl` in `environment.prod.ts` during CI build (use `""` if proxied under same domain `/api`) |
-| `OCR_DEPLOY_PATH` | `C:\nahar-dms\ocr-service` | Used when `deploy_ocr` is enabled via manual workflow dispatch |
-| `OCR_SERVICE_NAME` | `NaharOcrService` | Windows/NSSM service name for Python OCR |
+| `FRONTEND_API_URL` | `http://156.238.99.122:5001` | Set to your live API URL (or `SAME_ORIGIN` if behind a reverse proxy). **Required so Angular doesn't call the old demo API URL.** |
+| `FRONTEND_DEPLOY_PATH` | `C:\inetpub\wwwroot\nahar\frontend` | Optional (already the default) |
+| `API_DEPLOY_PATH` | `C:\inetpub\wwwroot\nahar\api` | Optional (already the default) |
+| `OCR_DEPLOY_PATH` | `C:\inetpub\wwwroot\nahar\ocr-service` | Optional (already the default) |
+| `IIS_FRONTEND_APPPOOL` | `NaharFrontendPool` | Optional; if `NETWORK SERVICE` lacks IIS admin rights, script warns safely and proceeds |
+| `IIS_API_APPPOOL` | `NaharApiPool` | Optional; `app_offline.htm` still unlocks API files automatically |
+| `OCR_SERVICE_NAME` | `NaharOcrService` | Used when `deploy_ocr` is enabled via manual workflow dispatch |
 
-### Repository Secrets (`Secrets` tab)
-| Secret | Value |
-| :--- | :--- |
-| `APPSETTINGS_PRODUCTION_JSON` | *(Optional)* Full JSON contents of `appsettings.Production.json` if you want CI/CD to manage it |
-
----
-
-## Step 5: Deploy!
-
-- Every `git push origin main` automatically builds Angular + .NET 10 and deploys to your RDP server.
-- You can also trigger manual deploys (including syncing `ocr-service`) from the **Actions -> Build & Deploy Nahar Developers DMS -> Run workflow** button on GitHub.
+Once `FRONTEND_API_URL` is set, trigger a fresh run from **Actions -> Build & Deploy Nahar Developers DMS -> Run workflow** (or push a commit to `main`).

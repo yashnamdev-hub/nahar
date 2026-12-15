@@ -21,7 +21,7 @@ param(
     [string]$ApiTarget,
 
     [Parameter(Mandatory = $false)]
-    [string]$OcrTarget = "C:\nahar-dms\ocr-service",
+    [string]$OcrTarget = "C:\inetpub\wwwroot\nahar\ocr-service",
 
     [Parameter(Mandatory = $false)]
     [string]$FrontendAppPool = "",
@@ -72,26 +72,35 @@ function Stop-IisAppPoolSafe {
         return
     }
 
-    $state = & $appcmd list apppool "$PoolName" /text:state 2>$null
-    $global:LASTEXITCODE = 0
-    if ($state -eq "Started") {
-        Write-Host "Stopping IIS AppPool '$PoolName'..."
-        & $appcmd stop apppool /apppool.name:"$PoolName" | Out-Null
+    try {
+        $state = & $appcmd list apppool "$PoolName" /text:state 2>$null
+        $exit = $LASTEXITCODE
         $global:LASTEXITCODE = 0
-
-        # Wait up to 30 seconds for w3wp.exe to release file locks
-        for ($i = 0; $i -lt 15; $i++) {
-            Start-Sleep -Seconds 2
-            $cur = & $appcmd list apppool "$PoolName" /text:state 2>$null
-            $global:LASTEXITCODE = 0
-            if ($cur -eq "Stopped") {
-                Write-Host "IIS AppPool '$PoolName' stopped."
-                return
-            }
+        if ($exit -ne 0) {
+            Write-Warning "Cannot query IIS AppPool '$PoolName' (exit $exit, likely running as NETWORK SERVICE without IIS admin rights). Falling back to app_offline.htm."
+            return
         }
-        Write-Warning "IIS AppPool '$PoolName' did not confirm Stopped within 30s; proceeding carefully."
-    } else {
-        Write-Host "IIS AppPool '$PoolName' state is '$state' (no stop needed)."
+
+        if ($state -eq "Started") {
+            Write-Host "Stopping IIS AppPool '$PoolName'..."
+            & $appcmd stop apppool /apppool.name:"$PoolName" 2>$null | Out-Null
+            $global:LASTEXITCODE = 0
+
+            for ($i = 0; $i -lt 15; $i++) {
+                Start-Sleep -Seconds 2
+                $cur = & $appcmd list apppool "$PoolName" /text:state 2>$null
+                $global:LASTEXITCODE = 0
+                if ($cur -eq "Stopped") {
+                    Write-Host "IIS AppPool '$PoolName' stopped."
+                    return
+                }
+            }
+            Write-Warning "IIS AppPool '$PoolName' did not confirm Stopped within 30s; proceeding with app_offline.htm."
+        } else {
+            Write-Host "IIS AppPool '$PoolName' state is '$state'."
+        }
+    } catch {
+        Write-Warning "Skipping appcmd stop for '$PoolName': $_"
     }
 }
 
@@ -102,10 +111,17 @@ function Start-IisAppPoolSafe {
     $appcmd = "$env:SystemRoot\System32\inetsrv\appcmd.exe"
     if (-not (Test-Path $appcmd)) { return }
 
-    Write-Host "Starting IIS AppPool '$PoolName'..."
-    & $appcmd start apppool /apppool.name:"$PoolName" | Out-Null
-    $global:LASTEXITCODE = 0
+    try {
+        Write-Host "Starting IIS AppPool '$PoolName'..."
+        & $appcmd start apppool /apppool.name:"$PoolName" 2>$null | Out-Null
+        $global:LASTEXITCODE = 0
+    } catch {
+        Write-Warning "Could not start IIS AppPool '$PoolName': $_"
+    }
 }
+
+$appOfflinePath = Join-Path $ApiTarget "app_offline.htm"
+$placedAppOffline = $false
 
 try {
     if ($DeployFrontend) {
@@ -118,11 +134,20 @@ try {
         Write-Host "=== Deploying .NET 10 Web API ==="
         Stop-IisAppPoolSafe -PoolName $ApiAppPool
 
-        # Preserve server-side runtime folders & production/dev secret files
+        # Place app_offline.htm so AspNetCoreModuleV2 gracefully unloads MC.DMS.Api.exe/DLLs
+        # even when the runner runs as NT AUTHORITY\NETWORK SERVICE without appcmd admin rights.
+        if (Test-Path $ApiTarget) {
+            "<!DOCTYPE html><html><body><h3>Nahar Developers DMS is updating. Please refresh in a few seconds.</h3></body></html>" |
+                Set-Content -Path $appOfflinePath -Encoding UTF8
+            $placedAppOffline = $true
+            Start-Sleep -Seconds 4
+        }
+
+        # Preserve server-side runtime folders, app_offline.htm, and production/dev secret files
         Invoke-RobocopySync `
             -Source $ApiSource `
             -Destination $ApiTarget `
-            -ExtraArgs @("/XD", "Uploads", "logs", "/XF", "appsettings.Production.json", "appsettings.Development.json")
+            -ExtraArgs @("/XD", "Uploads", "logs", "/XF", "app_offline.htm", "appsettings.Production.json", "appsettings.Development.json")
 
         # Ensure runtime directories exist
         foreach ($dir in @("Uploads", "logs")) {
@@ -141,7 +166,7 @@ try {
         } else {
             $prodConfigPath = Join-Path $ApiTarget "appsettings.Production.json"
             if (-not (Test-Path $prodConfigPath)) {
-                Write-Warning "No '$prodConfigPath' found and APPSETTINGS_PRODUCTION_JSON secret is empty! Ensure production DB/JWT config exists on the server."
+                Write-Warning "No '$prodConfigPath' found and APPSETTINGS_PRODUCTION_JSON secret is empty! Create appsettings.Production.json in '$ApiTarget' before using the API."
             }
         }
     }
@@ -183,6 +208,10 @@ try {
     }
 }
 finally {
+    if ($placedAppOffline -and (Test-Path $appOfflinePath)) {
+        Remove-Item -Path $appOfflinePath -Force -ErrorAction SilentlyContinue
+        Write-Host "Removed app_offline.htm; IIS will bring the updated API online."
+    }
     if ($DeployApi) { Start-IisAppPoolSafe -PoolName $ApiAppPool }
     if ($DeployFrontend) { Start-IisAppPoolSafe -PoolName $FrontendAppPool }
 }

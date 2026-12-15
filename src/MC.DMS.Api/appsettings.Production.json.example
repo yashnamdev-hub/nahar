@@ -8,6 +8,7 @@
   "AllowedHosts": "*",
   "Cors": {
     "AllowedOrigins": [
+      "http://156.238.99.122",
       "https://YOUR_NAHAR_FRONTEND_DOMAIN"
     ]
   },
@@ -40,6 +41,13 @@
   "Ocr": {
     "TessdataPath": "./tessdata",
     "ConfidenceThreshold": "0.70"
+  },
+  "RabbitMQ": {
+    "Enabled": false,
+    "HostName": "localhost",
+    "Port": 5672,
+    "UserName": "guest",
+    "Password": "guest"
   },
   "Encryption": {
     "ActiveKeyId": "key-v1",
