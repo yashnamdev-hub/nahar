@@ -13,13 +13,17 @@ public interface ICategoryRepository
 
     Task<PagedResult<CategoryRecord>> GetPagedAsync(PaginationParams pagination, CancellationToken ct = default);
 
-    Task<int> CreateAsync(string name, string? namePa, string? description, string colorCode, CancellationToken ct = default);
+    Task<int> CreateAsync(string name, string? namePa, string? description, string colorCode, CancellationToken ct = default, int? departmentId = null);
 
-    Task<bool> UpdateAsync(int id, string name, string? namePa, string? description, string colorCode, bool isActive, CancellationToken ct = default);
+    Task<bool> UpdateAsync(int id, string name, string? namePa, string? description, string colorCode, bool isActive, CancellationToken ct = default, int? departmentId = null);
 
     Task<bool> DeactivateAsync(int id, CancellationToken ct = default);
 
+    Task<bool> ExistsByNameAsync(string name, int? departmentId, int? excludeId = null, CancellationToken ct = default);
+
     Task<IReadOnlyList<CategoryWithCountRecord>> GetAllWithDocumentCountAsync(CancellationToken ct = default);
+
+    Task<IReadOnlyList<CategoryWithCountRecord>> GetAllWithDocumentCountAsync(int? departmentId, bool includeInactive = false, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -34,6 +38,8 @@ public sealed record CategoryWithCountRecord
     public string ColorCode { get; init; } = string.Empty;
     public bool IsActive { get; init; }
     public int DocumentCount { get; init; }
+    public int? DepartmentId { get; init; }
+    public string? DepartmentName { get; init; }
     public DateTime CreatedAt { get; init; }
     public DateTime UpdatedAt { get; init; }
 }
@@ -49,6 +55,8 @@ public sealed record CategoryRecord
     public string? Description { get; init; }
     public string ColorCode { get; init; } = string.Empty;
     public bool IsActive { get; init; }
+    public int? DepartmentId { get; init; }
+    public string? DepartmentName { get; init; }
     public DateTime CreatedAt { get; init; }
     public DateTime UpdatedAt { get; init; }
 }

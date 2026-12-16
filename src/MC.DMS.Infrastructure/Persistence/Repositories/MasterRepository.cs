@@ -22,6 +22,63 @@ public sealed class MasterRepository : IMasterRepository
         var results = new List<MasterDataRecord>();
         var normalizedMode = mode.Trim().ToLowerInvariant();
 
+        // Direct parameterized queries for Department and Category ensure department scoping
+        // and immediate consistency with CRUD operations in [master].[Department] and [master].[Category].
+        if (normalizedMode is "getdepartments" or "departments" or "department")
+        {
+            const string deptSql = """
+                SELECT [iDepartmentId], [sDepartmentName], [iZoneId]
+                FROM [master].[Department]
+                WHERE ISNULL([bIsActive], 1) = 1
+                  AND (@id IS NULL OR [iZoneId] = @id)
+                ORDER BY [iDepartmentId] ASC;
+                """;
+
+            await using var deptCmd = new SqlCommand(deptSql, (SqlConnection)connection);
+            deptCmd.Parameters.Add(new SqlParameter("@id", SqlDbType.Int) { Value = (object?)id ?? DBNull.Value });
+            await using var deptReader = await deptCmd.ExecuteReaderAsync(ct);
+            while (await deptReader.ReadAsync(ct))
+            {
+                int? zoneId = deptReader.FieldCount > 2 && !deptReader.IsDBNull(2) ? deptReader.GetInt32(2) : null;
+                results.Add(new MasterDataRecord(
+                    Id: deptReader.GetInt32(0),
+                    Name: deptReader.GetString(1),
+                    ZoneId: zoneId
+                ));
+            }
+
+            return results;
+        }
+
+        if (normalizedMode is "category" or "getcategories" or "categories")
+        {
+            const string catSql = """
+                SELECT c.[iCategoryId], c.[sCategoryName], c.[iDepartmentId]
+                FROM [master].[Category] c
+                LEFT JOIN [master].[Department] d ON c.[iDepartmentId] = d.[iDepartmentId]
+                WHERE ISNULL(c.[bIsActive], 1) = 1
+                  AND (c.[iDepartmentId] IS NULL OR ISNULL(d.[bIsActive], 1) = 1)
+                  AND (@id IS NULL OR c.[iDepartmentId] = @id)
+                ORDER BY c.[iDepartmentId] ASC, c.[iCategoryId] ASC;
+                """;
+
+            await using var catCmd = new SqlCommand(catSql, (SqlConnection)connection);
+            catCmd.Parameters.Add(new SqlParameter("@id", SqlDbType.Int) { Value = (object?)id ?? DBNull.Value });
+            await using var catReader = await catCmd.ExecuteReaderAsync(ct);
+            while (await catReader.ReadAsync(ct))
+            {
+                int? deptId = catReader.FieldCount > 2 && !catReader.IsDBNull(2) ? catReader.GetInt32(2) : null;
+                results.Add(new MasterDataRecord(
+                    Id: catReader.GetInt32(0),
+                    Name: catReader.GetString(1),
+                    ZoneId: null,
+                    DepartmentId: deptId
+                ));
+            }
+
+            return results;
+        }
+
         try
         {
             await using var cmd = new SqlCommand("[master].[SP_Form_Data]", (SqlConnection)connection);

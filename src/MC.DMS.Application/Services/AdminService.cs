@@ -16,6 +16,7 @@ public sealed class AdminService : IAdminService
 {
     private readonly IUserRepository _userRepository;
     private readonly ICategoryRepository _categoryRepository;
+    private readonly IDepartmentRepository _departmentRepository;
     private readonly IWardRepository _wardRepository;
     private readonly IIpWhitelistRepository _ipWhitelistRepository;
     private readonly IRetentionPolicyRepository _retentionPolicyRepository;
@@ -26,6 +27,7 @@ public sealed class AdminService : IAdminService
     public AdminService(
         IUserRepository userRepository,
         ICategoryRepository categoryRepository,
+        IDepartmentRepository departmentRepository,
         IWardRepository wardRepository,
         IIpWhitelistRepository ipWhitelistRepository,
         IRetentionPolicyRepository retentionPolicyRepository,
@@ -35,6 +37,7 @@ public sealed class AdminService : IAdminService
     {
         _userRepository = userRepository;
         _categoryRepository = categoryRepository;
+        _departmentRepository = departmentRepository;
         _wardRepository = wardRepository;
         _ipWhitelistRepository = ipWhitelistRepository;
         _retentionPolicyRepository = retentionPolicyRepository;
@@ -281,40 +284,157 @@ public sealed class AdminService : IAdminService
         return Result.Success();
     }
 
-    // ─── Categories ─────────────────────────────────────────────────────────────
+    // ─── Departments (Main Categories) ───────────────────────────────────────────
 
     /// <inheritdoc/>
-    public async Task<Result<IReadOnlyList<CategoryRecord>>> GetCategoriesAsync(CancellationToken ct = default)
+    public async Task<Result<IReadOnlyList<DepartmentWithCountRecord>>> GetDepartmentsAsync(
+        bool includeInactive = false,
+        CancellationToken ct = default)
     {
-        var categories = await _categoryRepository.GetAllActiveAsync(ct);
-        return Result<IReadOnlyList<CategoryRecord>>.Success(categories);
+        var departments = await _departmentRepository.GetAllWithCountsAsync(includeInactive, ct);
+        return Result<IReadOnlyList<DepartmentWithCountRecord>>.Success(departments);
+    }
+
+    /// <inheritdoc/>
+    public async Task<Result<int>> CreateDepartmentAsync(
+        string name, string? code, int? zoneId, int createdBy, CancellationToken ct = default)
+    {
+        var trimmedName = name?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(trimmedName))
+            return Result<int>.Failure("Department name is required.");
+        if (trimmedName.Length > 100)
+            return Result<int>.Failure("Department name cannot exceed 100 characters.");
+
+        if (await _departmentRepository.ExistsByNameAsync(trimmedName, excludeId: null, ct))
+            return Result<int>.Failure($"A department named '{trimmedName}' already exists.");
+
+        string? normalizedCode = null;
+        if (!string.IsNullOrWhiteSpace(code))
+        {
+            normalizedCode = code.Trim().ToUpperInvariant();
+            if (normalizedCode.Length > 10)
+                return Result<int>.Failure("Department code cannot exceed 10 characters.");
+
+            if (await _departmentRepository.ExistsByCodeAsync(normalizedCode, excludeId: null, ct))
+                return Result<int>.Failure($"Department code '{normalizedCode}' is already in use.");
+        }
+
+        var departmentId = await _departmentRepository.CreateAsync(trimmedName, normalizedCode, zoneId, createdBy, ct);
+        return Result<int>.Success(departmentId);
+    }
+
+    /// <inheritdoc/>
+    public async Task<Result> UpdateDepartmentAsync(
+        int departmentId, string name, string? code, int? zoneId, bool isActive, int updatedBy, CancellationToken ct = default)
+    {
+        var existing = await _departmentRepository.GetByIdAsync(departmentId, ct);
+        if (existing is null)
+            return Result.Failure("Department not found.");
+
+        var trimmedName = name?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(trimmedName))
+            return Result.Failure("Department name is required.");
+        if (trimmedName.Length > 100)
+            return Result.Failure("Department name cannot exceed 100 characters.");
+
+        if (await _departmentRepository.ExistsByNameAsync(trimmedName, excludeId: departmentId, ct))
+            return Result.Failure($"A department named '{trimmedName}' already exists.");
+
+        string? normalizedCode = null;
+        if (!string.IsNullOrWhiteSpace(code))
+        {
+            normalizedCode = code.Trim().ToUpperInvariant();
+            if (normalizedCode.Length > 10)
+                return Result<int>.Failure("Department code cannot exceed 10 characters.");
+
+            if (await _departmentRepository.ExistsByCodeAsync(normalizedCode, excludeId: departmentId, ct))
+                return Result.Failure($"Department code '{normalizedCode}' is already in use.");
+        }
+
+        var updated = await _departmentRepository.UpdateAsync(
+            departmentId, trimmedName, normalizedCode, zoneId, isActive, updatedBy, ct);
+
+        return updated ? Result.Success() : Result.Failure("Failed to update department.");
+    }
+
+    /// <inheritdoc/>
+    public async Task<Result> DeleteDepartmentAsync(int departmentId, int updatedBy, CancellationToken ct = default)
+    {
+        var existing = await _departmentRepository.GetByIdAsync(departmentId, ct);
+        if (existing is null)
+            return Result.Failure("Department not found.");
+
+        if (existing.DocumentCount > 0)
+            return Result.Failure("Cannot remove a department that has active documents assigned to it.");
+
+        var result = await _departmentRepository.DeleteOrDeactivateAsync(departmentId, updatedBy, ct);
+        return result.Found ? Result.Success() : Result.Failure("Department not found.");
+    }
+
+    // ─── Categories (Sub-Categories) ────────────────────────────────────────────
+
+    /// <inheritdoc/>
+    public async Task<Result<IReadOnlyList<CategoryWithCountRecord>>> GetCategoriesAsync(
+        int? departmentId = null,
+        CancellationToken ct = default)
+    {
+        var categories = await _categoryRepository.GetAllWithDocumentCountAsync(departmentId, includeInactive: false, ct);
+        return Result<IReadOnlyList<CategoryWithCountRecord>>.Success(categories);
     }
 
     /// <inheritdoc/>
     public async Task<Result<int>> CreateCategoryAsync(
-        string name, string? namePa, string? description, string colorCode, int createdBy, CancellationToken ct = default)
+        string name, string? namePa, string? description, string colorCode, int? departmentId, int createdBy, CancellationToken ct = default)
     {
-        var all = await _categoryRepository.GetAllActiveAsync(ct);
-        var existing = all.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
-        if (existing is not null)
-            return Result<int>.Failure($"A category named '{name}' already exists.");
+        var trimmedName = name?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(trimmedName))
+            return Result<int>.Failure("Category name is required.");
+        if (trimmedName.Length > 150)
+            return Result<int>.Failure("Category name cannot exceed 150 characters.");
+
+        if (departmentId is null or <= 0)
+            return Result<int>.Failure("Department is required.");
+
+        var department = await _departmentRepository.GetByIdAsync(departmentId.Value, ct);
+        if (department is null || !department.IsActive)
+            return Result<int>.Failure("Selected department was not found or is inactive.");
+
+        if (await _categoryRepository.ExistsByNameAsync(trimmedName, departmentId, excludeId: null, ct))
+            return Result<int>.Failure($"A category named '{trimmedName}' already exists in '{department.Name}'.");
 
         var categoryId = await _categoryRepository.CreateAsync(
-            name, namePa, description, colorCode, ct);
+            trimmedName, namePa, description, colorCode, ct, departmentId);
 
         return Result<int>.Success(categoryId);
     }
 
     /// <inheritdoc/>
     public async Task<Result> UpdateCategoryAsync(
-        int categoryId, string name, string? namePa, string? description, string? colorCode, bool isActive, CancellationToken ct = default)
+        int categoryId, string name, string? namePa, string? description, string? colorCode, bool isActive, int? departmentId, CancellationToken ct = default)
     {
         var existing = await _categoryRepository.GetByIdAsync(categoryId, ct);
         if (existing is null)
             return Result.Failure("Category not found.");
 
+        var trimmedName = name?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(trimmedName))
+            return Result.Failure("Category name is required.");
+        if (trimmedName.Length > 150)
+            return Result.Failure("Category name cannot exceed 150 characters.");
+
+        var targetDepartmentId = departmentId is > 0 ? departmentId : existing.DepartmentId;
+        if (targetDepartmentId is > 0)
+        {
+            var department = await _departmentRepository.GetByIdAsync(targetDepartmentId.Value, ct);
+            if (department is null || !department.IsActive)
+                return Result.Failure("Selected department was not found or is inactive.");
+        }
+
+        if (await _categoryRepository.ExistsByNameAsync(trimmedName, targetDepartmentId, excludeId: categoryId, ct))
+            return Result.Failure($"A category named '{trimmedName}' already exists in the selected department.");
+
         var updated = await _categoryRepository.UpdateAsync(
-            categoryId, name, namePa, description, colorCode ?? "#3B82F6", isActive, ct);
+            categoryId, trimmedName, namePa, description, colorCode ?? "#3B82F6", isActive, ct, targetDepartmentId);
 
         return updated ? Result.Success() : Result.Failure("Failed to update category.");
     }
@@ -328,12 +448,12 @@ public sealed class AdminService : IAdminService
 
         var withCounts = await _categoryRepository.GetAllWithDocumentCountAsync(ct);
         var catWithCount = withCounts.FirstOrDefault(c => c.Id == categoryId);
-        
-        if (catWithCount is not null && catWithCount.DocumentCount > 0)
-            return Result.Failure("Cannot delete a category that has documents assigned to it.");
 
-        await _categoryRepository.DeactivateAsync(categoryId, ct);
-        return Result.Success();
+        if (catWithCount is not null && catWithCount.DocumentCount > 0)
+            return Result.Failure("Cannot remove a category that has active documents assigned to it.");
+
+        var removed = await _categoryRepository.DeactivateAsync(categoryId, ct);
+        return removed ? Result.Success() : Result.Failure("Failed to remove category.");
     }
 
     // ─── Wards ──────────────────────────────────────────────────────────────────

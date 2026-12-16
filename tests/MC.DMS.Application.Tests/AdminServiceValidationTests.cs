@@ -12,6 +12,7 @@ public class AdminServiceValidationTests
 {
     private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
     private readonly ICategoryRepository _categoryRepository = Substitute.For<ICategoryRepository>();
+    private readonly IDepartmentRepository _departmentRepository = Substitute.For<IDepartmentRepository>();
     private readonly IWardRepository _wardRepository = Substitute.For<IWardRepository>();
     private readonly IIpWhitelistRepository _ipWhitelistRepository = Substitute.For<IIpWhitelistRepository>();
     private readonly IRetentionPolicyRepository _retentionPolicyRepository = Substitute.For<IRetentionPolicyRepository>();
@@ -32,6 +33,7 @@ public class AdminServiceValidationTests
         _sut = new AdminService(
             _userRepository,
             _categoryRepository,
+            _departmentRepository,
             _wardRepository,
             _ipWhitelistRepository,
             _retentionPolicyRepository,
@@ -183,5 +185,139 @@ public class AdminServiceValidationTests
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Contain("Phone number must be a valid 10-digit number");
+    }
+
+    // ─── Department & Category Validation Tests ─────────────────────────────────
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task CreateDepartmentAsync_ShouldFail_WhenNameIsEmpty(string name)
+    {
+        var result = await _sut.CreateDepartmentAsync(name, "CAT-11", null, 1);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Contain("Department name is required");
+    }
+
+    [Fact]
+    public async Task CreateDepartmentAsync_ShouldFail_WhenDuplicateNameExists()
+    {
+        _departmentRepository.ExistsByNameAsync("Legal Title", null, Arg.Any<CancellationToken>())
+            .Returns(true);
+
+        var result = await _sut.CreateDepartmentAsync("Legal Title", "CAT-11", null, 1);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Contain("already exists");
+    }
+
+    [Fact]
+    public async Task CreateDepartmentAsync_ShouldSucceed_WhenValid()
+    {
+        _departmentRepository.ExistsByNameAsync("Legal Title", null, Arg.Any<CancellationToken>())
+            .Returns(false);
+        _departmentRepository.ExistsByCodeAsync("CAT-11", null, Arg.Any<CancellationToken>())
+            .Returns(false);
+        _departmentRepository.CreateAsync("Legal Title", "CAT-11", null, 1, Arg.Any<CancellationToken>())
+            .Returns(11);
+
+        var result = await _sut.CreateDepartmentAsync("Legal Title", "cat-11", null, 1);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().Be(11);
+    }
+
+    [Fact]
+    public async Task DeleteDepartmentAsync_ShouldFail_WhenDepartmentHasActiveDocuments()
+    {
+        _departmentRepository.GetByIdAsync(5, Arg.Any<CancellationToken>())
+            .Returns(new DepartmentWithCountRecord
+            {
+                Id = 5,
+                Name = "Sales",
+                IsActive = true,
+                CategoryCount = 2,
+                DocumentCount = 3
+            });
+
+        var result = await _sut.DeleteDepartmentAsync(5, 1);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Contain("active documents");
+    }
+
+    [Fact]
+    public async Task CreateCategoryAsync_ShouldFail_WhenDepartmentIsMissing()
+    {
+        var result = await _sut.CreateCategoryAsync("Title Deeds", null, "Mother deeds", "#3B82F6", null, 1);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Contain("Department is required");
+    }
+
+    [Fact]
+    public async Task CreateCategoryAsync_ShouldFail_WhenDuplicateExistsInDepartment()
+    {
+        _departmentRepository.GetByIdAsync(1, Arg.Any<CancellationToken>())
+            .Returns(new DepartmentWithCountRecord { Id = 1, Name = "Land Acquisition", IsActive = true });
+        _categoryRepository.ExistsByNameAsync("Title Deeds", 1, null, Arg.Any<CancellationToken>())
+            .Returns(true);
+
+        var result = await _sut.CreateCategoryAsync("Title Deeds", null, null, "#3B82F6", 1, 1);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Contain("already exists");
+    }
+
+    [Fact]
+    public async Task CreateCategoryAsync_ShouldSucceed_WhenDepartmentIsValid()
+    {
+        _departmentRepository.GetByIdAsync(1, Arg.Any<CancellationToken>())
+            .Returns(new DepartmentWithCountRecord { Id = 1, Name = "Land Acquisition", IsActive = true });
+        _categoryRepository.ExistsByNameAsync("Title Deeds", 1, null, Arg.Any<CancellationToken>())
+            .Returns(false);
+        _categoryRepository.CreateAsync("Title Deeds", null, "Sale Deeds", "#3B82F6", Arg.Any<CancellationToken>(), 1)
+            .Returns(30);
+
+        var result = await _sut.CreateCategoryAsync("Title Deeds", null, "Sale Deeds", "#3B82F6", 1, 1);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().Be(30);
+    }
+
+    [Fact]
+    public async Task DeleteCategoryAsync_ShouldFail_WhenCategoryHasDocuments()
+    {
+        _categoryRepository.GetByIdAsync(10, Arg.Any<CancellationToken>())
+            .Returns(new CategoryRecord { Id = 10, Name = "RERA", DepartmentId = 2, IsActive = true });
+        _categoryRepository.GetAllWithDocumentCountAsync(Arg.Any<CancellationToken>())
+            .Returns(new List<CategoryWithCountRecord>
+            {
+                new() { Id = 10, Name = "RERA", DepartmentId = 2, IsActive = true, DocumentCount = 4 }
+            });
+
+        var result = await _sut.DeleteCategoryAsync(10);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Contain("active documents");
+    }
+
+    [Fact]
+    public async Task DeleteCategoryAsync_ShouldSucceed_WhenCategoryHasNoDocuments()
+    {
+        _categoryRepository.GetByIdAsync(10, Arg.Any<CancellationToken>())
+            .Returns(new CategoryRecord { Id = 10, Name = "RERA", DepartmentId = 2, IsActive = true });
+        _categoryRepository.GetAllWithDocumentCountAsync(Arg.Any<CancellationToken>())
+            .Returns(new List<CategoryWithCountRecord>
+            {
+                new() { Id = 10, Name = "RERA", DepartmentId = 2, IsActive = true, DocumentCount = 0 }
+            });
+        _categoryRepository.DeactivateAsync(10, Arg.Any<CancellationToken>())
+            .Returns(true);
+
+        var result = await _sut.DeleteCategoryAsync(10);
+
+        result.IsSuccess.Should().BeTrue();
     }
 }

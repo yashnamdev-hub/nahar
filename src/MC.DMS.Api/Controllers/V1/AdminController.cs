@@ -155,11 +155,137 @@ public class AdminController : ControllerBase
     /// <summary>
     /// Get all categories with document counts.
     /// </summary>
+    // ═══════════════════════════════════════════════════════════════════════════════
+    // DEPARTMENT (MAIN CATEGORY) MANAGEMENT
+    // ═══════════════════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// List all active departments (main categories) with sub-category and document counts.
+    /// </summary>
+    [HttpGet("departments")]
+    [ProducesResponseType(typeof(IReadOnlyList<DepartmentWithCountRecord>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetDepartments(
+        [FromQuery] bool includeInactive = false,
+        CancellationToken ct = default)
+    {
+        var result = await _adminService.GetDepartmentsAsync(includeInactive, ct);
+        if (result.IsFailure)
+        {
+            return Problem(
+                type: "https://mc-ludhiana-dms.gov.in/errors/departments-fetch-failed",
+                title: "Failed to Load Departments",
+                detail: result.Error,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return Ok(result.Value);
+    }
+
+    /// <summary>
+    /// Create a new department (main category).
+    /// </summary>
+    [HttpPost("departments")]
+    [ProducesResponseType(typeof(CreateDepartmentResponseDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> CreateDepartment(
+        [FromBody] CreateDepartmentRequestDto request,
+        CancellationToken ct)
+    {
+        var (userId, _, _) = ExtractUserClaims();
+        var result = await _adminService.CreateDepartmentAsync(
+            request.Name, request.Code, request.ZoneId, userId, ct);
+
+        if (result.IsFailure)
+        {
+            return Problem(
+                type: "https://mc-ludhiana-dms.gov.in/errors/department-creation-failed",
+                title: "Department Creation Failed",
+                detail: result.Error,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return Created(
+            $"/api/v1/admin/departments/{result.Value}",
+            new CreateDepartmentResponseDto(result.Value));
+    }
+
+    /// <summary>
+    /// Update an existing department (main category).
+    /// </summary>
+    [HttpPut("departments/{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateDepartment(
+        int id,
+        [FromBody] UpdateDepartmentRequestDto request,
+        CancellationToken ct)
+    {
+        var (userId, _, _) = ExtractUserClaims();
+        var result = await _adminService.UpdateDepartmentAsync(
+            id, request.Name, request.Code, request.ZoneId, request.IsActive, userId, ct);
+
+        if (result.IsFailure)
+        {
+            if (result.Error!.Contains("not found", StringComparison.OrdinalIgnoreCase))
+            {
+                return Problem(
+                    type: "https://mc-ludhiana-dms.gov.in/errors/not-found",
+                    title: "Department Not Found",
+                    detail: result.Error,
+                    statusCode: StatusCodes.Status404NotFound);
+            }
+
+            return Problem(
+                type: "https://mc-ludhiana-dms.gov.in/errors/department-update-failed",
+                title: "Department Update Failed",
+                detail: result.Error,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Remove or deactivate a department (main category) and handle child categories safely.
+    /// </summary>
+    [HttpDelete("departments/{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteDepartment(int id, CancellationToken ct)
+    {
+        var (userId, _, _) = ExtractUserClaims();
+        var result = await _adminService.DeleteDepartmentAsync(id, userId, ct);
+
+        if (result.IsFailure)
+        {
+            if (result.Error!.Contains("not found", StringComparison.OrdinalIgnoreCase))
+            {
+                return Problem(
+                    type: "https://mc-ludhiana-dms.gov.in/errors/not-found",
+                    title: "Department Not Found",
+                    detail: result.Error,
+                    statusCode: StatusCodes.Status404NotFound);
+            }
+
+            return Problem(
+                type: "https://mc-ludhiana-dms.gov.in/errors/department-deletion-failed",
+                title: "Department Deletion Failed",
+                detail: result.Error,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return NoContent();
+    }
+
     [HttpGet("categories")]
     [ProducesResponseType(typeof(IReadOnlyList<CategoryWithCountRecord>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetCategories(CancellationToken ct)
+    public async Task<IActionResult> GetCategories(
+        [FromQuery] int? departmentId = null,
+        CancellationToken ct = default)
     {
-        var result = await _adminService.GetCategoriesAsync(ct);
+        var result = await _adminService.GetCategoriesAsync(departmentId, ct);
 
         if (result.IsFailure)
         {
@@ -185,7 +311,7 @@ public class AdminController : ControllerBase
     {
         var result = await _adminService.CreateCategoryAsync(
             request.Name, request.NamePa, request.Description,
-            request.ColorCode ?? "#3B82F6", ExtractUserClaims().UserId, ct);
+            request.ColorCode ?? "#3B82F6", request.DepartmentId, ExtractUserClaims().UserId, ct);
 
         if (result.IsFailure)
         {
@@ -214,7 +340,7 @@ public class AdminController : ControllerBase
         CancellationToken ct)
     {
         var result = await _adminService.UpdateCategoryAsync(
-            id, request.Name, request.NamePa, request.Description, request.ColorCode, request.IsActive, ct);
+            id, request.Name, request.NamePa, request.Description, request.ColorCode, request.IsActive, request.DepartmentId, ct);
 
         if (result.IsFailure)
         {
@@ -843,7 +969,7 @@ public sealed record CreateUserResponseDto(
 public sealed record CreateCategoryRequestDto
 {
     [Required(ErrorMessage = "Category name is required.")]
-    [MaxLength(ValidationConstants.StandardNameMaxLength, ErrorMessage = "Category name cannot exceed 50 characters.")]
+    [MaxLength(150, ErrorMessage = "Category name cannot exceed 150 characters.")]
     public string Name { get; init; } = string.Empty;
 
     [MaxLength(ValidationConstants.StandardNameMaxLength)]
@@ -854,6 +980,8 @@ public sealed record CreateCategoryRequestDto
 
     [MaxLength(20)]
     public string? ColorCode { get; init; }
+
+    public int? DepartmentId { get; init; }
 }
 
 /// <summary>
@@ -866,10 +994,54 @@ public sealed record CreateCategoryResponseDto(int CategoryId);
 /// </summary>
 public sealed record UpdateCategoryRequestDto
 {
+    [Required(ErrorMessage = "Category name is required.")]
+    [MaxLength(150, ErrorMessage = "Category name cannot exceed 150 characters.")]
     public string Name { get; init; } = string.Empty;
+
+    [MaxLength(ValidationConstants.StandardNameMaxLength)]
     public string? NamePa { get; init; }
+
+    [MaxLength(ValidationConstants.DescriptionMaxLength)]
     public string? Description { get; init; }
+
     public string ColorCode { get; init; } = "#3B82F6";
+    public bool IsActive { get; init; } = true;
+    public int? DepartmentId { get; init; }
+}
+
+/// <summary>
+/// Request DTO for creating a new department (main category).
+/// </summary>
+public sealed record CreateDepartmentRequestDto
+{
+    [Required(ErrorMessage = "Department name is required.")]
+    [MaxLength(100, ErrorMessage = "Department name cannot exceed 100 characters.")]
+    public string Name { get; init; } = string.Empty;
+
+    [MaxLength(10, ErrorMessage = "Department code cannot exceed 10 characters.")]
+    public string? Code { get; init; }
+
+    public int? ZoneId { get; init; }
+}
+
+/// <summary>
+/// Response DTO for successful department creation.
+/// </summary>
+public sealed record CreateDepartmentResponseDto(int DepartmentId);
+
+/// <summary>
+/// Request DTO for updating a department (main category).
+/// </summary>
+public sealed record UpdateDepartmentRequestDto
+{
+    [Required(ErrorMessage = "Department name is required.")]
+    [MaxLength(100, ErrorMessage = "Department name cannot exceed 100 characters.")]
+    public string Name { get; init; } = string.Empty;
+
+    [MaxLength(10, ErrorMessage = "Department code cannot exceed 10 characters.")]
+    public string? Code { get; init; }
+
+    public int? ZoneId { get; init; }
     public bool IsActive { get; init; } = true;
 }
 

@@ -33,16 +33,33 @@ public interface IAdminService
 
     Task<Result> DeactivateUserAsync(int userId, int deactivatedBy, CancellationToken ct = default);
 
-    // ─── Categories ─────────────────────────────────────────────────────────────
+    // ─── Departments (Main Categories) ───────────────────────────────────────────
 
-    Task<Result<IReadOnlyList<CategoryRecord>>> GetCategoriesAsync(CancellationToken ct = default);
+    Task<Result<IReadOnlyList<DepartmentWithCountRecord>>> GetDepartmentsAsync(
+        bool includeInactive = false, CancellationToken ct = default);
+
+    Task<Result<int>> CreateDepartmentAsync(
+        string name, string? code, int? zoneId, int createdBy,
+        CancellationToken ct = default);
+
+    Task<Result> UpdateDepartmentAsync(
+        int departmentId, string name, string? code, int? zoneId, bool isActive, int updatedBy,
+        CancellationToken ct = default);
+
+    Task<Result> DeleteDepartmentAsync(
+        int departmentId, int updatedBy, CancellationToken ct = default);
+
+    // ─── Categories (Sub-Categories) ────────────────────────────────────────────
+
+    Task<Result<IReadOnlyList<CategoryWithCountRecord>>> GetCategoriesAsync(
+        int? departmentId = null, CancellationToken ct = default);
 
     Task<Result<int>> CreateCategoryAsync(
-        string name, string? namePa, string? description, string colorCode, int createdBy,
+        string name, string? namePa, string? description, string colorCode, int? departmentId, int createdBy,
         CancellationToken ct = default);
 
     Task<Result> UpdateCategoryAsync(
-        int categoryId, string name, string? namePa, string? description, string? colorCode, bool isActive,
+        int categoryId, string name, string? namePa, string? description, string? colorCode, bool isActive, int? departmentId,
         CancellationToken ct = default);
 
     Task<Result> DeleteCategoryAsync(int categoryId, CancellationToken ct = default);

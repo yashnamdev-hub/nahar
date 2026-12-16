@@ -1,60 +1,237 @@
 <div class="categories-page">
-  <!-- Page Header -->
+  <!-- Header -->
   <div class="page-header">
     <div class="header-text">
-      <h1 class="page-title">Categories</h1>
-      <p class="page-subtitle">Manage document classifications and taxonomies.</p>
+      <h1 class="page-title">Departments &amp; Categories</h1>
+      <p class="page-subtitle">
+        Manage main categories (departments) and add or remove sub-categories inside each department.
+      </p>
     </div>
-    @if (canManage()) {
-      <button class="btn-primary" (click)="onAddCategory()" aria-label="Add new category">
-        <span class="btn-icon">+</span>
-        Add Category
-      </button>
-    }
+
+    <div class="header-actions">
+      <div class="search-box">
+        <i class="fa-solid fa-magnifying-glass search-icon" aria-hidden="true"></i>
+        <input
+          type="text"
+          class="search-input"
+          placeholder="Search department or sub-category..."
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)" />
+      </div>
+
+      @if (canManage()) {
+        <button class="btn-secondary" type="button" (click)="onAddDepartment()" [disabled]="saving()">
+          <i class="fa-solid fa-building-circle-check" aria-hidden="true"></i>
+          Add Department
+        </button>
+        <button class="btn-primary" type="button" (click)="onAddCategory()" [disabled]="saving()">
+          <i class="fa-solid fa-plus" aria-hidden="true"></i>
+          Add Sub-Category
+        </button>
+      }
+    </div>
   </div>
 
   <!-- Loading State -->
   @if (loading()) {
-    <div class="loading-state" aria-live="polite" aria-busy="true">
+    <div class="loading-state">
       <div class="spinner"></div>
-      <span>Loading categories...</span>
-    </div>
-  } @else if (categories().length === 0) {
-    <!-- Empty State -->
-    <div class="empty-state" role="status">
-      <div class="empty-icon">📁</div>
-      <p class="empty-text">No categories found.</p>
-      @if (canManage()) {
-        <p class="empty-hint">Click "Add Category" to create the first one.</p>
-      }
+      <p>Loading departments and sub-categories...</p>
     </div>
   } @else {
-    <!-- Categories Card Grid -->
-    <div class="categories-grid" role="list">
-      @for (category of categories(); track category.id) {
-        <div class="category-card" role="listitem">
-          <div class="card-top-border"></div>
-          <div class="card-content">
-            <div class="card-header">
-              <h3 class="category-name">{{ category.name }}</h3>
-              <span class="document-count-badge" [attr.aria-label]="category.documentCount + ' documents'">
-                {{ category.documentCount }}
-              </span>
+    <div class="taxonomy-layout">
+      <!-- Left Panel: Main Categories (Departments) -->
+      <aside class="departments-panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Departments</h2>
+            <p class="panel-subtitle">{{ departments().length }} main categories</p>
+          </div>
+          @if (canManage()) {
+            <button
+              type="button"
+              class="btn-icon-add"
+              title="Add Department"
+              (click)="onAddDepartment()">
+              <i class="fa-solid fa-plus" aria-hidden="true"></i>
+            </button>
+          }
+        </div>
+
+        <div class="departments-list">
+          <div
+            class="dept-item"
+            [class.active]="selectedDepartmentId() === null"
+            (click)="selectDepartment(null)">
+            <div class="dept-info">
+              <div class="dept-title-row">
+                <span class="dept-code-pill all">ALL</span>
+                <span class="dept-name">All Departments</span>
+              </div>
+              <div class="dept-meta">
+                <span>{{ totalCategoriesCount() }} sub-categories</span>
+              </div>
             </div>
-            <p class="category-description">{{ category.description || 'No description provided.' }}</p>
-            @if (canManage()) {
-              <div class="card-actions">
-                <button class="btn-edit" (click)="onEditCategory(category)" [attr.aria-label]="'Edit ' + category.name">
-                  ✏️ Edit
-                </button>
-                <button class="btn-delete" (click)="onDeleteCategory(category)" [attr.aria-label]="'Delete ' + category.name">
-                  🗑️ Delete
-                </button>
+          </div>
+
+          @if (filteredDepartments().length === 0) {
+            <div class="dept-empty">
+              No departments found.
+            </div>
+          } @else {
+            @for (dept of filteredDepartments(); track dept.id) {
+              <div
+                class="dept-item"
+                [class.active]="selectedDepartmentId() === dept.id"
+                (click)="selectDepartment(dept.id)">
+                <div class="dept-info">
+                  <div class="dept-title-row">
+                    @if (dept.code) {
+                      <span class="dept-code-pill">{{ dept.code }}</span>
+                    }
+                    <span class="dept-name" [title]="dept.name">{{ dept.name }}</span>
+                  </div>
+                  <div class="dept-meta">
+                    <span>{{ dept.categoryCount }} sub-categor{{ dept.categoryCount === 1 ? 'y' : 'ies' }}</span>
+                    <span class="dot">&bull;</span>
+                    <span>{{ dept.documentCount }} doc{{ dept.documentCount === 1 ? '' : 's' }}</span>
+                  </div>
+                </div>
+
+                @if (canManage()) {
+                  <div class="dept-actions">
+                    <button
+                      type="button"
+                      class="icon-btn"
+                      title="Edit department"
+                      (click)="onEditDepartment(dept, $event)">
+                      <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+                    </button>
+                    <button
+                      type="button"
+                      class="icon-btn danger"
+                      [title]="dept.documentCount > 0 ? 'Cannot remove department with active documents' : 'Remove department'"
+                      (click)="onDeleteDepartment(dept, $event)">
+                      <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          }
+        </div>
+      </aside>
+
+      <!-- Right Panel: Sub-Categories -->
+      <section class="categories-panel">
+        <div class="section-header">
+          <div class="section-heading">
+            @if (selectedDepartment(); as dept) {
+              <div class="selected-dept-banner">
+                @if (dept.code) {
+                  <span class="dept-code-pill large">{{ dept.code }}</span>
+                }
+                <div>
+                  <h2 class="section-title">{{ dept.name }}</h2>
+                  <p class="section-subtitle">
+                    {{ filteredCategories().length }} sub-categor{{ filteredCategories().length === 1 ? 'y' : 'ies' }}
+                    in this department
+                  </p>
+                </div>
+              </div>
+            } @else {
+              <div>
+                <h2 class="section-title">All Sub-Categories</h2>
+                <p class="section-subtitle">
+                  Showing {{ filteredCategories().length }} sub-categor{{ filteredCategories().length === 1 ? 'y' : 'ies' }}
+                  across {{ departments().length }} departments
+                </p>
               </div>
             }
           </div>
+
+          @if (canManage()) {
+            <button
+              type="button"
+              class="btn-outline-primary"
+              (click)="onAddCategory(selectedDepartmentId())">
+              <i class="fa-solid fa-plus" aria-hidden="true"></i>
+              @if (selectedDepartment(); as dept) {
+                Add Sub-Category in {{ dept.code || dept.name }}
+              } @else {
+                Add Sub-Category
+              }
+            </button>
+          }
         </div>
-      }
+
+        @if (filteredCategories().length === 0) {
+          <div class="empty-state">
+            <div class="empty-icon">
+              <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
+            </div>
+            @if (selectedDepartment(); as dept) {
+              <p class="empty-text">No sub-categories found inside "{{ dept.name }}".</p>
+              @if (canManage()) {
+                <button
+                  type="button"
+                  class="btn-primary empty-cta"
+                  (click)="onAddCategory(dept.id)">
+                  <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                  Add First Sub-Category
+                </button>
+              }
+            } @else {
+              <p class="empty-text">No sub-categories found matching your filter.</p>
+              <p class="empty-hint">Select a department or add a new sub-category to get started.</p>
+            }
+          </div>
+        } @else {
+          <div class="categories-grid">
+            @for (cat of filteredCategories(); track cat.id) {
+              <div class="category-card">
+                <div class="card-top-border" [style.background-color]="cat.colorCode"></div>
+                <div class="card-content">
+                  @if (cat.departmentName) {
+                    <div class="parent-dept-chip" [title]="cat.departmentName">
+                      <i class="fa-solid fa-building" aria-hidden="true"></i>
+                      <span>{{ cat.departmentName }}</span>
+                    </div>
+                  }
+
+                  <div class="card-header">
+                    <h3 class="category-name" [title]="cat.name">{{ cat.name }}</h3>
+                    <span class="document-count-badge" title="Active documents in this sub-category">
+                      {{ cat.documentCount }} {{ cat.documentCount === 1 ? 'doc' : 'docs' }}
+                    </span>
+                  </div>
+
+                  <p class="category-description" [title]="cat.description || ''">
+                    {{ cat.description || 'No sample documents or description provided.' }}
+                  </p>
+
+                  @if (canManage()) {
+                    <div class="card-actions">
+                      <button class="btn-edit" type="button" (click)="onEditCategory(cat)">
+                        <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+                        Edit
+                      </button>
+                      <button
+                        class="btn-delete"
+                        type="button"
+                        [title]="cat.documentCount > 0 ? 'Cannot remove sub-category with active documents' : 'Remove sub-category'"
+                        (click)="onDeleteCategory(cat)">
+                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                        Remove
+                      </button>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </section>
     </div>
   }
 </div>
