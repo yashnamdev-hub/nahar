@@ -2,15 +2,31 @@
   <!-- Page Header -->
   <div class="page-header">
     <div class="header-text">
-      <h1 class="page-title">Settings</h1>
-      <p class="page-subtitle">System configuration, storage organization, and blocks management.</p>
+      <h1 class="page-title">Settings, Zones &amp; Blocks</h1>
+      <p class="page-subtitle">Manage zones, add or remove blocks inside each zone, and organize storage folders.</p>
     </div>
-    @if (canManage()) {
-      <button class="btn-primary" (click)="onAddWard()">
-        <span class="btn-icon">+</span>
-        Add Block
-      </button>
-    }
+    <div class="header-actions">
+      <div class="search-box">
+        <i class="fa-solid fa-magnifying-glass search-icon" aria-hidden="true"></i>
+        <input
+          type="text"
+          class="search-input"
+          placeholder="Search zone or block..."
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)" />
+      </div>
+
+      @if (canManage()) {
+        <button class="btn-secondary" type="button" (click)="onAddZone()" [disabled]="saving()">
+          <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
+          Add Zone
+        </button>
+        <button class="btn-primary" type="button" (click)="onAddWard()" [disabled]="saving()">
+          <i class="fa-solid fa-plus" aria-hidden="true"></i>
+          Add Block
+        </button>
+      }
+    </div>
   </div>
 
   <!-- Document Storage Folder Segregation (Super Admin only) -->
@@ -171,82 +187,215 @@
     </div>
   }
 
-  <!-- Blocks Management Section -->
-  <div class="section-card">
-    <div class="section-header">
-      <h2 class="section-title">Blocks Management</h2>
-      <p class="section-subtitle">Create, edit, and deactivate blocks within your zone.</p>
-    </div>
-
-    @if (loading()) {
+  <!-- Zones & Blocks Master-Detail Section -->
+  @if (loading()) {
+    <div class="section-card">
       <div class="loading-state">
         <div class="spinner"></div>
-        <span>Loading blocks...</span>
+        <span>Loading zones and blocks...</span>
       </div>
-    } @else if (wards().length === 0) {
-      <div class="empty-state">
-        <span class="empty-icon">🏘️</span>
-        <p class="empty-text">No blocks configured</p>
-        <p class="empty-hint">Add blocks to organize documents by geographic area.</p>
-      </div>
-    } @else {
-      <div class="table-container">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>BLOCK NO.</th>
-              <th>NAME</th>
-              <th>ZONE</th>
-              <th>STATUS</th>
-              @if (canManage()) {
-                <th>ACTIONS</th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (ward of wards(); track ward.id) {
-              <tr>
-                <td class="ward-number">{{ ward.wardNumber }}</td>
-                <td class="ward-name">{{ ward.name }}</td>
-                <td class="ward-zone">{{ ward.zoneName }}</td>
-                <td>
-                  <span
-                    class="status-badge"
-                    [class.active]="ward.isActive"
-                    [class.inactive]="!ward.isActive"
-                  >
-                    {{ ward.isActive ? 'Active' : 'Inactive' }}
-                  </span>
-                </td>
-                @if (canManage()) {
-                  <td class="actions-cell">
-                    <button class="btn-action btn-edit" (click)="onEditWard(ward)" title="Edit block">
-                      ✏️ Edit
-                    </button>
-                    @if (ward.isActive) {
-                      <button
-                        class="btn-action btn-deactivate"
-                        (click)="onDeactivateWard(ward)"
-                        title="Deactivate block"
-                      >
-                        ⛔ Deactivate
-                      </button>
-                    } @else {
-                      <button
-                        class="btn-action btn-activate"
-                        (click)="onActivateWard(ward)"
-                        title="Activate block"
-                      >
-                        ✅ Activate
-                      </button>
+    </div>
+  } @else {
+    <div class="taxonomy-layout">
+      <!-- Left Panel: Zones -->
+      <aside class="zones-panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Zones</h2>
+            <p class="panel-subtitle">{{ zones().length }} active zones</p>
+          </div>
+          @if (canManage()) {
+            <button
+              type="button"
+              class="btn-icon-add"
+              title="Add Zone"
+              (click)="onAddZone()">
+              <i class="fa-solid fa-plus" aria-hidden="true"></i>
+            </button>
+          }
+        </div>
+
+        <div class="zones-list">
+          <div
+            class="zone-item"
+            [class.active]="selectedZoneId() === null"
+            (click)="selectZone(null)">
+            <div class="zone-info">
+              <div class="zone-title-row">
+                <span class="zone-code-pill all">ALL</span>
+                <span class="zone-name">All Zones</span>
+              </div>
+              <div class="zone-meta">
+                <span>{{ totalWardsCount() }} blocks</span>
+              </div>
+            </div>
+          </div>
+
+          @if (filteredZones().length === 0) {
+            <div class="zone-empty">No zones found.</div>
+          } @else {
+            @for (zone of filteredZones(); track zone.id) {
+              <div
+                class="zone-item"
+                [class.active]="selectedZoneId() === zone.id"
+                (click)="selectZone(zone.id)">
+                <div class="zone-info">
+                  <div class="zone-title-row">
+                    @if (zone.code) {
+                      <span class="zone-code-pill">{{ zone.code }}</span>
                     }
-                  </td>
+                    <span class="zone-name" [title]="zone.name">{{ zone.name }}</span>
+                  </div>
+                  <div class="zone-meta">
+                    <span>{{ zone.wardCount }} block{{ zone.wardCount === 1 ? '' : 's' }}</span>
+                    <span class="dot">&bull;</span>
+                    <span>{{ zone.documentCount }} doc{{ zone.documentCount === 1 ? '' : 's' }}</span>
+                  </div>
+                </div>
+
+                @if (canManage()) {
+                  <div class="zone-actions">
+                    <button
+                      type="button"
+                      class="icon-btn"
+                      title="Edit zone"
+                      (click)="onEditZone(zone, $event)">
+                      <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+                    </button>
+                    <button
+                      type="button"
+                      class="icon-btn danger"
+                      [title]="zone.documentCount > 0 ? 'Cannot remove zone with active documents' : 'Remove zone'"
+                      (click)="onDeleteZone(zone, $event)">
+                      <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                    </button>
+                  </div>
                 }
-              </tr>
+              </div>
             }
-          </tbody>
-        </table>
-      </div>
-    }
-  </div>
+          }
+        </div>
+      </aside>
+
+      <!-- Right Panel: Blocks inside Selected Zone -->
+      <section class="wards-panel">
+        <div class="wards-section-header">
+          <div>
+            @if (selectedZone(); as zone) {
+              <div class="selected-zone-banner">
+                @if (zone.code) {
+                  <span class="zone-code-pill large">{{ zone.code }}</span>
+                }
+                <div>
+                  <h2 class="section-title">{{ zone.name }}</h2>
+                  <p class="section-subtitle">
+                    {{ filteredWards().length }} block{{ filteredWards().length === 1 ? '' : 's' }} in this zone
+                  </p>
+                </div>
+              </div>
+            } @else {
+              <h2 class="section-title">All Blocks</h2>
+              <p class="section-subtitle">
+                Showing {{ filteredWards().length }} block{{ filteredWards().length === 1 ? '' : 's' }} across {{ zones().length }} zones
+              </p>
+            }
+          </div>
+
+          @if (canManage()) {
+            <button
+              type="button"
+              class="btn-outline-primary"
+              (click)="onAddWard(selectedZoneId())">
+              <i class="fa-solid fa-plus" aria-hidden="true"></i>
+              @if (selectedZone(); as zone) {
+                Add Block in {{ zone.code || zone.name }}
+              } @else {
+                Add Block
+              }
+            </button>
+          }
+        </div>
+
+        @if (filteredWards().length === 0) {
+          <div class="empty-state">
+            <span class="empty-icon">🏘️</span>
+            @if (selectedZone(); as zone) {
+              <p class="empty-text">No blocks found inside "{{ zone.name }}".</p>
+              @if (canManage()) {
+                <button
+                  type="button"
+                  class="btn-primary empty-cta"
+                  (click)="onAddWard(zone.id)">
+                  <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                  Add First Block
+                </button>
+              }
+            } @else {
+              <p class="empty-text">No blocks found matching your filter.</p>
+              <p class="empty-hint">Select a zone or add a new block to get started.</p>
+            }
+          </div>
+        } @else {
+          <div class="wards-grid">
+            @for (ward of filteredWards(); track ward.id) {
+              <div class="ward-card" [class.inactive-card]="!ward.isActive">
+                <div class="card-top-border"></div>
+                <div class="card-content">
+                  @if (ward.zoneName) {
+                    <div class="parent-zone-chip" [title]="ward.zoneName">
+                      <i class="fa-solid fa-map-pin" aria-hidden="true"></i>
+                      <span>{{ ward.zoneName }}</span>
+                    </div>
+                  }
+
+                  <div class="card-header">
+                    <div class="ward-heading">
+                      <span class="ward-num-badge">#{{ ward.wardNumber }}</span>
+                      <h3 class="ward-card-name" [title]="ward.name">{{ ward.name }}</h3>
+                    </div>
+                    <span
+                      class="status-badge"
+                      [class.active]="ward.isActive"
+                      [class.inactive]="!ward.isActive">
+                      {{ ward.isActive ? 'Active' : 'Inactive' }}
+                    </span>
+                  </div>
+
+                  <p class="ward-meta-line">
+                    {{ ward.documentCount ?? 0 }} active document{{ (ward.documentCount ?? 0) === 1 ? '' : 's' }}
+                  </p>
+
+                  @if (canManage()) {
+                    <div class="card-actions">
+                      <button class="btn-action btn-edit" type="button" (click)="onEditWard(ward)">
+                        <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+                        Edit
+                      </button>
+                      @if (ward.isActive) {
+                        <button
+                          class="btn-action btn-deactivate"
+                          type="button"
+                          (click)="onDeactivateWard(ward)">
+                          <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                          Remove
+                        </button>
+                      } @else {
+                        <button
+                          class="btn-action btn-activate"
+                          type="button"
+                          (click)="onActivateWard(ward)">
+                          <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                          Activate
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    </div>
+  }
 </div>

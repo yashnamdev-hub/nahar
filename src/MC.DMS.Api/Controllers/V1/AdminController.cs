@@ -389,6 +389,154 @@ public class AdminController : ControllerBase
     // WARD MANAGEMENT (Zonal_Admin+ : zone-scoped)
     // ═══════════════════════════════════════════════════════════════════════════════
 
+    // ═══════════════════════════════════════════════════════════════════════════════
+    // ZONE MANAGEMENT
+    // ═══════════════════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// List all active zones with block and document counts.
+    /// </summary>
+    [HttpGet("zones")]
+    [ProducesResponseType(typeof(IReadOnlyList<ZoneWithCountRecord>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetZones(
+        [FromQuery] bool includeInactive = false,
+        CancellationToken ct = default)
+    {
+        var result = await _adminService.GetZonesAsync(includeInactive, ct);
+        if (result.IsFailure)
+        {
+            return Problem(
+                type: "https://mc-ludhiana-dms.gov.in/errors/zones-fetch-failed",
+                title: "Failed to Load Zones",
+                detail: result.Error,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return Ok(result.Value);
+    }
+
+    /// <summary>
+    /// Create a new zone.
+    /// </summary>
+    [HttpPost("zones")]
+    [ProducesResponseType(typeof(CreateZoneResponseDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> CreateZone(
+        [FromBody] CreateZoneRequestDto request,
+        CancellationToken ct)
+    {
+        var (userId, _, _) = ExtractUserClaims();
+        var result = await _adminService.CreateZoneAsync(request.Name, request.Code, userId, ct);
+
+        if (result.IsFailure)
+        {
+            return Problem(
+                type: "https://mc-ludhiana-dms.gov.in/errors/zone-creation-failed",
+                title: "Zone Creation Failed",
+                detail: result.Error,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return Created(
+            $"/api/v1/admin/zones/{result.Value}",
+            new CreateZoneResponseDto(result.Value));
+    }
+
+    /// <summary>
+    /// Update an existing zone.
+    /// </summary>
+    [HttpPut("zones/{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateZone(
+        int id,
+        [FromBody] UpdateZoneRequestDto request,
+        CancellationToken ct)
+    {
+        var (userId, _, _) = ExtractUserClaims();
+        var result = await _adminService.UpdateZoneAsync(id, request.Name, request.Code, request.IsActive, userId, ct);
+
+        if (result.IsFailure)
+        {
+            if (result.Error!.Contains("not found", StringComparison.OrdinalIgnoreCase))
+            {
+                return Problem(
+                    type: "https://mc-ludhiana-dms.gov.in/errors/not-found",
+                    title: "Zone Not Found",
+                    detail: result.Error,
+                    statusCode: StatusCodes.Status404NotFound);
+            }
+
+            return Problem(
+                type: "https://mc-ludhiana-dms.gov.in/errors/zone-update-failed",
+                title: "Zone Update Failed",
+                detail: result.Error,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Remove or deactivate a zone.
+    /// </summary>
+    [HttpDelete("zones/{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteZone(int id, CancellationToken ct)
+    {
+        var (userId, _, _) = ExtractUserClaims();
+        var result = await _adminService.DeleteZoneAsync(id, userId, ct);
+
+        if (result.IsFailure)
+        {
+            if (result.Error!.Contains("not found", StringComparison.OrdinalIgnoreCase))
+            {
+                return Problem(
+                    type: "https://mc-ludhiana-dms.gov.in/errors/not-found",
+                    title: "Zone Not Found",
+                    detail: result.Error,
+                    statusCode: StatusCodes.Status404NotFound);
+            }
+
+            return Problem(
+                type: "https://mc-ludhiana-dms.gov.in/errors/zone-deletion-failed",
+                title: "Zone Deletion Failed",
+                detail: result.Error,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return NoContent();
+    }
+
+    /// <summary>
+    /// List all blocks (wards) with zone name and document counts.
+    /// </summary>
+    [HttpGet("wards/list")]
+    [ProducesResponseType(typeof(IReadOnlyList<WardWithCountRecord>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetWardsList(
+        [FromQuery] int? zoneId = null,
+        [FromQuery] bool includeInactive = false,
+        CancellationToken ct = default)
+    {
+        var (_, callerZoneId, _) = ExtractUserClaims();
+        var effectiveZoneId = callerZoneId ?? zoneId;
+
+        var result = await _adminService.GetAllWardsWithCountsAsync(effectiveZoneId, includeInactive, ct);
+        if (result.IsFailure)
+        {
+            return Problem(
+                type: "https://mc-ludhiana-dms.gov.in/errors/query-failed",
+                title: "Query Failed",
+                detail: result.Error,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return Ok(result.Value);
+    }
+
     /// <summary>
     /// Get a paged list of wards. Zone-scoped for Zonal_Admin.
     /// </summary>
@@ -477,7 +625,10 @@ public class AdminController : ControllerBase
         [FromBody] UpdateWardRequestDto request,
         CancellationToken ct)
     {
-        var result = await _adminService.UpdateWardAsync(id, request.WardNumber.ToString(), request.Name, ct);
+        var (userId, _, _) = ExtractUserClaims();
+        var result = await _adminService.UpdateWardAsync(
+            id, request.WardNumber.ToString(), request.Name ?? string.Empty, ct,
+            request.ZoneId, request.IsActive, userId);
 
         if (result.IsFailure)
         {
@@ -493,6 +644,28 @@ public class AdminController : ControllerBase
             return Problem(
                 type: "https://mc-ludhiana-dms.gov.in/errors/block-update-failed",
                 title: "Block Update Failed",
+                detail: result.Error,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Reactivate a deactivated ward (block).
+    /// </summary>
+    [HttpPut("wards/{id:int}/activate")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ActivateWard(int id, CancellationToken ct)
+    {
+        var result = await _adminService.ActivateWardAsync(id, ct);
+
+        if (result.IsFailure)
+        {
+            return Problem(
+                type: "https://mc-ludhiana-dms.gov.in/errors/block-activation-failed",
+                title: "Block Activation Failed",
                 detail: result.Error,
                 statusCode: StatusCodes.Status400BadRequest);
         }
@@ -1046,6 +1219,39 @@ public sealed record UpdateDepartmentRequestDto
 }
 
 /// <summary>
+/// Request DTO for creating a new zone.
+/// </summary>
+public sealed record CreateZoneRequestDto
+{
+    [Required(ErrorMessage = "Zone name is required.")]
+    [MaxLength(100, ErrorMessage = "Zone name cannot exceed 100 characters.")]
+    public string Name { get; init; } = string.Empty;
+
+    [MaxLength(10, ErrorMessage = "Zone code cannot exceed 10 characters.")]
+    public string? Code { get; init; }
+}
+
+/// <summary>
+/// Response DTO for successful zone creation.
+/// </summary>
+public sealed record CreateZoneResponseDto(int ZoneId);
+
+/// <summary>
+/// Request DTO for updating a zone.
+/// </summary>
+public sealed record UpdateZoneRequestDto
+{
+    [Required(ErrorMessage = "Zone name is required.")]
+    [MaxLength(100, ErrorMessage = "Zone name cannot exceed 100 characters.")]
+    public string Name { get; init; } = string.Empty;
+
+    [MaxLength(10, ErrorMessage = "Zone code cannot exceed 10 characters.")]
+    public string? Code { get; init; }
+
+    public bool IsActive { get; init; } = true;
+}
+
+/// <summary>
 /// Request DTO for creating a new ward.
 /// </summary>
 public sealed record CreateWardRequestDto
@@ -1067,6 +1273,8 @@ public sealed record UpdateWardRequestDto
 {
     public int WardNumber { get; init; }
     public string? Name { get; init; }
+    public int? ZoneId { get; init; }
+    public bool? IsActive { get; init; }
 }
 
 /// <summary>

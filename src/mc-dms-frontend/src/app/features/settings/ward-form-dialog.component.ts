@@ -1,233 +1,223 @@
 import { Component, Inject, ChangeDetectionStrategy } from '@angular/core';
-
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DialogRef, DIALOG_DATA } from '@angular/cdk/dialog';
 import { NoWhitespaceDirective, TrimOnBlurDirective } from '../../shared/directives';
-import { VALIDATION_LIMITS } from '../../shared/constants';
+import { ZoneDetail, Ward } from './settings.service';
 
 export interface WardFormDialogData {
   mode: 'add' | 'edit';
-  ward?: {
-    id: string;
-    name: string;
-    wardNumber: number;
-    zoneId: string;
-  };
-  zones: { id: string; name: string }[];
+  ward?: Ward;
+  zones: ZoneDetail[];
+  defaultZoneId?: number | null;
 }
 
 export interface WardFormResult {
   name: string;
   wardNumber: number;
-  zoneId: string;
+  zoneId: number;
 }
 
 @Component({
   selector: 'app-ward-form-dialog',
   standalone: true,
-  imports: [FormsModule, NoWhitespaceDirective, TrimOnBlurDirective],
+  imports: [CommonModule, FormsModule, NoWhitespaceDirective, TrimOnBlurDirective],
   template: `
     <div class="dialog-overlay" (click)="onCancel()">
       <div class="dialog-container" (click)="$event.stopPropagation()">
         <div class="dialog-header">
-          <h2 class="dialog-title">{{ data.mode === 'add' ? 'Add Block' : 'Edit Block' }}</h2>
-          <button class="dialog-close" (click)="onCancel()" aria-label="Close dialog">&times;</button>
+          <h2 class="dialog-title">{{ isEditMode ? 'Edit Block' : 'Add Block' }}</h2>
+          <button class="dialog-close" type="button" (click)="onCancel()" aria-label="Close dialog">&times;</button>
         </div>
-    
-        <div class="dialog-body">
-          <div class="form-group">
-            <label for="wardName" class="form-label">Block Name</label>
-            <input
-              id="wardName"
-              type="text"
-              class="form-input"
-              [(ngModel)]="formData.name"
-              placeholder="Enter block name"
-              appNoWhitespace
-              appTrimOnBlur
-              [attr.maxlength]="limits.NAME.MAX"
-              required
-              />
-          </div>
-    
-          <div class="form-group">
-            <label for="wardNumber" class="form-label">Block Number</label>
-            <input
-              id="wardNumber"
-              type="number"
-              class="form-input"
-              [(ngModel)]="formData.wardNumber"
-              placeholder="Enter block number"
-              min="1"
-              max="999"
-              required
-              />
-          </div>
-    
-          @if (data.mode === 'add') {
+
+        <form (ngSubmit)="onSubmit()" #wardForm="ngForm">
+          <div class="dialog-body">
             <div class="form-group">
-              <label for="zoneId" class="form-label">Zone</label>
+              <label for="zoneId" class="form-label">
+                Zone <span class="required">*</span>
+              </label>
               <select
                 id="zoneId"
-                class="form-input"
-                [(ngModel)]="formData.zoneId"
-                required
-                >
-                <option value="" disabled>Select a zone</option>
-                @for (zone of data.zones; track zone) {
-                  <option [value]="zone.id">
-                    {{ zone.name }}
+                name="zoneId"
+                class="form-control"
+                [(ngModel)]="zoneId"
+                required>
+                <option [ngValue]="null" disabled>Select a zone</option>
+                @for (zone of data.zones; track zone.id) {
+                  <option [ngValue]="zone.id">
+                    {{ zone.code ? '[' + zone.code + '] ' : '' }}{{ zone.name }}
                   </option>
                 }
               </select>
             </div>
-          }
-        </div>
-    
-        <div class="dialog-footer">
-          <button class="btn-cancel" (click)="onCancel()">Cancel</button>
-          <button class="btn-submit" (click)="onSubmit()" [disabled]="!isValid()">
-            {{ data.mode === 'add' ? 'Create Block' : 'Update Block' }}
-          </button>
-        </div>
+
+            <div class="form-group">
+              <label for="wardNumber" class="form-label">
+                Block Number <span class="required">*</span>
+              </label>
+              <input
+                id="wardNumber"
+                name="wardNumber"
+                type="number"
+                class="form-control"
+                [(ngModel)]="wardNumber"
+                placeholder="e.g., 1"
+                min="1"
+                max="9999"
+                required />
+            </div>
+
+            <div class="form-group">
+              <label for="wardName" class="form-label">
+                Block Name <span class="required">*</span>
+              </label>
+              <input
+                id="wardName"
+                name="name"
+                type="text"
+                class="form-control"
+                [(ngModel)]="name"
+                placeholder="e.g., Block A / Sector 1"
+                appNoWhitespace
+                appTrimOnBlur
+                maxlength="100"
+                required />
+            </div>
+          </div>
+
+          <div class="dialog-footer">
+            <button type="button" class="btn btn-cancel" (click)="onCancel()">Cancel</button>
+            <button
+              type="submit"
+              class="btn btn-save"
+              [disabled]="!name.trim() || !zoneId || !wardNumber || wardNumber < 1 || !wardForm.valid">
+              {{ isEditMode ? 'Update Block' : 'Create Block' }}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
-    `,
+  `,
   changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
+    @use '../../../styles/variables' as vars;
+
     .dialog-overlay {
       position: fixed;
       inset: 0;
-      background-color: rgba(0, 0, 0, 0.5);
       display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 200;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: vars.$z-modal;
+      padding: vars.$spacing-md;
     }
 
     .dialog-container {
-      background: #ffffff;
-      border-radius: 12px;
+      background-color: vars.$bg-card;
+      border-radius: vars.$radius-lg;
+      box-shadow: vars.$shadow-lg;
       width: 100%;
-      max-width: 480px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+      max-width: 460px;
+      overflow: hidden;
     }
 
     .dialog-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 24px 24px 0;
+      padding: vars.$spacing-lg;
+      border-bottom: 1px solid vars.$border-light;
     }
 
     .dialog-title {
-      font-family: 'Georgia', serif;
-      font-size: 20px;
-      font-weight: 700;
-      color: #1e293b;
       margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      color: vars.$text-primary;
     }
 
     .dialog-close {
       background: none;
       border: none;
-      font-size: 24px;
-      color: #64748b;
+      font-size: 22px;
+      color: vars.$text-muted;
       cursor: pointer;
-      padding: 4px 8px;
-      border-radius: 4px;
+      padding: 0 4px;
+      line-height: 1;
 
       &:hover {
-        background-color: #f1f5f9;
-        color: #1e293b;
+        color: vars.$text-primary;
       }
     }
 
     .dialog-body {
-      padding: 24px;
+      padding: vars.$spacing-lg;
+      display: flex;
+      flex-direction: column;
+      gap: vars.$spacing-md;
     }
 
     .form-group {
-      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
 
     .form-label {
-      display: block;
       font-size: 13px;
       font-weight: 600;
-      color: #1e293b;
-      margin-bottom: 6px;
+      color: vars.$text-secondary;
+
+      .required {
+        color: vars.$status-rejected;
+      }
     }
 
-    .form-input {
-      width: 100%;
-      padding: 10px 14px;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
+    .form-control {
+      padding: 9px 12px;
+      border: 1px solid vars.$border-default;
+      border-radius: vars.$radius-md;
       font-size: 14px;
-      color: #1e293b;
-      background: #ffffff;
-      transition: border-color 0.15s ease;
-      box-sizing: border-box;
+      color: vars.$text-primary;
+      background-color: vars.$bg-card;
+      font-family: inherit;
 
       &:focus {
         outline: none;
-        border-color: #3B82F6;
+        border-color: vars.$accent-blue;
         box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
       }
-
-      &::placeholder {
-        color: #94a3b8;
-      }
-    }
-
-    select.form-input {
-      appearance: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 14px center;
-      padding-right: 36px;
     }
 
     .dialog-footer {
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 12px;
-      padding: 0 24px 24px;
+      gap: vars.$spacing-sm;
+      padding: vars.$spacing-md vars.$spacing-lg;
+      border-top: 1px solid vars.$border-light;
+      background-color: vars.$bg-page;
     }
 
-    .btn-cancel {
-      padding: 10px 20px;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      background: #ffffff;
-      color: #64748b;
+    .btn {
+      padding: 9px 20px;
+      border: none;
+      border-radius: vars.$radius-md;
       font-size: 14px;
       font-weight: 500;
       cursor: pointer;
-      transition: all 0.15s ease;
-
-      &:hover {
-        border-color: #cbd5e1;
-        color: #1e293b;
-      }
     }
 
-    .btn-submit {
-      padding: 10px 20px;
-      border: none;
-      border-radius: 8px;
-      background-color: #1a2332;
-      color: #ffffff;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background-color 0.15s ease;
+    .btn-cancel {
+      background-color: vars.$bg-card;
+      border: 1px solid vars.$border-default;
+      color: vars.$text-secondary;
+    }
 
-      &:hover:not(:disabled) {
-        background-color: #2a3a4d;
-      }
+    .btn-save {
+      background-color: vars.$primary-navy;
+      color: vars.$text-inverse;
 
       &:disabled {
         opacity: 0.5;
@@ -237,38 +227,37 @@ export interface WardFormResult {
   `],
 })
 export class WardFormDialogComponent {
-  limits = VALIDATION_LIMITS;
-  formData: WardFormResult;
+  readonly isEditMode: boolean;
+  name = '';
+  wardNumber: number | null = 1;
+  zoneId: number | null = null;
 
   constructor(
-    private readonly dialogRef: DialogRef<WardFormResult | null>,
+    public dialogRef: DialogRef<WardFormResult>,
     @Inject(DIALOG_DATA) public data: WardFormDialogData
   ) {
-    this.formData = {
-      name: data.ward?.name ?? '',
-      wardNumber: data.ward?.wardNumber ?? 1,
-      zoneId: data.ward?.zoneId ?? '',
-    };
-  }
-
-  isValid(): boolean {
-    if (!this.formData.name.trim()) return false;
-    if (this.formData.name.trim().length > this.limits.NAME.MAX) return false;
-    if (!this.formData.wardNumber || this.formData.wardNumber < 1) return false;
-    if (this.data.mode === 'add' && !this.formData.zoneId) return false;
-    return true;
-  }
-
-  onSubmit(): void {
-    if (this.isValid()) {
-      this.dialogRef.close({
-        ...this.formData,
-        name: this.formData.name.trim(),
-      });
+    this.isEditMode = data.mode === 'edit';
+    if (data.ward) {
+      this.name = data.ward.name;
+      this.wardNumber = data.ward.wardNumber;
+      this.zoneId = data.ward.zoneId;
+    } else {
+      this.zoneId = data.defaultZoneId ?? data.zones[0]?.id ?? null;
     }
   }
 
+  onSubmit(): void {
+    const trimmedName = this.name.trim();
+    if (!trimmedName || !this.zoneId || !this.wardNumber || this.wardNumber < 1) return;
+
+    this.dialogRef.close({
+      name: trimmedName,
+      wardNumber: Number(this.wardNumber),
+      zoneId: Number(this.zoneId),
+    });
+  }
+
   onCancel(): void {
-    this.dialogRef.close(null);
+    this.dialogRef.close();
   }
 }

@@ -48,6 +48,7 @@ public static class DependencyInjection
         services.AddScoped<INotificationLogRepository, NotificationLogRepository>();
         services.AddScoped<IRetentionPolicyRepository, RetentionPolicyRepository>();
         services.AddScoped<IWardRepository, WardRepository>();
+        services.AddScoped<IZoneRepository, ZoneRepository>();
         services.AddScoped<IMasterRepository, MasterRepository>();
         services.AddScoped<IDocumentIndexRepository, DocumentIndexRepository>();
         services.AddScoped<IDocumentMetadataRepository, DocumentMetadataRepository>();

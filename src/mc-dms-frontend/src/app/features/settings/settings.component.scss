@@ -495,3 +495,398 @@
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }
+
+
+// Header Controls & Category-Style Master-Detail Layout for Zones & Blocks
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: vars.$spacing-sm;
+  flex-wrap: wrap;
+}
+
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  .search-icon {
+    position: absolute;
+    left: 12px;
+    color: vars.$text-muted;
+    font-size: 13px;
+    pointer-events: none;
+  }
+
+  .search-input {
+    padding: 9px 12px 9px 34px;
+    border: 1px solid vars.$border-default;
+    border-radius: vars.$radius-md;
+    font-size: 13px;
+    color: vars.$text-primary;
+    background-color: vars.$bg-card;
+    min-width: 220px;
+
+    &:focus {
+      outline: none;
+      border-color: vars.$accent-blue;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+  }
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: vars.$spacing-xs;
+  padding: 10px 16px;
+  background-color: vars.$bg-card;
+  color: vars.$primary-navy;
+  border: 1px solid vars.$primary-navy;
+  border-radius: vars.$radius-md;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background-color: rgba(30, 58, 138, 0.06);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.btn-outline-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background-color: rgba(30, 58, 138, 0.06);
+  color: vars.$primary-navy;
+  border: 1px solid rgba(30, 58, 138, 0.25);
+  border-radius: vars.$radius-md;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background-color: vars.$primary-navy;
+    color: vars.$text-inverse;
+  }
+}
+
+.taxonomy-layout {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: vars.$spacing-lg;
+  align-items: start;
+}
+
+.zones-panel {
+  background: vars.$bg-card;
+  border-radius: vars.$radius-lg;
+  box-shadow: vars.$shadow-sm;
+  border: 1px solid vars.$border-light;
+  overflow: hidden;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: vars.$spacing-md vars.$spacing-lg;
+  border-bottom: 1px solid vars.$border-light;
+  background-color: vars.$bg-page;
+}
+
+.panel-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: vars.$text-primary;
+}
+
+.panel-subtitle {
+  margin: 2px 0 0 0;
+  font-size: 12px;
+  color: vars.$text-muted;
+}
+
+.btn-icon-add {
+  width: 32px;
+  height: 32px;
+  border-radius: vars.$radius-md;
+  border: 1px solid vars.$border-default;
+  background: vars.$bg-card;
+  color: vars.$primary-navy;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover {
+    background: vars.$primary-navy;
+    color: vars.$text-inverse;
+    border-color: vars.$primary-navy;
+  }
+}
+
+.zones-list {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 280px);
+  overflow-y: auto;
+}
+
+.zone-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: vars.$spacing-sm;
+  padding: 12px vars.$spacing-md;
+  border-bottom: 1px solid vars.$border-light;
+  cursor: pointer;
+  border-left: 3px solid transparent;
+  transition: background-color 0.15s ease, border-left-color 0.15s ease;
+
+  &:hover {
+    background-color: vars.$bg-page;
+  }
+
+  &.active {
+    background-color: rgba(30, 58, 138, 0.07);
+    border-left-color: vars.$primary-navy;
+  }
+}
+
+.zone-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.zone-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.zone-code-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background-color: rgba(30, 58, 138, 0.12);
+  color: vars.$primary-navy;
+  font-family: monospace;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+
+  &.all {
+    background-color: vars.$primary-navy;
+    color: vars.$text-inverse;
+  }
+
+  &.large {
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+}
+
+.zone-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: vars.$text-primary;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zone-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: vars.$text-muted;
+}
+
+.zone-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: vars.$radius-sm;
+  border: 1px solid transparent;
+  background: transparent;
+  color: vars.$text-muted;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover {
+    background: vars.$bg-card;
+    border-color: vars.$border-default;
+    color: vars.$accent-blue;
+  }
+
+  &.danger:hover {
+    color: vars.$status-rejected;
+    border-color: rgba(239, 68, 68, 0.35);
+    background: rgba(239, 68, 68, 0.06);
+  }
+}
+
+.zone-empty {
+  padding: vars.$spacing-lg;
+  text-align: center;
+  font-size: 13px;
+  color: vars.$text-muted;
+}
+
+.wards-panel {
+  min-width: 0;
+}
+
+.wards-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: vars.$spacing-md;
+  margin-bottom: vars.$spacing-md;
+  flex-wrap: wrap;
+}
+
+.selected-zone-banner {
+  display: flex;
+  align-items: center;
+  gap: vars.$spacing-sm;
+}
+
+.wards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: vars.$spacing-md;
+}
+
+.ward-card {
+  background: vars.$bg-card;
+  border-radius: vars.$radius-lg;
+  box-shadow: vars.$shadow-sm;
+  border: 1px solid vars.$border-light;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+
+  &.inactive-card {
+    opacity: 0.72;
+  }
+}
+
+.card-top-border {
+  height: 4px;
+  background-color: vars.$primary-navy;
+}
+
+.card-content {
+  padding: vars.$spacing-lg;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.parent-zone-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  padding: 3px 8px;
+  margin-bottom: 8px;
+  border-radius: vars.$radius-full;
+  background-color: vars.$bg-page;
+  border: 1px solid vars.$border-light;
+  font-size: 11px;
+  font-weight: 600;
+  color: vars.$text-secondary;
+}
+
+.card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: vars.$spacing-sm;
+  margin-bottom: 6px;
+}
+
+.ward-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.ward-num-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: vars.$radius-sm;
+  background-color: rgba(30, 58, 138, 0.1);
+  color: vars.$primary-navy;
+  font-family: monospace;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.ward-card-name {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: vars.$text-primary;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ward-meta-line {
+  font-size: 13px;
+  color: vars.$text-secondary;
+  margin: 0 0 vars.$spacing-md 0;
+}
+
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: vars.$spacing-sm;
+  padding-top: vars.$spacing-sm;
+  border-top: 1px solid vars.$border-light;
+}
+
+.empty-cta {
+  margin-top: vars.$spacing-md;
+}
+
+@media (max-width: vars.$breakpoint-lg) {
+  .taxonomy-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: vars.$breakpoint-md) {
+  .wards-grid {
+    grid-template-columns: 1fr;
+  }
+}

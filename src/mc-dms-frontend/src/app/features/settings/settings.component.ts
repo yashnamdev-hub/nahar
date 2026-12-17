@@ -1,28 +1,38 @@
 import { Component, OnInit, OnDestroy, signal, computed, ChangeDetectionStrategy } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Dialog } from '@angular/cdk/dialog';
+import { forkJoin } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { AlertService } from '../../core/services/alert.service';
+import { MenuPermissionService } from '../../core/services/menu-permission.service';
 import { UserRole } from '../../core/models/user.model';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components';
 import {
   SettingsService,
+  ZoneDetail,
   Ward,
   SegregationPreview,
   SegregationStatus,
 } from './settings.service';
 import { WardFormDialogComponent, WardFormDialogData, WardFormResult } from './ward-form-dialog.component';
+import { ZoneFormDialogComponent, ZoneFormDialogData, ZoneFormResult } from './zone-form-dialog.component';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [],
+  imports: [CommonModule, FormsModule],
   templateUrl: './settings.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./settings.component.scss'],
 })
 export class SettingsComponent implements OnInit, OnDestroy {
+  zones = signal<ZoneDetail[]>([]);
   wards = signal<Ward[]>([]);
+  selectedZoneId = signal<number | null>(null);
+  searchQuery = signal('');
   loading = signal(true);
+  saving = signal(false);
 
   // Storage Folder Segregation state (Super Admin only)
   segregationPreview = signal<SegregationPreview | null>(null);
@@ -32,10 +42,17 @@ export class SettingsComponent implements OnInit, OnDestroy {
   showSampleMoves = signal(false);
   private pollTimer: ReturnType<typeof setInterval> | null = null;
 
-  /** Zonal_Admin (level 4) and above can manage wards */
-  canManage = computed(() => this.authService.hasMinimumLevel(4));
+  canManage = computed(() => {
+    const perm = this.menuPermissionService.getPermission('settings');
+    if (perm && (perm.canCreate || perm.canEdit || perm.canDelete)) {
+      return true;
+    }
+    return (
+      this.authService.hasMinimumLevel(4) ||
+      this.authService.hasRole(UserRole.AgencyAdmin)
+    );
+  });
 
-  /** Only Super_Admin can execute global document folder segregation */
   isSuperAdmin = computed(() => {
     const user = this.authService.currentUser();
     if (!user) return false;
@@ -52,23 +69,57 @@ export class SettingsComponent implements OnInit, OnDestroy {
     () => this.segregationStatus()?.state === 'Running' || this.startingSegregation()
   );
 
-  /** Available zones — in production would be fetched from API based on user role */
-  private readonly zones = computed(() => {
-    const user = this.authService.currentUser();
-    if (!user) return [];
-    // Zonal_Admin sees only their zone; Super_Admin sees all
-    return [{ id: user.zoneId, name: user.zoneName }];
+  selectedZone = computed(() => {
+    const id = this.selectedZoneId();
+    if (id === null) return null;
+    return this.zones().find((z) => z.id === id) ?? null;
   });
+
+  filteredZones = computed(() => {
+    const query = this.searchQuery().trim().toLowerCase();
+    const list = this.zones();
+    if (!query) return list;
+    return list.filter(
+      (z) =>
+        z.name.toLowerCase().includes(query) ||
+        (z.code && z.code.toLowerCase().includes(query)) ||
+        this.wards().some(
+          (w) =>
+            w.zoneId === z.id &&
+            (w.name.toLowerCase().includes(query) || String(w.wardNumber).includes(query))
+        )
+    );
+  });
+
+  filteredWards = computed(() => {
+    const zoneId = this.selectedZoneId();
+    const query = this.searchQuery().trim().toLowerCase();
+
+    return this.wards().filter((w) => {
+      if (zoneId !== null && w.zoneId !== zoneId) {
+        return false;
+      }
+      if (!query) return true;
+      return (
+        w.name.toLowerCase().includes(query) ||
+        String(w.wardNumber).includes(query) ||
+        (w.zoneName && w.zoneName.toLowerCase().includes(query))
+      );
+    });
+  });
+
+  totalWardsCount = computed(() => this.wards().length);
 
   constructor(
     private readonly settingsService: SettingsService,
     private readonly authService: AuthService,
     private readonly alertService: AlertService,
+    private readonly menuPermissionService: MenuPermissionService,
     private readonly dialog: Dialog
   ) {}
 
   ngOnInit(): void {
-    this.loadWards();
+    this.loadData();
     if (this.isSuperAdmin()) {
       this.loadSegregationOverview();
     }
@@ -78,51 +129,206 @@ export class SettingsComponent implements OnInit, OnDestroy {
     this.stopPolling();
   }
 
-  onAddWard(): void {
-    const dialogRef = this.dialog.open<WardFormResult | null, WardFormDialogData>(
+  selectZone(zoneId: number | null): void {
+    this.selectedZoneId.set(zoneId);
+  }
+
+  onAddZone(): void {
+    const dialogRef = this.dialog.open<ZoneFormResult | undefined, ZoneFormDialogData>(
+      ZoneFormDialogComponent,
+      {
+        data: { mode: 'add' },
+      }
+    );
+
+    dialogRef.closed.subscribe((result) => {
+      if (!result) return;
+      this.saving.set(true);
+      this.settingsService.createZone(result).subscribe({
+        next: (res) => {
+          this.saving.set(false);
+          if (res?.zoneId) {
+            this.selectedZoneId.set(res.zoneId);
+          }
+          this.alertService.success('Zone Created', `"${result.name}" has been added.`);
+          this.loadData();
+        },
+        error: (err) => {
+          this.saving.set(false);
+          this.alertService.error(
+            'Failed to Create Zone',
+            this.extractErrorMessage(err, 'Could not create zone.')
+          );
+        },
+      });
+    });
+  }
+
+  onEditZone(zone: ZoneDetail, event: Event): void {
+    event.stopPropagation();
+    const dialogRef = this.dialog.open<ZoneFormResult | undefined, ZoneFormDialogData>(
+      ZoneFormDialogComponent,
+      {
+        data: { mode: 'edit', zone },
+      }
+    );
+
+    dialogRef.closed.subscribe((result) => {
+      if (!result) return;
+      this.saving.set(true);
+      this.settingsService
+        .updateZone(zone.id, {
+          name: result.name,
+          code: result.code,
+          isActive: zone.isActive,
+        })
+        .subscribe({
+          next: () => {
+            this.saving.set(false);
+            this.alertService.success('Zone Updated', `"${result.name}" has been updated.`);
+            this.loadData();
+          },
+          error: (err) => {
+            this.saving.set(false);
+            this.alertService.error(
+              'Failed to Update Zone',
+              this.extractErrorMessage(err, 'Could not update zone.')
+            );
+          },
+        });
+    });
+  }
+
+  onDeleteZone(zone: ZoneDetail, event: Event): void {
+    event.stopPropagation();
+
+    if (zone.documentCount > 0) {
+      this.alertService.warning(
+        'Cannot Remove Zone',
+        `"${zone.name}" currently has ${zone.documentCount} active document(s). Reassign or remove those documents first.`
+      );
+      return;
+    }
+
+    const subText =
+      zone.wardCount > 0
+        ? ` This will also remove/deactivate ${zone.wardCount} block(s) inside it.`
+        : '';
+
+    const dialogRef = this.dialog.open<boolean, ConfirmDialogData>(
+      ConfirmDialogComponent,
+      {
+        data: {
+          title: 'Remove Zone',
+          message: `Are you sure you want to remove "${zone.name}"?${subText}`,
+          confirmText: 'Remove',
+          cancelText: 'Cancel',
+          confirmColor: 'danger',
+        },
+      }
+    );
+
+    dialogRef.closed.subscribe((confirmed) => {
+      if (!confirmed) return;
+      this.saving.set(true);
+      this.settingsService.deleteZone(zone.id).subscribe({
+        next: () => {
+          this.saving.set(false);
+          if (this.selectedZoneId() === zone.id) {
+            this.selectedZoneId.set(null);
+          }
+          this.alertService.success('Zone Removed', `"${zone.name}" has been removed.`);
+          this.loadData();
+        },
+        error: (err) => {
+          this.saving.set(false);
+          this.alertService.error(
+            'Failed to Remove Zone',
+            this.extractErrorMessage(err, 'Could not remove zone.')
+          );
+        },
+      });
+    });
+  }
+
+  onAddWard(preselectedZoneId?: number | null): void {
+    const zoneList = this.zones();
+    if (zoneList.length === 0) {
+      this.alertService.warning(
+        'No Zone Found',
+        'Please add a Zone first before creating blocks.'
+      );
+      return;
+    }
+
+    const dialogRef = this.dialog.open<WardFormResult | undefined, WardFormDialogData>(
       WardFormDialogComponent,
       {
         data: {
           mode: 'add',
-          zones: this.zones(),
+          zones: zoneList,
+          defaultZoneId: preselectedZoneId ?? this.selectedZoneId() ?? zoneList[0].id,
         },
       }
     );
 
     dialogRef.closed.subscribe((result) => {
-      if (result) {
-        this.settingsService.createWard(result).subscribe({
-          next: () => this.loadWards(),
-        });
-      }
+      if (!result) return;
+      this.saving.set(true);
+      this.settingsService.createWard(result).subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.alertService.success('Block Created', `"${result.name}" has been added.`);
+          this.loadData();
+        },
+        error: (err) => {
+          this.saving.set(false);
+          this.alertService.error(
+            'Failed to Create Block',
+            this.extractErrorMessage(err, 'Could not create block.')
+          );
+        },
+      });
     });
   }
 
   onEditWard(ward: Ward): void {
-    const dialogRef = this.dialog.open<WardFormResult | null, WardFormDialogData>(
+    const dialogRef = this.dialog.open<WardFormResult | undefined, WardFormDialogData>(
       WardFormDialogComponent,
       {
         data: {
           mode: 'edit',
-          ward: {
-            id: ward.id,
-            name: ward.name,
-            wardNumber: ward.wardNumber,
-            zoneId: ward.zoneId,
-          },
+          ward,
           zones: this.zones(),
+          defaultZoneId: ward.zoneId,
         },
       }
     );
 
     dialogRef.closed.subscribe((result) => {
-      if (result) {
-        this.settingsService
-          .updateWard(ward.id, { name: result.name, wardNumber: result.wardNumber })
-          .subscribe({
-            next: () => this.loadWards(),
-          });
-      }
+      if (!result) return;
+      this.saving.set(true);
+      this.settingsService
+        .updateWard(ward.id, {
+          name: result.name,
+          wardNumber: result.wardNumber,
+          zoneId: result.zoneId,
+          isActive: ward.isActive,
+        })
+        .subscribe({
+          next: () => {
+            this.saving.set(false);
+            this.alertService.success('Block Updated', `"${result.name}" has been updated.`);
+            this.loadData();
+          },
+          error: (err) => {
+            this.saving.set(false);
+            this.alertService.error(
+              'Failed to Update Block',
+              this.extractErrorMessage(err, 'Could not update block.')
+            );
+          },
+        });
     });
   }
 
@@ -131,9 +337,9 @@ export class SettingsComponent implements OnInit, OnDestroy {
       ConfirmDialogComponent,
       {
         data: {
-          title: 'Deactivate Block',
-          message: `Are you sure you want to deactivate block "${ward.name}" (Block #${ward.wardNumber})? Existing documents will remain associated but no new documents can be assigned to this block.`,
-          confirmText: 'Deactivate',
+          title: 'Remove / Deactivate Block',
+          message: `Are you sure you want to remove/deactivate block "${ward.name}" (Block #${ward.wardNumber})?`,
+          confirmText: 'Remove',
           cancelText: 'Cancel',
           confirmColor: 'danger',
         },
@@ -141,17 +347,40 @@ export class SettingsComponent implements OnInit, OnDestroy {
     );
 
     dialogRef.closed.subscribe((confirmed) => {
-      if (confirmed) {
-        this.settingsService.deactivateWard(ward.id).subscribe({
-          next: () => this.loadWards(),
-        });
-      }
+      if (!confirmed) return;
+      this.saving.set(true);
+      this.settingsService.deactivateWard(ward.id).subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.alertService.success('Block Removed', `"${ward.name}" has been removed/deactivated.`);
+          this.loadData();
+        },
+        error: (err) => {
+          this.saving.set(false);
+          this.alertService.error(
+            'Failed to Remove Block',
+            this.extractErrorMessage(err, 'Could not remove block.')
+          );
+        },
+      });
     });
   }
 
   onActivateWard(ward: Ward): void {
+    this.saving.set(true);
     this.settingsService.activateWard(ward.id).subscribe({
-      next: () => this.loadWards(),
+      next: () => {
+        this.saving.set(false);
+        this.alertService.success('Block Activated', `"${ward.name}" is now active.`);
+        this.loadData();
+      },
+      error: (err) => {
+        this.saving.set(false);
+        this.alertService.error(
+          'Failed to Activate Block',
+          this.extractErrorMessage(err, 'Could not activate block.')
+        );
+      },
     });
   }
 
@@ -261,17 +490,36 @@ export class SettingsComponent implements OnInit, OnDestroy {
     }
   }
 
-  private loadWards(): void {
+  private loadData(): void {
     this.loading.set(true);
-    this.settingsService.getWards().subscribe({
-      next: (wards) => {
-        this.wards.set(wards);
+    forkJoin({
+      zones: this.settingsService.getZones(),
+      wards: this.settingsService.getWards(null, true),
+    }).subscribe({
+      next: ({ zones, wards }) => {
+        this.zones.set(zones ?? []);
+        this.wards.set(wards ?? []);
+
+        const currentSelected = this.selectedZoneId();
+        if (currentSelected !== null && !(zones ?? []).some((z) => z.id === currentSelected)) {
+          this.selectedZoneId.set(null);
+        }
+
         this.loading.set(false);
       },
-      error: () => {
-        this.wards.set([]);
+      error: (err) => {
         this.loading.set(false);
+        this.alertService.error(
+          'Failed to Load Zones & Blocks',
+          this.extractErrorMessage(err, 'Unable to load zones and blocks from the server.')
+        );
       },
     });
+  }
+
+  private extractErrorMessage(err: any, fallback: string): string {
+    if (!err) return fallback;
+    if (typeof err === 'string') return err;
+    return err.detail || err.message || err.title || fallback;
   }
 }

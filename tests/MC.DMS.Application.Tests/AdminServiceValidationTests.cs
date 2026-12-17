@@ -14,6 +14,7 @@ public class AdminServiceValidationTests
     private readonly ICategoryRepository _categoryRepository = Substitute.For<ICategoryRepository>();
     private readonly IDepartmentRepository _departmentRepository = Substitute.For<IDepartmentRepository>();
     private readonly IWardRepository _wardRepository = Substitute.For<IWardRepository>();
+    private readonly IZoneRepository _zoneRepository = Substitute.For<IZoneRepository>();
     private readonly IIpWhitelistRepository _ipWhitelistRepository = Substitute.For<IIpWhitelistRepository>();
     private readonly IRetentionPolicyRepository _retentionPolicyRepository = Substitute.For<IRetentionPolicyRepository>();
     private readonly IPasswordHasher _passwordHasher = Substitute.For<IPasswordHasher>();
@@ -35,6 +36,7 @@ public class AdminServiceValidationTests
             _categoryRepository,
             _departmentRepository,
             _wardRepository,
+            _zoneRepository,
             _ipWhitelistRepository,
             _retentionPolicyRepository,
             _passwordHasher,

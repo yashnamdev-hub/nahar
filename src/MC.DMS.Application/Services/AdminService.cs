@@ -18,6 +18,7 @@ public sealed class AdminService : IAdminService
     private readonly ICategoryRepository _categoryRepository;
     private readonly IDepartmentRepository _departmentRepository;
     private readonly IWardRepository _wardRepository;
+    private readonly IZoneRepository _zoneRepository;
     private readonly IIpWhitelistRepository _ipWhitelistRepository;
     private readonly IRetentionPolicyRepository _retentionPolicyRepository;
     private readonly IPasswordHasher _passwordHasher;
@@ -29,6 +30,7 @@ public sealed class AdminService : IAdminService
         ICategoryRepository categoryRepository,
         IDepartmentRepository departmentRepository,
         IWardRepository wardRepository,
+        IZoneRepository zoneRepository,
         IIpWhitelistRepository ipWhitelistRepository,
         IRetentionPolicyRepository retentionPolicyRepository,
         IPasswordHasher passwordHasher,
@@ -39,6 +41,7 @@ public sealed class AdminService : IAdminService
         _categoryRepository = categoryRepository;
         _departmentRepository = departmentRepository;
         _wardRepository = wardRepository;
+        _zoneRepository = zoneRepository;
         _ipWhitelistRepository = ipWhitelistRepository;
         _retentionPolicyRepository = retentionPolicyRepository;
         _passwordHasher = passwordHasher;
@@ -456,7 +459,99 @@ public sealed class AdminService : IAdminService
         return removed ? Result.Success() : Result.Failure("Failed to remove category.");
     }
 
-    // ─── Wards ──────────────────────────────────────────────────────────────────
+    // ─── Zones ──────────────────────────────────────────────────────────────────
+
+    /// <inheritdoc/>
+    public async Task<Result<IReadOnlyList<ZoneWithCountRecord>>> GetZonesAsync(
+        bool includeInactive = false, CancellationToken ct = default)
+    {
+        var zones = await _zoneRepository.GetAllWithCountsAsync(includeInactive, ct);
+        return Result<IReadOnlyList<ZoneWithCountRecord>>.Success(zones);
+    }
+
+    /// <inheritdoc/>
+    public async Task<Result<int>> CreateZoneAsync(
+        string name, string? code, int createdBy, CancellationToken ct = default)
+    {
+        var trimmedName = name?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(trimmedName))
+            return Result<int>.Failure("Zone name is required.");
+        if (trimmedName.Length > 100)
+            return Result<int>.Failure("Zone name cannot exceed 100 characters.");
+
+        if (await _zoneRepository.ExistsByNameAsync(trimmedName, excludeId: null, ct))
+            return Result<int>.Failure($"A zone named '{trimmedName}' already exists.");
+
+        string? normalizedCode = null;
+        if (!string.IsNullOrWhiteSpace(code))
+        {
+            normalizedCode = code.Trim().ToUpperInvariant();
+            if (normalizedCode.Length > 10)
+                return Result<int>.Failure("Zone code cannot exceed 10 characters.");
+
+            if (await _zoneRepository.ExistsByCodeAsync(normalizedCode, excludeId: null, ct))
+                return Result<int>.Failure($"Zone code '{normalizedCode}' is already in use.");
+        }
+
+        var zoneId = await _zoneRepository.CreateAsync(trimmedName, normalizedCode, createdBy, ct);
+        return Result<int>.Success(zoneId);
+    }
+
+    /// <inheritdoc/>
+    public async Task<Result> UpdateZoneAsync(
+        int zoneId, string name, string? code, bool isActive, int updatedBy, CancellationToken ct = default)
+    {
+        var existing = await _zoneRepository.GetByIdAsync(zoneId, ct);
+        if (existing is null)
+            return Result.Failure("Zone not found.");
+
+        var trimmedName = name?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(trimmedName))
+            return Result.Failure("Zone name is required.");
+        if (trimmedName.Length > 100)
+            return Result.Failure("Zone name cannot exceed 100 characters.");
+
+        if (await _zoneRepository.ExistsByNameAsync(trimmedName, excludeId: zoneId, ct))
+            return Result.Failure($"A zone named '{trimmedName}' already exists.");
+
+        string? normalizedCode = null;
+        if (!string.IsNullOrWhiteSpace(code))
+        {
+            normalizedCode = code.Trim().ToUpperInvariant();
+            if (normalizedCode.Length > 10)
+                return Result.Failure("Zone code cannot exceed 10 characters.");
+
+            if (await _zoneRepository.ExistsByCodeAsync(normalizedCode, excludeId: zoneId, ct))
+                return Result.Failure($"Zone code '{normalizedCode}' is already in use.");
+        }
+
+        var updated = await _zoneRepository.UpdateAsync(zoneId, trimmedName, normalizedCode, isActive, updatedBy, ct);
+        return updated ? Result.Success() : Result.Failure("Failed to update zone.");
+    }
+
+    /// <inheritdoc/>
+    public async Task<Result> DeleteZoneAsync(int zoneId, int updatedBy, CancellationToken ct = default)
+    {
+        var existing = await _zoneRepository.GetByIdAsync(zoneId, ct);
+        if (existing is null)
+            return Result.Failure("Zone not found.");
+
+        if (existing.DocumentCount > 0)
+            return Result.Failure("Cannot remove a zone that has active documents assigned to it.");
+
+        var result = await _zoneRepository.DeleteOrDeactivateAsync(zoneId, updatedBy, ct);
+        return result.Found ? Result.Success() : Result.Failure("Zone not found.");
+    }
+
+    // ─── Wards (Blocks) ─────────────────────────────────────────────────────────
+
+    /// <inheritdoc/>
+    public async Task<Result<IReadOnlyList<WardWithCountRecord>>> GetAllWardsWithCountsAsync(
+        int? zoneId = null, bool includeInactive = false, CancellationToken ct = default)
+    {
+        var wards = await _wardRepository.GetAllWithCountsAsync(zoneId, includeInactive, ct);
+        return Result<IReadOnlyList<WardWithCountRecord>>.Success(wards);
+    }
 
     /// <inheritdoc/>
     public async Task<Result<PagedResult<WardRecord>>> GetWardsAsync(
@@ -470,32 +565,63 @@ public sealed class AdminService : IAdminService
     /// <inheritdoc/>
     public async Task<Result<int>> CreateWardAsync(string wardNumber, string wardName, int zoneId, int createdBy, CancellationToken ct = default)
     {
-        var paged = await _wardRepository.GetPagedAsync(
-            new PaginationParams(1, 100), new WardFilterParams { ZoneId = zoneId }, ct);
-        var existing = paged.Items.FirstOrDefault(w => string.Equals(w.Name, wardName, StringComparison.OrdinalIgnoreCase));
-        if (existing is not null)
-            return Result<int>.Failure($"A block named '{wardName}' already exists in this zone.");
+        var trimmedName = wardName?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(trimmedName))
+            return Result<int>.Failure("Block name is required.");
+        if (trimmedName.Length > 100)
+            return Result<int>.Failure("Block name cannot exceed 100 characters.");
+        if (zoneId <= 0)
+            return Result<int>.Failure("Zone is required.");
 
-        if (!int.TryParse(wardNumber, out var wNumber))
+        var zone = await _zoneRepository.GetByIdAsync(zoneId, ct);
+        if (zone is null || !zone.IsActive)
+            return Result<int>.Failure("Selected zone was not found or is inactive.");
+
+        if (await _wardRepository.ExistsByNameAsync(zoneId, trimmedName, excludeId: null, ct))
+            return Result<int>.Failure($"A block named '{trimmedName}' already exists in '{zone.Name}'.");
+
+        if (!int.TryParse(wardNumber, out var wNumber) || wNumber <= 0)
             return Result<int>.Failure("Invalid block number.");
 
-        var wardId = await _wardRepository.CreateAsync(zoneId, wNumber, wardName, ct);
-
+        var wardId = await _wardRepository.CreateAsync(zoneId, wNumber, trimmedName, ct, createdBy);
         return Result<int>.Success(wardId);
     }
 
     /// <inheritdoc/>
-    public async Task<Result> UpdateWardAsync(int wardId, string wardNumber, string wardName, CancellationToken ct = default)
+    public async Task<Result> UpdateWardAsync(
+        int wardId, string wardNumber, string wardName, CancellationToken ct = default,
+        int? zoneId = null, bool? isActive = null, int updatedBy = 0)
     {
         var existing = await _wardRepository.GetByIdAsync(wardId, ct);
         if (existing is null)
             return Result.Failure("Block not found.");
 
-        if (!int.TryParse(wardNumber, out var wNumber))
-            return Result.Failure("Invalid block number.");
+        var trimmedName = wardName?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(trimmedName))
+            return Result.Failure("Block name is required.");
+        if (trimmedName.Length > 100)
+            return Result.Failure("Block name cannot exceed 100 characters.");
 
-        var updated = await _wardRepository.UpdateAsync(wardId, wNumber, wardName, ct);
+        var targetZoneId = zoneId is > 0 ? zoneId.Value : existing.ZoneId;
+        if (await _wardRepository.ExistsByNameAsync(targetZoneId, trimmedName, excludeId: wardId, ct))
+            return Result.Failure($"A block named '{trimmedName}' already exists in the selected zone.");
+
+        if (!int.TryParse(wardNumber, out var wNumber) || wNumber <= 0)
+            return Result<int>.Failure("Invalid block number.").IsFailure ? Result.Failure("Invalid block number.") : Result.Failure("Invalid block number.");
+
+        var updated = await _wardRepository.UpdateAsync(wardId, wNumber, trimmedName, ct, targetZoneId, isActive, updatedBy);
         return updated ? Result.Success() : Result.Failure("Failed to update block.");
+    }
+
+    /// <inheritdoc/>
+    public async Task<Result> ActivateWardAsync(int wardId, CancellationToken ct = default)
+    {
+        var existing = await _wardRepository.GetByIdAsync(wardId, ct);
+        if (existing is null)
+            return Result.Failure("Block not found.");
+
+        var activated = await _wardRepository.ActivateAsync(wardId, ct);
+        return activated ? Result.Success() : Result.Failure("Failed to activate block.");
     }
 
     /// <inheritdoc/>
@@ -505,8 +631,8 @@ public sealed class AdminService : IAdminService
         if (existing is null)
             return Result.Failure("Block not found.");
 
-        await _wardRepository.DeactivateAsync(wardId, ct);
-        return Result.Success();
+        var removed = await _wardRepository.DeactivateAsync(wardId, ct);
+        return removed ? Result.Success() : Result.Failure("Failed to remove block.");
     }
 
     // ─── IP Whitelist ────────────────────────────────────────────────────────────

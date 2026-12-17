@@ -64,7 +64,24 @@ public interface IAdminService
 
     Task<Result> DeleteCategoryAsync(int categoryId, CancellationToken ct = default);
 
-    // ─── Wards ──────────────────────────────────────────────────────────────────
+    // ─── Zones ──────────────────────────────────────────────────────────────────
+
+    Task<Result<IReadOnlyList<ZoneWithCountRecord>>> GetZonesAsync(
+        bool includeInactive = false, CancellationToken ct = default);
+
+    Task<Result<int>> CreateZoneAsync(
+        string name, string? code, int createdBy, CancellationToken ct = default);
+
+    Task<Result> UpdateZoneAsync(
+        int zoneId, string name, string? code, bool isActive, int updatedBy, CancellationToken ct = default);
+
+    Task<Result> DeleteZoneAsync(
+        int zoneId, int updatedBy, CancellationToken ct = default);
+
+    // ─── Wards (Blocks) ─────────────────────────────────────────────────────────
+
+    Task<Result<IReadOnlyList<WardWithCountRecord>>> GetAllWardsWithCountsAsync(
+        int? zoneId = null, bool includeInactive = false, CancellationToken ct = default);
 
     Task<Result<PagedResult<WardRecord>>> GetWardsAsync(
         PaginationParams pagination, int? zoneId, bool? isActive,
@@ -72,7 +89,9 @@ public interface IAdminService
 
     Task<Result<int>> CreateWardAsync(string wardNumber, string wardName, int zoneId, int createdBy, CancellationToken ct = default);
 
-    Task<Result> UpdateWardAsync(int wardId, string wardNumber, string wardName, CancellationToken ct = default);
+    Task<Result> UpdateWardAsync(int wardId, string wardNumber, string wardName, CancellationToken ct = default, int? zoneId = null, bool? isActive = null, int updatedBy = 0);
+
+    Task<Result> ActivateWardAsync(int wardId, CancellationToken ct = default);
 
     Task<Result> DeactivateWardAsync(int wardId, CancellationToken ct = default);
 

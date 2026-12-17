@@ -2,26 +2,51 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
 
+export interface ZoneDetail {
+  id: number;
+  name: string;
+  code?: string | null;
+  isActive: boolean;
+  wardCount: number;
+  documentCount: number;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface CreateZoneRequest {
+  name: string;
+  code?: string | null;
+}
+
+export interface UpdateZoneRequest {
+  name: string;
+  code?: string | null;
+  isActive?: boolean;
+}
+
 export interface Ward {
-  id: string;
-  zoneId: string;
-  zoneName: string;
+  id: number;
+  zoneId: number;
+  zoneName?: string | null;
   name: string;
   wardNumber: number;
   isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
+  documentCount?: number;
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }
 
 export interface CreateWardRequest {
   name: string;
   wardNumber: number;
-  zoneId: string;
+  zoneId: number;
 }
 
 export interface UpdateWardRequest {
   name: string;
   wardNumber: number;
+  zoneId?: number;
+  isActive?: boolean;
 }
 
 export interface SegregationSampleMove {
@@ -74,27 +99,46 @@ export interface StartSegregationResponse {
 @Injectable({ providedIn: 'root' })
 export class SettingsService {
   private readonly basePath = '/api/v1/admin/wards';
+  private readonly zonesPath = '/api/v1/admin/zones';
   private readonly segregationBasePath = '/api/v1/admin/documents/segregate-folders';
 
   constructor(private readonly api: ApiService) {}
 
-  getWards(): Observable<Ward[]> {
-    return this.api.get<Ward[]>(this.basePath);
+  getZones(): Observable<ZoneDetail[]> {
+    return this.api.get<ZoneDetail[]>(this.zonesPath);
   }
 
-  createWard(request: CreateWardRequest): Observable<Ward> {
-    return this.api.post<Ward>(this.basePath, request);
+  createZone(request: CreateZoneRequest): Observable<{ zoneId: number }> {
+    return this.api.post<{ zoneId: number }>(this.zonesPath, request);
   }
 
-  updateWard(id: string, request: UpdateWardRequest): Observable<Ward> {
-    return this.api.put<Ward>(`${this.basePath}/${id}`, request);
+  updateZone(id: number | string, request: UpdateZoneRequest): Observable<void> {
+    return this.api.put<void>(`${this.zonesPath}/${id}`, request);
   }
 
-  deactivateWard(id: string): Observable<void> {
+  deleteZone(id: number | string): Observable<void> {
+    return this.api.delete<void>(`${this.zonesPath}/${id}`);
+  }
+
+  getWards(zoneId?: number | null, includeInactive = true): Observable<Ward[]> {
+    const params: Record<string, string | number | boolean> = { includeInactive };
+    if (zoneId) params['zoneId'] = zoneId;
+    return this.api.get<Ward[]>(`${this.basePath}/list`, params);
+  }
+
+  createWard(request: CreateWardRequest): Observable<{ wardId: number }> {
+    return this.api.post<{ wardId: number }>(this.basePath, request);
+  }
+
+  updateWard(id: number | string, request: UpdateWardRequest): Observable<void> {
+    return this.api.put<void>(`${this.basePath}/${id}`, request);
+  }
+
+  deactivateWard(id: number | string): Observable<void> {
     return this.api.delete<void>(`${this.basePath}/${id}`);
   }
 
-  activateWard(id: string): Observable<void> {
+  activateWard(id: number | string): Observable<void> {
     return this.api.put<void>(`${this.basePath}/${id}/activate`, {});
   }
 
