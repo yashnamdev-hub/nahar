@@ -297,7 +297,7 @@ BEGIN
             @ocrConfidence,
             @aiClassification,
             @aiConfidence,
-            @statusId,
+            16,
             @fileHash,
             1,
             0,
@@ -308,7 +308,7 @@ BEGIN
             @filePath,
             1,
             NULL,
-            N'Pending Agency Check',
+            N'Pending Metadata',
             @FinalPages,
             @FinalPages,
             @FinalPages,
@@ -334,4 +334,66 @@ BEGIN
         THROW;
     END CATCH
 END;
+GO
+
+-- ============================================================================
+-- 3. [dms].[sp_Document_Index_SubCategory] (used by GetPaged & fallback Save)
+-- ============================================================================
+CREATE OR ALTER PROCEDURE [dms].[sp_Document_Index_SubCategory]
+(
+    @sAction        VARCHAR(20),
+    @iDocIndexId    INT = NULL,
+    @iSubCategoryId INT = NULL,
+    @sDocIndexIds   NVARCHAR(MAX) = NULL
+)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF @sAction = 'Save'
+    BEGIN
+        UPDATE [dms].[DocumentIndex]
+        SET [iSubCategoryId] = @iSubCategoryId,
+            [dtUpdatedDate]  = SYSDATETIMEOFFSET()
+        WHERE [iDocIndexId] = @iDocIndexId;
+
+        IF @iSubCategoryId IS NOT NULL AND @iSubCategoryId > 0
+        BEGIN
+            UPDATE d
+            SET d.[iSubCategoryId] = @iSubCategoryId,
+                d.[dtUpdatedAt]    = SYSDATETIME()
+            FROM [dms].[Documents] d
+            WHERE d.[iDocIndexId] = @iDocIndexId
+              AND d.[iSubCategoryId] IS NULL;
+        END
+
+        SELECT @@ROWCOUNT AS RowsAffected;
+        RETURN;
+    END
+
+    IF @sAction = 'GetByIds'
+    BEGIN
+        SELECT
+            idx.[iDocIndexId] AS DocIndexId,
+            idx.[iSubCategoryId] AS SubCategoryId,
+            sc.[sSubCategoryName] AS SubCategoryName
+        FROM [dms].[DocumentIndex] idx
+        LEFT JOIN [master].[SubCategory] sc ON idx.[iSubCategoryId] = sc.[iSubCategoryId]
+        INNER JOIN STRING_SPLIT(ISNULL(@sDocIndexIds, N''), N',') ids
+            ON TRY_CAST(LTRIM(RTRIM(ids.[value])) AS INT) = idx.[iDocIndexId];
+        RETURN;
+    END
+END;
+GO
+
+-- ============================================================================
+-- 4. Fix any newly uploaded document stuck in 'Pending Agency Check' before Metadata
+-- ============================================================================
+UPDATE [dms].[Documents]
+SET [sDigitizationStatus] = N'Pending Metadata',
+    [iStatusId]           = 16,
+    [dtUpdatedAt]         = SYSDATETIMEOFFSET()
+WHERE [sDigitizationStatus] = N'Pending Agency Check'
+  AND [iDocId] NOT IN (SELECT DISTINCT [iDocId] FROM [dms].[DocumentMetadata] WHERE [iDocId] IS NOT NULL)
+  AND [sSectorNo] IS NULL;
 GO
