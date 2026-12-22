@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, OnDestroy, signal, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -69,12 +69,16 @@ export class AgencyCheckerComponent implements OnInit, OnDestroy {
   availableTotal = signal(0);
   availablePage = signal(1);
   availableSearch = signal('');
+  pageSize = signal(15);
+  readonly pageSizeOptions = [10, 15, 25, 50];
+  readonly availableTotalPages = computed(() => Math.max(1, Math.ceil(this.availableTotal() / this.pageSize())));
 
   // Personal Bucket
   bucketItems = signal<AgencyCheckerItem[]>([]);
   bucketTotal = signal(0);
   bucketPage = signal(1);
   bucketSearch = signal('');
+  readonly bucketTotalPages = computed(() => Math.max(1, Math.ceil(this.bucketTotal() / this.pageSize())));
 
   // Metrics KPI
   metrics = signal<AgencyMetrics>({
@@ -179,7 +183,7 @@ export class AgencyCheckerComponent implements OnInit, OnDestroy {
     this.loading.set(true);
     const params: Record<string, string | number> = {
       page: this.availablePage(),
-      pageSize: 15,
+      pageSize: this.pageSize(),
     };
     if (this.availableSearch()) {
       params['search'] = this.availableSearch();
@@ -202,7 +206,7 @@ export class AgencyCheckerComponent implements OnInit, OnDestroy {
     this.loading.set(true);
     const params: Record<string, string | number> = {
       page: this.bucketPage(),
-      pageSize: 15,
+      pageSize: this.pageSize(),
     };
     if (this.bucketSearch()) {
       params['search'] = this.bucketSearch();
@@ -219,6 +223,31 @@ export class AgencyCheckerComponent implements OnInit, OnDestroy {
         this.loading.set(false);
       },
     });
+  }
+
+  goToAvailablePage(page: number): void {
+    if (page < 1 || page > this.availableTotalPages() || page === this.availablePage()) return;
+    this.availablePage.set(page);
+    this.loadAvailableQueue();
+  }
+
+  goToBucketPage(page: number): void {
+    if (page < 1 || page > this.bucketTotalPages() || page === this.bucketPage()) return;
+    this.bucketPage.set(page);
+    this.loadMyBucket();
+  }
+
+  onPageSizeChange(newSize: number, tab: 'available' | 'bucket'): void {
+    const size = Number(newSize);
+    if (!size || size === this.pageSize()) return;
+    this.pageSize.set(size);
+    if (tab === 'available') {
+      this.availablePage.set(1);
+      this.loadAvailableQueue();
+    } else {
+      this.bucketPage.set(1);
+      this.loadMyBucket();
+    }
   }
 
   // Atomic Pick/Claim Operation

@@ -177,7 +177,8 @@ export interface PagedDeptCheckerResponse {
       <!-- Main Queue Table -->
       @if (!loading() && assignedDocs().length > 0) {
         <div class="table-card">
-          <table class="data-table">
+          <div class="table-responsive">
+            <table class="data-table">
             <thead>
               <tr>
                 <th>Doc ID</th>
@@ -248,22 +249,21 @@ export interface PagedDeptCheckerResponse {
               }
             </tbody>
           </table>
+          </div>
 
-          @if (totalPages() > 1 || totalCount() > pageSize()) {
-            <div class="pagination-bar">
-              <span class="pagination-info">
-                Showing page <strong>{{ page() }}</strong> of <strong>{{ totalPages() }}</strong> ({{ totalCount() }} total documents)
-              </span>
-              <div class="pagination-btns">
-                <button class="btn btn-sm btn-outline" [disabled]="page() <= 1" (click)="goToPage(page() - 1)">
-                  <i class="fa-solid fa-chevron-left"></i> Prev
-                </button>
-                <button class="btn btn-sm btn-outline" [disabled]="page() >= totalPages()" (click)="goToPage(page() + 1)">
-                  Next <i class="fa-solid fa-chevron-right"></i>
-                </button>
-              </div>
+          <div class="pagination-bar">
+            <span class="pagination-info">
+              Showing page <strong>{{ page() }}</strong> of <strong>{{ totalPages() }}</strong> ({{ totalCount() }} total documents)
+            </span>
+            <div class="pagination-btns">
+              <button class="btn btn-sm btn-outline" [disabled]="page() <= 1" (click)="goToPage(page() - 1)">
+                <i class="fa-solid fa-chevron-left"></i> Prev
+              </button>
+              <button class="btn btn-sm btn-outline" [disabled]="page() >= totalPages()" (click)="goToPage(page() + 1)">
+                Next <i class="fa-solid fa-chevron-right"></i>
+              </button>
             </div>
-          }
+          </div>
         </div>
       }
 
@@ -789,6 +789,12 @@ export interface PagedDeptCheckerResponse {
       border-radius: 12px;
       overflow: hidden;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+    }
+
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
     .data-table {

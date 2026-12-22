@@ -80,7 +80,7 @@
             maxlength="100"
             placeholder="Search by title, file name, or batch..."
             [value]="availableSearch()"
-            (input)="availableSearch.set($any($event.target).value); loadAvailableQueue()"
+            (input)="availableSearch.set($any($event.target).value); availablePage.set(1); loadAvailableQueue()"
           />
         </div>
       </div>
@@ -164,6 +164,45 @@
           </tbody>
         </table>
       </div>
+
+      <div class="pagination-bar">
+        <div class="pagination-info">
+          @if (availableTotal() > 0) {
+            Showing {{ (availablePage() - 1) * pageSize() + 1 }} to {{ availablePage() * pageSize() > availableTotal() ? availableTotal() : availablePage() * pageSize() }} of {{ availableTotal() }} documents
+          } @else {
+            Showing 0 documents
+          }
+        </div>
+        <div class="pagination-controls">
+          <label class="page-size-label">
+            Rows:
+            <select
+              class="page-size-select"
+              [value]="pageSize()"
+              (change)="onPageSizeChange(+$any($event.target).value, 'available')"
+            >
+              @for (size of pageSizeOptions; track size) {
+                <option [value]="size">{{ size }}</option>
+              }
+            </select>
+          </label>
+          <button
+            class="btn-page"
+            [disabled]="availablePage() <= 1 || loading()"
+            (click)="goToAvailablePage(availablePage() - 1)"
+          >
+            &lsaquo; Prev
+          </button>
+          <span class="page-indicator">Page {{ availablePage() }} of {{ availableTotalPages() }}</span>
+          <button
+            class="btn-page"
+            [disabled]="availablePage() >= availableTotalPages() || loading()"
+            (click)="goToAvailablePage(availablePage() + 1)"
+          >
+            Next &rsaquo;
+          </button>
+        </div>
+      </div>
     </div>
   }
 
@@ -182,7 +221,7 @@
             maxlength="100"
             placeholder="Search my bucket..."
             [value]="bucketSearch()"
-            (input)="bucketSearch.set($any($event.target).value); loadMyBucket()"
+            (input)="bucketSearch.set($any($event.target).value); bucketPage.set(1); loadMyBucket()"
           />
         </div>
       </div>
@@ -251,6 +290,45 @@
             }
           </tbody>
         </table>
+      </div>
+
+      <div class="pagination-bar">
+        <div class="pagination-info">
+          @if (bucketTotal() > 0) {
+            Showing {{ (bucketPage() - 1) * pageSize() + 1 }} to {{ bucketPage() * pageSize() > bucketTotal() ? bucketTotal() : bucketPage() * pageSize() }} of {{ bucketTotal() }} documents
+          } @else {
+            Showing 0 documents
+          }
+        </div>
+        <div class="pagination-controls">
+          <label class="page-size-label">
+            Rows:
+            <select
+              class="page-size-select"
+              [value]="pageSize()"
+              (change)="onPageSizeChange(+$any($event.target).value, 'bucket')"
+            >
+              @for (size of pageSizeOptions; track size) {
+                <option [value]="size">{{ size }}</option>
+              }
+            </select>
+          </label>
+          <button
+            class="btn-page"
+            [disabled]="bucketPage() <= 1 || loading()"
+            (click)="goToBucketPage(bucketPage() - 1)"
+          >
+            &lsaquo; Prev
+          </button>
+          <span class="page-indicator">Page {{ bucketPage() }} of {{ bucketTotalPages() }}</span>
+          <button
+            class="btn-page"
+            [disabled]="bucketPage() >= bucketTotalPages() || loading()"
+            (click)="goToBucketPage(bucketPage() + 1)"
+          >
+            Next &rsaquo;
+          </button>
+        </div>
       </div>
     </div>
   }
