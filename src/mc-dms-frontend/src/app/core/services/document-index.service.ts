@@ -7,6 +7,7 @@ export interface CreateDocumentIndexRequest {
   fileName?: string;
   departmentId: number;
   categoryId?: number;
+  subCategoryId?: number;
   year?: number;
   zoneId?: number;
   wardId?: number;
@@ -50,6 +51,8 @@ export interface DocumentIndexRecord {
   departmentName: string | null;
   categoryId?: number | null;
   categoryName: string | null;
+  subCategoryId?: number | null;
+  subCategoryName?: string | null;
   zoneId?: number | null;
   zoneName?: string | null;
   wardId?: number | null;

@@ -46,6 +46,7 @@ public sealed class DocumentIndexRepository : IDocumentIndexRepository
             cmd.Parameters.Add(new SqlParameter("@dtDocReturnDate", SqlDbType.DateTimeOffset) { Value = (object?)command.DocReturnDate ?? DBNull.Value });
             cmd.Parameters.Add(new SqlParameter("@sScanBy", SqlDbType.NVarChar, 150) { Value = (object?)cleanScanBy ?? DBNull.Value });
             cmd.Parameters.Add(new SqlParameter("@dtScanDate", SqlDbType.DateTimeOffset) { Value = (object?)command.ScanDate ?? DBNull.Value });
+            cmd.Parameters.Add(new SqlParameter("@iSubCategoryId", SqlDbType.Int) { Value = (object?)command.SubCategoryId ?? DBNull.Value });
 
             await using var reader = await cmd.ExecuteReaderAsync(ct);
             if (await reader.ReadAsync(ct))
@@ -56,9 +57,9 @@ public sealed class DocumentIndexRepository : IDocumentIndexRepository
                 calledWithFullParams = true;
             }
         }
-        catch (SqlException sqlEx) when (sqlEx.Message.Contains("too many arguments"))
+        catch (SqlException sqlEx) when (sqlEx.Message.Contains("too many arguments") || sqlEx.Message.Contains("is not a parameter"))
         {
-            // Database has legacy 5-parameter sp_Document_Index_Insert; fall back below
+            // Database has older 12-parameter or 5-parameter sp_Document_Index_Insert; fall back below
             calledWithFullParams = false;
         }
 
@@ -133,6 +134,26 @@ public sealed class DocumentIndexRepository : IDocumentIndexRepository
                 {
                     // Ignore non-critical optional metadata update failures on legacy schemas
                 }
+            }
+        }
+
+        if (newDocIndexId > 0 && command.SubCategoryId is > 0)
+        {
+            try
+            {
+                await using var subCatCmd = new SqlCommand("[dms].[sp_Document_Index_SubCategory]", (SqlConnection)connection)
+                {
+                    CommandType = CommandType.StoredProcedure,
+                    CommandTimeout = 60
+                };
+                subCatCmd.Parameters.Add(new SqlParameter("@sAction", SqlDbType.VarChar, 20) { Value = "Save" });
+                subCatCmd.Parameters.Add(new SqlParameter("@iDocIndexId", SqlDbType.Int) { Value = newDocIndexId });
+                subCatCmd.Parameters.Add(new SqlParameter("@iSubCategoryId", SqlDbType.Int) { Value = command.SubCategoryId.Value });
+                await subCatCmd.ExecuteNonQueryAsync(ct);
+            }
+            catch
+            {
+                // Ignore if stored procedure has not been deployed yet
             }
         }
 
@@ -527,6 +548,44 @@ public sealed class DocumentIndexRepository : IDocumentIndexRepository
                         if (scanInfo.TryGetValue(list[i].DocIndexId, out var info))
                         {
                             list[i] = list[i] with { ScanBy = info.ScanBy, ScanDate = info.ScanDate };
+                        }
+                    }
+                }
+            }
+            catch { }
+        }
+
+        // Hydrate SubCategoryId / SubCategoryName via stored procedure
+        if (list.Count > 0)
+        {
+            try
+            {
+                var docIdsCsv = string.Join(",", list.Select(r => r.DocIndexId));
+                await using var subCatCmd = new SqlCommand("[dms].[sp_Document_Index_SubCategory]", (SqlConnection)connection)
+                {
+                    CommandType = CommandType.StoredProcedure,
+                    CommandTimeout = 60
+                };
+                subCatCmd.Parameters.Add(new SqlParameter("@sAction", SqlDbType.VarChar, 20) { Value = "GetByIds" });
+                subCatCmd.Parameters.Add(new SqlParameter("@sDocIndexIds", SqlDbType.NVarChar, -1) { Value = docIdsCsv });
+
+                var subCatInfo = new Dictionary<int, (int? SubCategoryId, string? SubCategoryName)>();
+                await using var subCatReader = await subCatCmd.ExecuteReaderAsync(ct);
+                while (await subCatReader.ReadAsync(ct))
+                {
+                    var id = subCatReader.GetInt32(0);
+                    int? scId = subCatReader.IsDBNull(1) ? null : subCatReader.GetInt32(1);
+                    string? scName = subCatReader.IsDBNull(2) ? null : subCatReader.GetString(2);
+                    subCatInfo[id] = (scId, scName);
+                }
+
+                if (subCatInfo.Count > 0)
+                {
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        if (subCatInfo.TryGetValue(list[i].DocIndexId, out var sc))
+                        {
+                            list[i] = list[i] with { SubCategoryId = sc.SubCategoryId, SubCategoryName = sc.SubCategoryName };
                         }
                     }
                 }

@@ -100,7 +100,7 @@
 
       <form [formGroup]="indexForm" (ngSubmit)="onSubmit()" class="intake-form">
         <div class="form-grid">
-          <!-- Zone Dropdown (Sticky across entries) -->
+          <!-- Row 1 Col 1: Company Name * (Sticky across entries) -->
           <div class="form-group">
             <label for="zoneId">
               Company Name <span class="required">*</span>
@@ -131,7 +131,7 @@
             }
           </div>
 
-          <!-- Location Dropdown (Sticky across entries) -->
+          <!-- Row 1 Col 2: Location * (Sticky across entries) -->
           <div class="form-group">
             <label for="wardId">
               Location <span class="required">*</span>
@@ -162,7 +162,87 @@
             }
           </div>
 
-          <!-- File Number -->
+          <!-- Row 1 Col 3: Department * -->
+          <div class="form-group">
+            <label for="departmentId">Department <span class="required">*</span></label>
+            <div class="input-wrapper">
+              <i class="fa-solid fa-building-columns input-icon"></i>
+              <select
+                id="departmentId"
+                formControlName="departmentId"
+                class="form-control select-control"
+                [class.is-invalid]="f['departmentId'].touched && f['departmentId'].invalid"
+              >
+                <option value="" disabled>-- Select Department --</option>
+                @for (dept of departments(); track dept.id) {
+                  <option [value]="dept.id">{{ dept.name }}</option>
+                }
+              </select>
+            </div>
+            @if (f['departmentId'].touched && f['departmentId'].invalid) {
+              <span class="error-msg">Department selection is required.</span>
+            }
+          </div>
+
+          <!-- Row 2 Col 1: Category * -->
+          <div class="form-group">
+            <label for="categoryId">Category <span class="required">*</span></label>
+            <div class="input-wrapper">
+              <i class="fa-solid fa-tag input-icon"></i>
+              <select
+                id="categoryId"
+                formControlName="categoryId"
+                class="form-control select-control"
+                [class.is-invalid]="f['categoryId'].touched && f['categoryId'].invalid"
+              >
+                @if (loadingCategories()) {
+                  <option value="" disabled>Loading categories...</option>
+                } @else if (categories().length === 0) {
+                  <option value="">-- No categories for selected department --</option>
+                } @else {
+                  <option value="">-- Select Category --</option>
+                  @for (cat of categories(); track cat.id) {
+                    <option [value]="cat.id">{{ cat.name }}</option>
+                  }
+                }
+              </select>
+            </div>
+            @if (f['categoryId'].touched && f['categoryId'].invalid) {
+              <span class="error-msg">Category selection is required.</span>
+            }
+          </div>
+
+          <!-- Row 2 Col 2: Sub-Category * -->
+          <div class="form-group">
+            <label for="subCategoryId">Sub-Category <span class="required">*</span></label>
+            <div class="input-wrapper">
+              <i class="fa-solid fa-tags input-icon"></i>
+              <select
+                id="subCategoryId"
+                formControlName="subCategoryId"
+                class="form-control select-control"
+                [class.is-invalid]="f['subCategoryId'].touched && f['subCategoryId'].invalid"
+              >
+                @if (!f['categoryId'].value) {
+                  <option value="">-- Select Category first --</option>
+                } @else if (loadingSubCategories()) {
+                  <option value="" disabled>Loading sub-categories...</option>
+                } @else if (subCategories().length === 0) {
+                  <option value="">-- No sub-categories for selected category --</option>
+                } @else {
+                  <option value="">-- Select Sub-Category --</option>
+                  @for (sc of subCategories(); track sc.id) {
+                    <option [value]="sc.id">{{ sc.name }}</option>
+                  }
+                }
+              </select>
+            </div>
+            @if (f['subCategoryId'].touched && f['subCategoryId'].invalid) {
+              <span class="error-msg">Sub-Category selection is required.</span>
+            }
+          </div>
+
+          <!-- Row 2 Col 3: File / Record Number * -->
           <div class="form-group">
             <label for="fileNumber">
               File / Record Number <span class="required">*</span>
@@ -174,7 +254,7 @@
                 type="text"
                 maxlength="100"
                 formControlName="fileNumber"
-                placeholder="e.g. NHR/ENG/2026/0481"
+                placeholder="e.g. NHR/LEG/2026/0481"
                 class="form-control"
                 [class.is-invalid]="f['fileNumber'].touched && f['fileNumber'].invalid"
               />
@@ -184,8 +264,8 @@
             }
           </div>
 
-          <!-- File Name / Subject -->
-          <div class="form-group span-2">
+          <!-- Row 3 Col 1: File Title / Name (Optional) -->
+          <div class="form-group">
             <label for="fileName">
               File Title / Name
             </label>
@@ -196,7 +276,7 @@
                 type="text"
                 maxlength="500"
                 formControlName="fileName"
-                placeholder="e.g. Water Supply Project Tender & Clearance Deed (Optional)"
+                placeholder="e.g. Title Deed & Property Agreement (Optional)"
                 class="form-control"
                 [class.is-invalid]="f['fileName'].touched && f['fileName'].invalid"
               />
@@ -206,7 +286,7 @@
             }
           </div>
 
-          <!-- Year -->
+          <!-- Row 3 Col 2: Document Year (Optional) -->
           <div class="form-group">
             <label for="year">Document Year</label>
             <div class="input-wrapper">
@@ -231,56 +311,7 @@
             }
           </div>
 
-          <!-- Department -->
-          <div class="form-group">
-            <label for="departmentId">Department <span class="required">*</span></label>
-            <div class="input-wrapper">
-              <i class="fa-solid fa-building-columns input-icon"></i>
-              <select
-                id="departmentId"
-                formControlName="departmentId"
-                class="form-control select-control"
-                [class.is-invalid]="f['departmentId'].touched && f['departmentId'].invalid"
-              >
-                <option value="" disabled>-- Select Department --</option>
-                @for (dept of departments(); track dept.id) {
-                  <option [value]="dept.id">{{ dept.name }}</option>
-                }
-              </select>
-            </div>
-            @if (f['departmentId'].touched && f['departmentId'].invalid) {
-              <span class="error-msg">Department selection is required.</span>
-            }
-          </div>
-
-          <!-- Category (Optional) -->
-          <div class="form-group">
-            <label for="categoryId">Category <span class="text-muted" style="font-size: 0.8rem; font-weight: normal;">(Optional)</span></label>
-            <div class="input-wrapper">
-              <i class="fa-solid fa-tag input-icon"></i>
-              <select
-                id="categoryId"
-                formControlName="categoryId"
-                class="form-control select-control"
-              >
-                @if (loadingCategories()) {
-                  <option value="" disabled>Loading categories...</option>
-                } @else if (categories().length === 0) {
-                  <option value="">-- No categories for selected department --</option>
-                } @else {
-                  <option value="">-- Select Category (Optional) --</option>
-                  @for (cat of categories(); track cat.id) {
-                    <option [value]="cat.id">{{ cat.name }}</option>
-                  }
-                }
-              </select>
-            </div>
-            <span class="field-hint" style="font-size: 0.75rem; color: #64748b; margin-top: 2px;">
-              Leave blank if category will be decided during scanning / metadata review.
-            </span>
-          </div>
-
-          <!-- Document Received Date -->
+          <!-- Row 3 Col 3: Physical Received Date * -->
           <div class="form-group">
             <label for="docReceivedDate">Physical Received Date <span class="required">*</span></label>
             <div class="input-wrapper">
@@ -300,49 +331,6 @@
               } @else {
                 <span class="error-msg">Physical Received Date is required.</span>
               }
-            }
-          </div>
-
-          <!-- Scan By (Optional) -->
-          <div class="form-group">
-            <label for="scanBy">Scan By</label>
-            <div class="input-wrapper">
-              <i class="fa-solid fa-user-gear input-icon"></i>
-              <input
-                id="scanBy"
-                type="text"
-                formControlName="scanBy"
-                class="form-control"
-                maxlength="150"
-                placeholder="Operator or scanner name"
-                [class.is-invalid]="f['scanBy'].touched && f['scanBy'].invalid"
-              />
-            </div>
-            @if (f['scanBy'].touched && f['scanBy'].hasError('maxlength')) {
-              <span class="error-msg">Scan By cannot exceed 150 characters.</span>
-            } @else {
-              <span class="field-help">Optional: operator or scanning agency name.</span>
-            }
-          </div>
-
-          <!-- Scan Date (Optional) -->
-          <div class="form-group">
-            <label for="scanDate">Scan Date</label>
-            <div class="input-wrapper">
-              <i class="fa-solid fa-calendar-day input-icon"></i>
-              <input
-                id="scanDate"
-                type="date"
-                [max]="todayDate"
-                formControlName="scanDate"
-                class="form-control"
-                [class.is-invalid]="f['scanDate'].touched && f['scanDate'].invalid"
-              />
-            </div>
-            @if (f['scanDate'].touched && f['scanDate'].hasError('maxDate')) {
-              <span class="error-msg">Scan Date cannot be greater than calendar date (today).</span>
-            } @else {
-              <span class="field-help">Optional: date when file was scanned.</span>
             }
           </div>
 
@@ -466,9 +454,8 @@
             <th>Company / Location</th>
             <th>Department</th>
             <th>Category</th>
+            <th>Sub-Category</th>
             <th>Received Date</th>
-            <th>Scan By</th>
-            <th>Scan Date</th>
             <th>Return Status</th>
             <th>Received By</th>
             <th class="text-center th-actions">Action</th>
@@ -477,14 +464,14 @@
         <tbody>
           @if (loading()) {
             <tr>
-              <td colspan="13" class="loading-cell">
+              <td colspan="12" class="loading-cell">
                 <i class="fa-solid fa-spinner fa-spin"></i>
                 <span>Loading received records...</span>
               </td>
             </tr>
           } @else if (records().length === 0) {
             <tr>
-              <td colspan="13" class="empty-cell">
+              <td colspan="12" class="empty-cell">
                 <i class="fa-solid fa-inbox empty-icon"></i>
                 <p>No document index records found matching your criteria.</p>
                 <button class="btn btn-outline" (click)="toggleForm()">
@@ -535,18 +522,13 @@
                   </span>
                 </td>
                 <td>
+                  <span class="cat-chip">
+                    {{ record.subCategoryName || '—' }}
+                  </span>
+                </td>
+                <td>
                   <span class="date-text">
                     {{ record.docReceivedDate | date: 'dd-MM-yyyy' }}
-                  </span>
-                </td>
-                <td>
-                  <span class="user-meta" [title]="record.scanBy || 'Not recorded'">
-                    {{ record.scanBy || '—' }}
-                  </span>
-                </td>
-                <td>
-                  <span class="date-text">
-                    {{ record.scanDate ? (record.scanDate | date: 'dd-MM-yyyy') : '—' }}
                   </span>
                 </td>
                 <td>
@@ -786,11 +768,11 @@
               <div class="step-header">
                 <h4 class="step-title">Download Predefined Excel Template</h4>
                 <p class="step-desc">
-                  Download our official spreadsheet template. It features standardized columns and a live <strong>Master Reference</strong> tab for valid Department, Category, Company, and Location values.
+                  Download our official spreadsheet template. It features standardized columns and a live <strong>Master Reference</strong> tab for valid Company, Location, Department, Category, and Sub-Category values.
                 </p>
                 <div class="step-warning-note">
                   <i class="fa-solid fa-circle-info"></i>
-                  <span>Enter names/text values (e.g. <code>Nahar Builders Ltd</code>, <code>Chandivali</code>, <code>Land Acquisition &amp; Legal Title</code>) — do <strong>NOT</strong> enter numeric IDs! Dates should follow <code>DD-MM-YYYY</code>.</span>
+                  <span>Enter names/text values (e.g. <code>Nahar Builders Ltd</code>, <code>Chandivali</code>, <code>Legal</code>, <code>Layout</code>, <code>Title Document</code>) — do <strong>NOT</strong> enter numeric IDs! Dates should follow <code>DD-MM-YYYY</code>.</span>
                 </div>
               </div>
               <div class="step-action-row">

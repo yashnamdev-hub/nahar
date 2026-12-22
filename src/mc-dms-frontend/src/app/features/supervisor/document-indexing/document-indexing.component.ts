@@ -93,6 +93,8 @@ export class DocumentIndexingComponent implements OnInit {
   readonly departments = signal<DropdownItem[]>([]);
   readonly categories = signal<DropdownItem[]>([]);
   readonly loadingCategories = signal(false);
+  readonly subCategories = signal<DropdownItem[]>([]);
+  readonly loadingSubCategories = signal(false);
 
   readonly zones = signal<DropdownItem[]>([]);
   readonly wards = signal<WardDropdownItem[]>([]);
@@ -310,11 +312,10 @@ export class DocumentIndexingComponent implements OnInit {
       zoneId: ['', [Validators.required]],
       wardId: ['', [Validators.required]],
       departmentId: ['', [Validators.required]],
-      categoryId: [''], // Optional: Supervisor can choose now or defer to Metadata Entry
+      categoryId: ['', [Validators.required]],
+      subCategoryId: ['', [Validators.required]],
       docReceivedDate: [today, [Validators.required, this.maxDateValidator(today)]],
       docReturnDate: ['', [this.minDateValidator(today)]],
-      scanBy: ['', [Validators.maxLength(150)]],
-      scanDate: ['', [this.maxDateValidator(today)]],
     });
 
     // Locations are independent of Company Name; load all locations once on dropdown init.
@@ -323,7 +324,16 @@ export class DocumentIndexingComponent implements OnInit {
     this.indexForm.get('departmentId')?.valueChanges.subscribe((deptVal) => {
       const deptId = deptVal ? Number(deptVal) : undefined;
       this.indexForm.get('categoryId')?.setValue('', { emitEvent: false });
+      this.indexForm.get('subCategoryId')?.setValue('', { emitEvent: false });
+      this.subCategories.set([]);
       this.loadCategories(deptId);
+    });
+
+    // Reactive sub-category binding: when category changes, update sub-category list
+    this.indexForm.get('categoryId')?.valueChanges.subscribe((catVal) => {
+      const catId = catVal ? Number(catVal) : undefined;
+      this.indexForm.get('subCategoryId')?.setValue('', { emitEvent: false });
+      this.loadSubCategories(catId);
     });
   }
 
@@ -448,6 +458,36 @@ export class DocumentIndexingComponent implements OnInit {
     });
   }
 
+  loadSubCategories(categoryId?: number): void {
+    if (!categoryId) {
+      this.subCategories.set([]);
+      return;
+    }
+
+    this.loadingSubCategories.set(true);
+    const url = `/api/v1/master/SubCategory?id=${categoryId}`;
+    this.api.get<any[]>(url).subscribe({
+      next: (data) => {
+        if (Array.isArray(data)) {
+          this.subCategories.set(
+            data.map((sc: any) => ({
+              id: Number(sc.id ?? sc.iSubCategoryId ?? sc.Id),
+              name: String(sc.name ?? sc.sSubCategoryName ?? sc.Name ?? ''),
+            }))
+          );
+        } else {
+          this.subCategories.set([]);
+        }
+        this.loadingSubCategories.set(false);
+      },
+      error: (err) => {
+        console.error(`Failed to load sub-categories from API ${url}:`, err);
+        this.subCategories.set([]);
+        this.loadingSubCategories.set(false);
+      },
+    });
+  }
+
   loadKpis(): void {
     this.indexService.getKpis().subscribe({
       next: (kpis) => this.kpis.set(kpis),
@@ -548,13 +588,13 @@ export class DocumentIndexingComponent implements OnInit {
       wardId: currentWard,
       departmentId: defaultDept,
       categoryId: '',
+      subCategoryId: '',
       docReceivedDate: today,
       docReturnDate: '',
-      scanBy: '',
-      scanDate: '',
     });
     this.formError.set('');
     this.formSuccess.set('');
+    this.subCategories.set([]);
     this.loadCategories(defaultDept ? Number(defaultDept) : undefined);
   }
 
@@ -586,11 +626,6 @@ export class DocumentIndexingComponent implements OnInit {
       return;
     }
 
-    if (formVal.scanDate && formVal.scanDate > this.todayDate) {
-      this.formError.set('Scan Date cannot be greater than calendar date (today).');
-      return;
-    }
-
     this.submitting.set(true);
     this.formError.set('');
     this.formSuccess.set('');
@@ -600,13 +635,12 @@ export class DocumentIndexingComponent implements OnInit {
       fileName: formVal.fileName ? String(formVal.fileName).trim() : '',
       departmentId: Number(formVal.departmentId),
       categoryId: formVal.categoryId ? Number(formVal.categoryId) : undefined,
+      subCategoryId: formVal.subCategoryId ? Number(formVal.subCategoryId) : undefined,
       year: formVal.year ? Number(formVal.year) : undefined,
       zoneId: formVal.zoneId ? Number(formVal.zoneId) : undefined,
       wardId: formVal.wardId ? Number(formVal.wardId) : undefined,
       docReceivedDate: formVal.docReceivedDate ? `${formVal.docReceivedDate}T12:00:00.000Z` : undefined,
       docReturnDate: formVal.docReturnDate ? `${formVal.docReturnDate}T12:00:00.000Z` : null,
-      scanBy: formVal.scanBy ? String(formVal.scanBy).trim() : null,
-      scanDate: formVal.scanDate ? `${formVal.scanDate}T12:00:00.000Z` : null,
     };
 
     this.indexService.createIndex(req).subscribe({
@@ -620,6 +654,7 @@ export class DocumentIndexingComponent implements OnInit {
         const wardName = this.filteredWards().find((w) => w.id === req.wardId)?.name || 'General';
         const deptName = this.departments().find((d) => d.id === req.departmentId)?.name || 'General';
         const catName = req.categoryId ? (this.categories().find((c) => c.id === req.categoryId)?.name || 'Assigned') : null;
+        const subCatName = req.subCategoryId ? (this.subCategories().find((sc) => sc.id === req.subCategoryId)?.name || 'Assigned') : null;
 
         this.alertService.confirmSuccessHtml(
           'Document Index Created Successfully',
@@ -633,11 +668,10 @@ export class DocumentIndexingComponent implements OnInit {
                 <strong>File Title:</strong> ${req.fileName || '<em style="color: #94a3b8;">(Not specified)</em>'}
               </p>
               <p style="margin: 0 0 8px 0;">
-                <strong>Zone:</strong> ${zoneName} &nbsp;|&nbsp; <strong>Block:</strong> ${wardName}
+                <strong>Company Name:</strong> ${zoneName} &nbsp;|&nbsp; <strong>Location:</strong> ${wardName}
               </p>
-              ${(req.scanBy || req.scanDate) ? `<p style="margin: 0 0 8px 0;"><strong>Scan By:</strong> ${req.scanBy || '—'} &nbsp;|&nbsp; <strong>Scan Date:</strong> ${req.scanDate ? this.exportService.formatDateDdMmYyyy(req.scanDate) : '—'}</p>` : ''}
               <p style="margin: 0 0 8px 0;">
-                <strong>Department:</strong> ${deptName}${catName ? ` &nbsp;|&nbsp; <strong>Category:</strong> ${catName}` : ' &nbsp;|&nbsp; <em>(Category: To be selected in Metadata Entry)</em>'}
+                <strong>Department:</strong> ${deptName} &nbsp;|&nbsp; <strong>Category:</strong> ${catName || '—'} &nbsp;|&nbsp; <strong>Sub-Category:</strong> ${subCatName || '—'}
               </p>
               <p style="margin: 0 0 8px 0;">
                 <strong>Document Year:</strong> ${req.year || new Date().getFullYear()}

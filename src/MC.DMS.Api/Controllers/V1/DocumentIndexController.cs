@@ -183,6 +183,18 @@ public class DocumentIndexController : ControllerBase
         if (request.DepartmentId <= 0)
             return BadRequest(new ProblemDetails { Detail = "Valid department is required." });
 
+        if (!request.ZoneId.HasValue || request.ZoneId.Value <= 0)
+            return BadRequest(new ProblemDetails { Detail = "Company Name is required." });
+
+        if (!request.WardId.HasValue || request.WardId.Value <= 0)
+            return BadRequest(new ProblemDetails { Detail = "Location is required." });
+
+        if (!request.CategoryId.HasValue || request.CategoryId.Value <= 0)
+            return BadRequest(new ProblemDetails { Detail = "Category is required." });
+
+        if (!request.SubCategoryId.HasValue || request.SubCategoryId.Value <= 0)
+            return BadRequest(new ProblemDetails { Detail = "Sub-Category is required." });
+
         var currentYear = DateTimeOffset.UtcNow.Year;
         if (request.Year.HasValue && (request.Year.Value > currentYear || request.Year.Value < 1900))
         {
@@ -256,6 +268,7 @@ public class DocumentIndexController : ControllerBase
                 FileName: string.IsNullOrWhiteSpace(request.FileName) ? string.Empty : request.FileName.Trim(),
                 DepartmentId: request.DepartmentId,
                 CategoryId: request.CategoryId is > 0 ? request.CategoryId : null,
+                SubCategoryId: request.SubCategoryId is > 0 ? request.SubCategoryId : null,
                 CreatedBy: userId,
                 Year: request.Year ?? DateTimeOffset.UtcNow.Year,
                 ZoneId: request.ZoneId,
@@ -513,6 +526,7 @@ public sealed record CreateDocumentIndexRequestDto
     public string? FileName { get; init; }
     public int DepartmentId { get; init; }
     public int? CategoryId { get; init; }
+    public int? SubCategoryId { get; init; }
     public int? Year { get; init; }
     public int? ZoneId { get; init; }
     public int? WardId { get; init; }

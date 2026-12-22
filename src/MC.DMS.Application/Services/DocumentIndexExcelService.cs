@@ -38,17 +38,15 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
 
         var headers = new[]
         {
+            "Company Name *",
+            "Location *",
+            "Department Name *",
+            "Category Name *",
+            "Sub-Category Name *",
             "File Number *",
             "File Title / Name",
-            "Zone Name *",
-            "Block Number or Name *",
-            "Department Name *",
-            "Category Name (Optional)",
             "Document Year",
-            "Physical Received Date (DD-MM-YYYY) *",
-            "Expected / Actual Return Date (DD-MM-YYYY)",
-            "Scan By",
-            "Scan Date (DD-MM-YYYY)"
+            "Physical Received Date (DD-MM-YYYY) *"
         };
 
         for (int i = 0; i < headers.Length; i++)
@@ -66,33 +64,34 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
         ws.Row(1).Height = 28;
 
         // Add Field Guidance Comments on Headers
-        ws.Cell(1, 1).CreateComment().AddText("Mandatory. Unique physical file identifier. E.g. FILE/2026/001");
-        ws.Cell(1, 2).CreateComment().AddText("Optional. Title, subject, or description of file.");
-        ws.Cell(1, 3).CreateComment().AddText("Mandatory. Enter exact Zone name (e.g. Zone A, Zone B). See 'Master Reference' sheet.");
-        ws.Cell(1, 4).CreateComment().AddText("Mandatory. Enter Block number (e.g. 1, 32) or name (e.g. Block 1). See 'Master Reference' sheet.");
-        ws.Cell(1, 5).CreateComment().AddText("Mandatory. Enter exact Department name (e.g. Property Tax, Building Branch). See 'Master Reference' sheet.");
-        ws.Cell(1, 6).CreateComment().AddText("Optional. Enter exact Category name belonging to the department or leave blank to decide during metadata entry. See 'Master Reference' sheet.");
-        ws.Cell(1, 7).CreateComment().AddText($"Optional. 4-digit document year (1900 to {DateTimeOffset.UtcNow.Year}). Defaults to current year if blank.");
-        ws.Cell(1, 8).CreateComment().AddText("Mandatory. Date physical document was received. Format DD-MM-YYYY (e.g. 25-02-2026). Cannot be a future date.");
-        ws.Cell(1, 9).CreateComment().AddText("Optional. Expected or actual return date. Format DD-MM-YYYY. Cannot be in the past.");
-        ws.Cell(1, 10).CreateComment().AddText("Optional. Name or ID of operator/agency who scanned the file (max 150 chars).");
-        ws.Cell(1, 11).CreateComment().AddText("Optional. Date document was scanned. Format DD-MM-YYYY (e.g. 25-02-2026). Cannot be a future date.");
+        ws.Cell(1, 1).CreateComment().AddText("Mandatory. Enter exact Company Name (e.g. Nahar Builders Ltd). See 'Master Reference' sheet.");
+        ws.Cell(1, 2).CreateComment().AddText("Mandatory. Enter exact Location (e.g. Chandivali). See 'Master Reference' sheet.");
+        ws.Cell(1, 3).CreateComment().AddText("Mandatory. Enter exact Department Name (e.g. Legal). See 'Master Reference' sheet.");
+        ws.Cell(1, 4).CreateComment().AddText("Mandatory. Enter exact Category Name belonging to the department (e.g. Layout). See 'Master Reference' sheet.");
+        ws.Cell(1, 5).CreateComment().AddText("Mandatory. Enter exact Sub-Category Name belonging to the category (e.g. Title Document). See 'Master Reference' sheet.");
+        ws.Cell(1, 6).CreateComment().AddText("Mandatory. Unique physical file identifier. E.g. NHR/LEG/2026/001");
+        ws.Cell(1, 7).CreateComment().AddText("Optional. Title, subject, or description of file.");
+        ws.Cell(1, 8).CreateComment().AddText($"Optional. 4-digit document year (1900 to {DateTimeOffset.UtcNow.Year}). Defaults to current year if blank.");
+        ws.Cell(1, 9).CreateComment().AddText("Mandatory. Date physical document was received. Format DD-MM-YYYY (e.g. 22-12-2026). Cannot be a future date.");
 
         // Add 2 Sample Demonstration Rows
-        var sampleZone = masters.Zones.FirstOrDefault()?.Name ?? "Zone A";
-        var sampleWard = NormalizeWardDisplay(masters.Wards.FirstOrDefault()?.Name) ?? "Block 1";
-        var sampleDept = masters.Departments.FirstOrDefault()?.Name ?? "Property Tax";
+        var sampleCompany = masters.Zones.FirstOrDefault()?.Name ?? "Nahar Builders Ltd";
+        var sampleLocation = NormalizeWardDisplay(masters.Wards.FirstOrDefault()?.Name) ?? "Chandivali";
+        var sampleDept = masters.Departments.FirstOrDefault()?.Name ?? "Legal";
         var sampleDeptId = masters.Departments.FirstOrDefault()?.Id ?? 1;
-        var sampleCat = masters.Categories.FirstOrDefault(c => c.DepartmentId == sampleDeptId)?.Name
-                        ?? masters.Categories.FirstOrDefault()?.Name ?? "General Files";
+        var sampleCatObj = masters.Categories.FirstOrDefault(c => c.DepartmentId == sampleDeptId)
+                           ?? masters.Categories.FirstOrDefault();
+        var sampleCat = sampleCatObj?.Name ?? "Layout";
+        var sampleCatId = sampleCatObj?.Id ?? 0;
+        var sampleSubCat = masters.SubCategories.FirstOrDefault(sc => sc.CategoryId == sampleCatId)?.Name
+                           ?? masters.SubCategories.FirstOrDefault()?.Name ?? "Title Document";
 
         var todayStr = DateTimeOffset.UtcNow.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
-        var nextWeekStr = DateTimeOffset.UtcNow.AddDays(7).ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
 
         var sampleRows = new[]
         {
-            new object[] { "DEMO-PT-2026-001", "Commercial Property Assessment File", sampleZone, sampleWard, sampleDept, sampleCat, DateTimeOffset.UtcNow.Year, todayStr, nextWeekStr, "Operator 1", todayStr },
-            new object[] { "DEMO-BB-2026-002", "Residential Site Plan Approval", sampleZone, sampleWard, sampleDept, "", DateTimeOffset.UtcNow.Year, todayStr, "", "", "" }
+            new object[] { sampleCompany, sampleLocation, sampleDept, sampleCat, sampleSubCat, "NHR/LEG/2026/001", "Title Deed & Property Clearance", DateTimeOffset.UtcNow.Year, todayStr },
+            new object[] { sampleCompany, sampleLocation, sampleDept, sampleCat, sampleSubCat, "NHR/LEG/2026/002", "", "", todayStr }
         };
 
         for (int r = 0; r < sampleRows.Length; r++)
@@ -119,10 +118,11 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
 
         var refHeaders = new[]
         {
-            "Available Zones",
-            "Available Blocks (Zone)",
+            "Available Companies",
+            "Available Locations",
             "Available Departments",
-            "Available Categories (Department)"
+            "Available Categories (Department)",
+            "Available Sub-Categories (Category)"
         };
 
         for (int i = 0; i < refHeaders.Length; i++)
@@ -148,14 +148,12 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
             cell.Style.Border.OutsideBorderColor = XLColor.FromArgb(226, 232, 240);
         }
 
-        // Populate Block column
+        // Populate Location column (independent of Company)
         for (int i = 0; i < masters.Wards.Count; i++)
         {
             var cell = refWs.Cell(i + 2, 2);
             var w = masters.Wards[i];
-            var displayBlock = NormalizeWardDisplay(w.Name);
-            var zName = masters.Zones.FirstOrDefault(z => z.Id == w.ZoneId)?.Name;
-            cell.Value = string.IsNullOrWhiteSpace(zName) ? displayBlock : $"{displayBlock} ({zName})";
+            cell.Value = NormalizeWardDisplay(w.Name) ?? w.Name;
             cell.Style.Border.OutsideBorder = XLBorderStyleValues.Hair;
             cell.Style.Border.OutsideBorderColor = XLColor.FromArgb(226, 232, 240);
         }
@@ -176,6 +174,17 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
             var cat = masters.Categories[i];
             var dName = masters.Departments.FirstOrDefault(d => d.Id == cat.DepartmentId)?.Name;
             cell.Value = string.IsNullOrWhiteSpace(dName) ? cat.Name : $"{cat.Name} ({dName})";
+            cell.Style.Border.OutsideBorder = XLBorderStyleValues.Hair;
+            cell.Style.Border.OutsideBorderColor = XLColor.FromArgb(226, 232, 240);
+        }
+
+        // Populate Sub-Category column
+        for (int i = 0; i < masters.SubCategories.Count; i++)
+        {
+            var cell = refWs.Cell(i + 2, 5);
+            var sc = masters.SubCategories[i];
+            var cName = masters.Categories.FirstOrDefault(c => c.Id == sc.CategoryId)?.Name;
+            cell.Value = string.IsNullOrWhiteSpace(cName) ? sc.Name : $"{sc.Name} ({cName})";
             cell.Style.Border.OutsideBorder = XLBorderStyleValues.Hair;
             cell.Style.Border.OutsideBorderColor = XLColor.FromArgb(226, 232, 240);
         }
@@ -237,6 +246,7 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
         int blockCol = -1;
         int deptCol = -1;
         int catCol = -1;
+        int subCatCol = -1;
         int yearCol = -1;
         int recDateCol = -1;
         int retDateCol = -1;
@@ -245,7 +255,7 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
         int statusCol = -1;
 
         var firstRow = ws.Row(1);
-        int lastColUsed = ws.LastColumnUsed()?.ColumnNumber() ?? 11;
+        int lastColUsed = ws.LastColumnUsed()?.ColumnNumber() ?? 9;
         for (int col = 1; col <= lastColUsed; col++)
         {
             var h = firstRow.Cell(col).GetString().Trim();
@@ -262,17 +272,21 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
             {
                 fileNameCol = col;
             }
-            else if (zoneCol == -1 && hl.Contains("zone"))
+            else if (zoneCol == -1 && (hl.Contains("company") || hl.Contains("zone")))
             {
                 zoneCol = col;
             }
-            else if (blockCol == -1 && (hl.Contains("block") || hl.Contains("ward")))
+            else if (blockCol == -1 && (hl.Contains("location") || hl.Contains("block") || hl.Contains("ward")))
             {
                 blockCol = col;
             }
             else if (deptCol == -1 && hl.Contains("department"))
             {
                 deptCol = col;
+            }
+            else if (subCatCol == -1 && (hl.Contains("sub-category") || hl.Contains("subcategory") || hl.Contains("sub category")))
+            {
+                subCatCol = col;
             }
             else if (catCol == -1 && hl.Contains("category"))
             {
@@ -300,15 +314,15 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
             }
         }
 
-        if (fileNumCol == -1) fileNumCol = 1;
-        if (fileNameCol == -1) fileNameCol = 2;
-        if (zoneCol == -1) zoneCol = 3;
-        if (blockCol == -1) blockCol = 4;
-        if (deptCol == -1) deptCol = 5;
-        // Note: catCol remains -1 unless 'category' column header is present in sheet
-        if (yearCol == -1) yearCol = catCol > 0 ? 7 : 6;
-        if (recDateCol == -1) recDateCol = catCol > 0 ? 8 : 7;
-        if (retDateCol == -1) retDateCol = catCol > 0 ? 9 : 8;
+        if (zoneCol == -1) zoneCol = 1;
+        if (blockCol == -1) blockCol = 2;
+        if (deptCol == -1) deptCol = 3;
+        if (catCol == -1) catCol = 4;
+        if (subCatCol == -1) subCatCol = 5;
+        if (fileNumCol == -1) fileNumCol = 6;
+        if (fileNameCol == -1) fileNameCol = 7;
+        if (yearCol == -1) yearCol = 8;
+        if (recDateCol == -1) recDateCol = 9;
 
         if (statusCol == -1)
         {
@@ -377,6 +391,29 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
             }
         }
 
+        // Sub-Categories: (catId, name) -> subCatId, and name -> (subCatId, catId)
+        var subCatByCat = new Dictionary<(int CatId, string Name), int>();
+        var subCatByName = new Dictionary<string, List<(int SubCatId, int CatId)>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var sc in masters.SubCategories)
+        {
+            var raw = sc.Name.Trim();
+            var norm = NormalizeLookup(sc.Name);
+            subCatByCat[(sc.CategoryId, raw.ToLowerInvariant())] = sc.Id;
+            subCatByCat[(sc.CategoryId, norm.ToLowerInvariant())] = sc.Id;
+
+            if (!subCatByName.TryGetValue(raw, out var scList))
+            {
+                scList = new List<(int, int)>();
+                subCatByName[raw] = scList;
+            }
+            scList.Add((sc.Id, sc.CategoryId));
+
+            if (!subCatByName.ContainsKey(norm))
+            {
+                subCatByName[norm] = scList;
+            }
+        }
+
         // Blocks (formerly Wards): match by full name, normalized name, or numeric block number (supports legacy 'Ward' & new 'Block')
         var wardByName = new Dictionary<string, WardLookupRecord>(StringComparer.OrdinalIgnoreCase);
         var wardByNumber = new Dictionary<int, WardLookupRecord>();
@@ -437,11 +474,10 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
             string wardStr = blockCol > 0 ? GetCellString(row.Cell(blockCol)) : string.Empty;
             string deptStr = deptCol > 0 ? GetCellString(row.Cell(deptCol)) : string.Empty;
             string catStr = catCol > 0 ? GetCellString(row.Cell(catCol)) : string.Empty;
+            string subCatStr = subCatCol > 0 ? GetCellString(row.Cell(subCatCol)) : string.Empty;
             string yearStr = yearCol > 0 ? GetCellString(row.Cell(yearCol)) : string.Empty;
             var recDateCell = recDateCol > 0 ? row.Cell(recDateCol) : null;
             var retDateCell = retDateCol > 0 ? row.Cell(retDateCol) : null;
-            string scanBy = scanByCol > 0 ? GetCellString(row.Cell(scanByCol)) : string.Empty;
-            var scanDateCell = scanDateCol > 0 ? row.Cell(scanDateCol) : null;
             string existingStatus = GetCellString(row.Cell(statusCol));
 
             // If entire row is completely empty, skip it
@@ -451,7 +487,7 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
                 string.IsNullOrWhiteSpace(wardStr) &&
                 string.IsNullOrWhiteSpace(deptStr) &&
                 string.IsNullOrWhiteSpace(catStr) &&
-                string.IsNullOrWhiteSpace(scanBy))
+                string.IsNullOrWhiteSpace(subCatStr))
             {
                 continue;
             }
@@ -508,12 +544,12 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
                 rowErrors.Add("File Title / Name cannot exceed 500 characters.");
             }
 
-            // 3. Zone Validation
+            // 3. Company Name Validation
             int? zoneId = null;
             var normZone = NormalizeLookup(zoneStr);
             if (string.IsNullOrWhiteSpace(zoneStr))
             {
-                rowErrors.Add("Zone Name is required.");
+                rowErrors.Add("Company Name is required.");
             }
             else if (zoneDict.TryGetValue(zoneStr, out var zId) || zoneDict.TryGetValue(normZone, out zId))
             {
@@ -521,15 +557,15 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
             }
             else
             {
-                rowErrors.Add($"Zone '{zoneStr}' was not recognized. Valid options: {string.Join(", ", masters.Zones.Select(z => z.Name))}.");
+                rowErrors.Add($"Company Name '{zoneStr}' was not recognized.");
             }
 
-            // 4. Block Validation (formerly Ward)
+            // 4. Location Validation (independent of Company Name)
             int? wardId = null;
             var normWard = NormalizeLookup(wardStr);
             if (string.IsNullOrWhiteSpace(wardStr))
             {
-                rowErrors.Add("Block Number or Name is required.");
+                rowErrors.Add("Location is required.");
             }
             else
             {
@@ -546,17 +582,10 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
                 if (matchedWard != null)
                 {
                     wardId = matchedWard.Id;
-
-                    // Verify if block belongs to selected zone
-                    if (zoneId.HasValue && matchedWard.ZoneId.HasValue && matchedWard.ZoneId.Value != zoneId.Value)
-                    {
-                        var wardZone = masters.Zones.FirstOrDefault(z => z.Id == matchedWard.ZoneId.Value)?.Name ?? $"Zone #{matchedWard.ZoneId}";
-                        rowErrors.Add($"Block '{wardStr}' is assigned to '{wardZone}', but '{zoneStr}' was specified.");
-                    }
                 }
                 else
                 {
-                    rowErrors.Add($"Block '{wardStr}' was not recognized.");
+                    rowErrors.Add($"Location '{wardStr}' was not recognized.");
                 }
             }
 
@@ -576,9 +605,13 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
                 rowErrors.Add($"Department '{deptStr}' was not recognized.");
             }
 
-            // 6. Category Validation (Optional - deferred to Metadata Entry after document upload)
+            // 6. Category Validation (Mandatory)
             int? catId = null;
-            if (!string.IsNullOrWhiteSpace(catStr))
+            if (string.IsNullOrWhiteSpace(catStr))
+            {
+                rowErrors.Add("Category Name is required.");
+            }
+            else
             {
                 var normCat = NormalizeLookup(catStr);
                 if (deptId.HasValue)
@@ -606,6 +639,43 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
                 else
                 {
                     rowErrors.Add($"Category '{catStr}' was not recognized.");
+                }
+            }
+
+            // 6b. Sub-Category Validation (Mandatory)
+            int? subCatId = null;
+            if (string.IsNullOrWhiteSpace(subCatStr))
+            {
+                rowErrors.Add("Sub-Category Name is required.");
+            }
+            else
+            {
+                var normSubCat = NormalizeLookup(subCatStr);
+                if (catId.HasValue)
+                {
+                    if (subCatByCat.TryGetValue((catId.Value, subCatStr.ToLowerInvariant()), out var scId) ||
+                        subCatByCat.TryGetValue((catId.Value, normSubCat.ToLowerInvariant()), out scId))
+                    {
+                        subCatId = scId;
+                    }
+                    else if (subCatByName.TryGetValue(subCatStr, out var otherSubCats) || subCatByName.TryGetValue(normSubCat, out otherSubCats))
+                    {
+                        var otherCatIds = otherSubCats.Select(sc => sc.CatId).Distinct();
+                        var otherCatsNames = masters.Categories.Where(c => otherCatIds.Contains(c.Id)).Select(c => c.Name);
+                        rowErrors.Add($"Sub-Category '{subCatStr}' does not belong to Category '{catStr}'. (Belongs to: {string.Join(", ", otherCatsNames)}).");
+                    }
+                    else
+                    {
+                        rowErrors.Add($"Sub-Category '{subCatStr}' was not recognized.");
+                    }
+                }
+                else if (subCatByName.TryGetValue(subCatStr, out var anySubCats) || subCatByName.TryGetValue(normSubCat, out anySubCats))
+                {
+                    subCatId = anySubCats.First().SubCatId;
+                }
+                else
+                {
+                    rowErrors.Add($"Sub-Category '{subCatStr}' was not recognized.");
                 }
             }
 
@@ -666,33 +736,6 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
                 }
             }
 
-            // 10. Scan By Validation (Optional)
-            if (!string.IsNullOrWhiteSpace(scanBy) && scanBy.Length > 150)
-            {
-                rowErrors.Add("Scan By cannot exceed 150 characters.");
-            }
-
-            // 11. Scan Date Validation (Optional)
-            DateTimeOffset? scanDate = null;
-            if (scanDateCell != null && !scanDateCell.IsEmpty() && !string.IsNullOrWhiteSpace(GetCellString(scanDateCell)))
-            {
-                if (TryExtractDate(scanDateCell, out var parsedScanDate))
-                {
-                    if (parsedScanDate.Date > today)
-                    {
-                        rowErrors.Add("Scan Date cannot be greater than calendar date (today).");
-                    }
-                    else
-                    {
-                        scanDate = parsedScanDate;
-                    }
-                }
-                else
-                {
-                    rowErrors.Add("Scan Date is not a valid date format (e.g. DD-MM-YYYY or YYYY-MM-DD).");
-                }
-            }
-
             // Record Errors or Insert
             if (rowErrors.Count > 0)
             {
@@ -717,14 +760,13 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
                         FileName: string.IsNullOrWhiteSpace(fileName) ? string.Empty : fileName.Trim(),
                         DepartmentId: deptId!.Value,
                         CategoryId: catId,
+                        SubCategoryId: subCatId,
                         CreatedBy: createdByUserId,
                         Year: year,
                         ZoneId: zoneId,
                         WardId: wardId,
                         DocReceivedDate: recDate,
-                        DocReturnDate: retDate,
-                        ScanBy: string.IsNullOrWhiteSpace(scanBy) ? null : scanBy.Trim(),
-                        ScanDate: scanDate
+                        DocReturnDate: retDate
                     );
 
                     var res = await _documentIndexRepository.InsertAsync(cmd, ct);
@@ -885,12 +927,14 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
         var wards = new List<WardLookupRecord>();
         var depts = new List<DeptLookupRecord>();
         var cats = new List<CatLookupRecord>();
+        var subCats = new List<SubCatLookupRecord>();
 
         const string sql = @"
             SELECT iZoneId, sZoneName FROM [master].[Zone] WITH (NOLOCK) WHERE bIsActive = 1 OR bIsActive IS NULL ORDER BY sZoneName;
             SELECT iWardId, sWardName, iWardNumber, iZoneId FROM [master].[Ward] WITH (NOLOCK) WHERE bIsActive = 1 OR bIsActive IS NULL ORDER BY iWardNumber, sWardName;
             SELECT iDepartmentId, sDepartmentName FROM [master].[Department] WITH (NOLOCK) WHERE bIsActive = 1 OR bIsActive IS NULL ORDER BY sDepartmentName;
             SELECT iCategoryId, sCategoryName, iDepartmentId FROM [master].[Category] WITH (NOLOCK) WHERE bIsActive = 1 OR bIsActive IS NULL ORDER BY sCategoryName;
+            SELECT iSubCategoryId, sSubCategoryName, iCategoryId FROM [master].[SubCategory] WITH (NOLOCK) WHERE bIsActive = 1 OR bIsActive IS NULL ORDER BY sSubCategoryName;
         ";
 
         await using var cmd = conn.CreateCommand();
@@ -938,7 +982,19 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
             }
         }
 
-        return new MasterLookupData(zones, wards, depts, cats);
+        // Result 5: Sub-Categories
+        if (await reader.NextResultAsync(ct))
+        {
+            while (await reader.ReadAsync(ct))
+            {
+                int id = reader.GetInt32(0);
+                string name = reader.GetString(1).Trim();
+                int cId = reader.GetInt32(2);
+                subCats.Add(new SubCatLookupRecord(id, name, cId));
+            }
+        }
+
+        return new MasterLookupData(zones, wards, depts, cats, subCats);
     }
 
     private async Task<HashSet<string>> LoadExistingFileNumbersAsync(CancellationToken ct)
@@ -1007,14 +1063,13 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
                 "File Number",
                 "File Title / Name",
                 "Year",
-                "Zone",
-                "Block",
+                "Company Name",
+                "Location",
                 "Department",
                 "Category",
+                "Sub-Category",
                 "Received Date",
                 "Return Date",
-                "Scan By",
-                "Scan Date",
                 "Return Status",
                 "Received By"
             };
@@ -1062,12 +1117,11 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
                 ws.Cell(rowIdx, 6).Value = blockDisplay;
                 ws.Cell(rowIdx, 7).Value = string.IsNullOrWhiteSpace(rec.DepartmentName) ? "-" : rec.DepartmentName;
                 ws.Cell(rowIdx, 8).Value = string.IsNullOrWhiteSpace(rec.CategoryName) ? "-" : rec.CategoryName;
-                ws.Cell(rowIdx, 9).Value = rec.DocReceivedDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
-                ws.Cell(rowIdx, 10).Value = rec.DocReturnDate?.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture) ?? "-";
-                ws.Cell(rowIdx, 11).Value = scanByText;
-                ws.Cell(rowIdx, 12).Value = scanDateText;
-                ws.Cell(rowIdx, 13).Value = rec.DocReturnDate.HasValue ? "Returned" : "Physical Registry";
-                ws.Cell(rowIdx, 14).Value = string.IsNullOrWhiteSpace(rec.CreatedByName) ? "-" : rec.CreatedByName;
+                ws.Cell(rowIdx, 9).Value = string.IsNullOrWhiteSpace(rec.SubCategoryName) ? "-" : rec.SubCategoryName;
+                ws.Cell(rowIdx, 10).Value = rec.DocReceivedDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+                ws.Cell(rowIdx, 11).Value = rec.DocReturnDate?.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture) ?? "-";
+                ws.Cell(rowIdx, 12).Value = rec.DocReturnDate.HasValue ? "Returned" : "Physical Registry";
+                ws.Cell(rowIdx, 13).Value = string.IsNullOrWhiteSpace(rec.CreatedByName) ? "-" : rec.CreatedByName;
             }
 
             var rowRange = ws.Range(rowIdx, 1, rowIdx, headers.Length);
@@ -1396,10 +1450,12 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
     private record WardLookupRecord(int Id, string Name, int? WardNumber, int? ZoneId);
     private record DeptLookupRecord(int Id, string Name);
     private record CatLookupRecord(int Id, string Name, int? DepartmentId);
+    private record SubCatLookupRecord(int Id, string Name, int CategoryId);
     private record MasterLookupData(
         List<ZoneLookupRecord> Zones,
         List<WardLookupRecord> Wards,
         List<DeptLookupRecord> Departments,
-        List<CatLookupRecord> Categories
+        List<CatLookupRecord> Categories,
+        List<SubCatLookupRecord> SubCategories
     );
 }

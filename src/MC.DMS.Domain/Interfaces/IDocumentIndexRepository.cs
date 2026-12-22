@@ -6,6 +6,7 @@ public record CreateDocumentIndexCommand(
     int DepartmentId,
     int CreatedBy,
     int? CategoryId = null,
+    int? SubCategoryId = null,
     int? Year = null,
     int? ZoneId = null,
     int? WardId = null,
@@ -44,7 +45,9 @@ public record DocumentIndexRecord(
     int? WardId = null,
     string? WardName = null,
     string? ScanBy = null,
-    DateTimeOffset? ScanDate = null
+    DateTimeOffset? ScanDate = null,
+    int? SubCategoryId = null,
+    string? SubCategoryName = null
 );
 
 public record DocumentIndexKpiResult(
