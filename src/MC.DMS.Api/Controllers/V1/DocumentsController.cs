@@ -1792,6 +1792,36 @@ public class DocumentsController : ControllerBase
 
 
 
+    /// <summary>Gets saved sub-category, sector number, and file type classification for a document.</summary>
+    [HttpGet("{id:int}/classification")]
+    [ProducesResponseType(typeof(DocumentClassificationRecord), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetDocumentClassification(int id, CancellationToken ct)
+    {
+        var record = await _metadataRepository.GetClassificationAsync(id, ct);
+        return Ok(record ?? new DocumentClassificationRecord(id, null, null, null, null));
+    }
+
+    /// <summary>Saves sub-category, sector number, and file type classification for a document.</summary>
+    [HttpPut("{id:int}/classification")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> SaveDocumentClassification(
+        int id,
+        [FromBody] SaveDocumentClassificationRequestDto request,
+        CancellationToken ct)
+    {
+        var (userId, _, _, _) = ExtractUserClaimsWithRole();
+        await _metadataRepository.SaveClassificationAsync(
+            id,
+            request.SubCategoryId is > 0 ? request.SubCategoryId : null,
+            request.SectorNo,
+            request.DocumentFileType,
+            userId,
+            ct);
+
+        return Ok(new { Message = "Document classification saved successfully." });
+    }
+
     /// <summary>Gets the dynamic metadata field definitions and existing values for a document.</summary>
 
     [HttpGet("{id:int}/metadata-definition")]
@@ -4084,6 +4114,13 @@ public sealed record UpdateDocumentRequestDto
 
     public string? Tags { get; init; }
 
+}
+
+public sealed record SaveDocumentClassificationRequestDto
+{
+    public int? SubCategoryId { get; init; }
+    public string? SectorNo { get; init; }
+    public string? DocumentFileType { get; init; }
 }
 
 

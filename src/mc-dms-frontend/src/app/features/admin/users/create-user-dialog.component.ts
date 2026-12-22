@@ -172,7 +172,7 @@ export interface CreateUserDialogData {
             @if (requiresZone()) {
               <div class="form-row">
                 <div class="form-group">
-                  <label for="zone" class="form-label">Zone <span class="required-asterisk">*</span></label>
+                  <label for="zone" class="form-label">Company Name <span class="required-asterisk">*</span></label>
                   <select
                     id="zone"
                     class="form-select"
@@ -182,7 +182,7 @@ export interface CreateUserDialogData {
                     [disabled]="!!data.lockedZoneId"
                     (ngModelChange)="onZoneChange($event)"
                     [class.input-error]="submitted() && !selectedZoneId">
-                    <option value="">Select Zone</option>
+                    <option value="">Select Company</option>
                     @for (zone of data.zones; track zone) {
                       <option [value]="zone.id">
                         {{ zone.name }}
@@ -190,7 +190,7 @@ export interface CreateUserDialogData {
                     }
                   </select>
                   @if (submitted() && !selectedZoneId) {
-                    <span class="error-text">Zone is required</span>
+                    <span class="error-text">Company is required</span>
                   }
                 </div>
 

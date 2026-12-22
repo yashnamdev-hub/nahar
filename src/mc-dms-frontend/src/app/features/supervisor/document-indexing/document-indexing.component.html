@@ -103,7 +103,7 @@
           <!-- Zone Dropdown (Sticky across entries) -->
           <div class="form-group">
             <label for="zoneId">
-              Zone <span class="required">*</span>
+              Company Name <span class="required">*</span>
               <span class="sticky-hint" title="Retained for consecutive entries"><i class="fa-solid fa-thumbtack"></i> Sticky</span>
             </label>
             <div class="input-wrapper">
@@ -115,11 +115,11 @@
                 [class.is-invalid]="f['zoneId'].touched && f['zoneId'].invalid"
               >
                 @if (loadingZones()) {
-                  <option value="" disabled>Loading zones...</option>
+                  <option value="" disabled>Loading companies...</option>
                 } @else if (zones().length === 0) {
-                  <option value="" disabled>-- No zones available --</option>
+                  <option value="" disabled>-- No companies available --</option>
                 } @else {
-                  <option value="" disabled>-- Select Zone --</option>
+                  <option value="" disabled>-- Select Company --</option>
                   @for (zone of zones(); track zone.id) {
                     <option [value]="zone.id">{{ zone.name }}</option>
                   }
@@ -127,14 +127,14 @@
               </select>
             </div>
             @if (f['zoneId'].touched && f['zoneId'].invalid) {
-              <span class="error-msg">Zone selection is required.</span>
+              <span class="error-msg">Company selection is required.</span>
             }
           </div>
 
-          <!-- Block Dropdown (Sticky across entries) -->
+          <!-- Location Dropdown (Sticky across entries) -->
           <div class="form-group">
             <label for="wardId">
-              Block <span class="required">*</span>
+              Location <span class="required">*</span>
               <span class="sticky-hint" title="Retained for consecutive entries"><i class="fa-solid fa-thumbtack"></i> Sticky</span>
             </label>
             <div class="input-wrapper">
@@ -146,13 +146,11 @@
                 [class.is-invalid]="f['wardId'].touched && f['wardId'].invalid"
               >
                 @if (loadingWards()) {
-                  <option value="" disabled>Loading blocks...</option>
-                } @else if (!indexForm.get('zoneId')?.value) {
-                  <option value="" disabled>-- Select Zone first --</option>
+                  <option value="" disabled>Loading locations...</option>
                 } @else if (filteredWards().length === 0) {
-                  <option value="" disabled>-- No blocks for selected zone --</option>
+                  <option value="" disabled>-- No locations available --</option>
                 } @else {
-                  <option value="" disabled>-- Select Block --</option>
+                  <option value="" disabled>-- Select Location --</option>
                   @for (ward of filteredWards(); track ward.id) {
                     <option [value]="ward.id">{{ ward.name }}</option>
                   }
@@ -160,7 +158,7 @@
               </select>
             </div>
             @if (f['wardId'].touched && f['wardId'].invalid) {
-              <span class="error-msg">Block selection is required.</span>
+              <span class="error-msg">Location selection is required.</span>
             }
           </div>
 
@@ -465,7 +463,7 @@
             <th>File Number</th>
             <th>File Name / Title</th>
             <th>Year</th>
-            <th>Zone / Block</th>
+            <th>Company / Location</th>
             <th>Department</th>
             <th>Category</th>
             <th>Received Date</th>
@@ -788,11 +786,11 @@
               <div class="step-header">
                 <h4 class="step-title">Download Predefined Excel Template</h4>
                 <p class="step-desc">
-                  Download our official spreadsheet template. It features standardized columns and a live <strong>Master Reference</strong> tab for valid Department, Category, Zone, and Block values.
+                  Download our official spreadsheet template. It features standardized columns and a live <strong>Master Reference</strong> tab for valid Department, Category, Company, and Location values.
                 </p>
                 <div class="step-warning-note">
                   <i class="fa-solid fa-circle-info"></i>
-                  <span>Enter names/text values (e.g. <code>Zone A</code>, <code>Block 1</code>, <code>Engineering</code>) — do <strong>NOT</strong> enter numeric IDs! Dates should follow <code>DD-MM-YYYY</code>.</span>
+                  <span>Enter names/text values (e.g. <code>Nahar Builders Ltd</code>, <code>Chandivali</code>, <code>Land Acquisition &amp; Legal Title</code>) — do <strong>NOT</strong> enter numeric IDs! Dates should follow <code>DD-MM-YYYY</code>.</span>
                 </div>
               </div>
               <div class="step-action-row">

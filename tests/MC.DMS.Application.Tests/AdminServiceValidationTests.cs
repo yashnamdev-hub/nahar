@@ -12,6 +12,7 @@ public class AdminServiceValidationTests
 {
     private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
     private readonly ICategoryRepository _categoryRepository = Substitute.For<ICategoryRepository>();
+    private readonly ISubCategoryRepository _subCategoryRepository = Substitute.For<ISubCategoryRepository>();
     private readonly IDepartmentRepository _departmentRepository = Substitute.For<IDepartmentRepository>();
     private readonly IWardRepository _wardRepository = Substitute.For<IWardRepository>();
     private readonly IZoneRepository _zoneRepository = Substitute.For<IZoneRepository>();
@@ -34,6 +35,7 @@ public class AdminServiceValidationTests
         _sut = new AdminService(
             _userRepository,
             _categoryRepository,
+            _subCategoryRepository,
             _departmentRepository,
             _wardRepository,
             _zoneRepository,

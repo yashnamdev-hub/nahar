@@ -64,6 +64,21 @@ public interface IAdminService
 
     Task<Result> DeleteCategoryAsync(int categoryId, CancellationToken ct = default);
 
+    // ─── Sub-Categories ─────────────────────────────────────────────────────────
+
+    Task<Result<IReadOnlyList<SubCategoryWithCountRecord>>> GetSubCategoriesAsync(
+        int? categoryId = null, int? departmentId = null, CancellationToken ct = default);
+
+    Task<Result<int>> CreateSubCategoryAsync(
+        string name, string? description, int? categoryId, int createdBy,
+        CancellationToken ct = default);
+
+    Task<Result> UpdateSubCategoryAsync(
+        int subCategoryId, string name, string? description, bool isActive, int? categoryId,
+        CancellationToken ct = default);
+
+    Task<Result> DeleteSubCategoryAsync(int subCategoryId, CancellationToken ct = default);
+
     // ─── Zones ──────────────────────────────────────────────────────────────────
 
     Task<Result<IReadOnlyList<ZoneWithCountRecord>>> GetZonesAsync(

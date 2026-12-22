@@ -237,7 +237,7 @@
       "name": "NAME",
       "role": "ROLE",
       "department": "DEPARTMENT",
-      "zone": "ZONE",
+      "zone": "COMPANY NAME",
       "status": "STATUS",
       "actions": "ACTIONS"
     },
@@ -249,7 +249,7 @@
       "whatsapp": "WhatsApp Number",
       "role": "Role",
       "department": "Department",
-      "zone": "Zone",
+      "zone": "Company Name",
       "password": "Initial Password"
     },
     "roles": {
@@ -394,21 +394,21 @@
     "totalIndexed": "Total Indexed",
     "totalUploaded": "Total Uploaded",
     "departmentBreakdown": "Department Breakdown",
-    "wardBreakdown": "Block Breakdown",
+    "wardBreakdown": "Location Breakdown",
     "categoryBreakdown": "Category Breakdown"
   },
   "settings": {
     "title": "Settings",
-    "subtitle": "System configuration and block management.",
+    "subtitle": "System configuration and location management.",
     "wards": {
-      "title": "Block Management",
-      "addWard": "Add Block",
-      "editWard": "Edit Block",
-      "deactivateWard": "Deactivate Block",
-      "wardNumber": "Block Number",
-      "wardName": "Block Name",
-      "zone": "Zone",
-      "deactivateConfirm": "Deactivating this block will prevent new documents from being assigned to it. Existing documents will be retained."
+      "title": "Location Management",
+      "addWard": "Add Location",
+      "editWard": "Edit Location",
+      "deactivateWard": "Deactivate Location",
+      "wardNumber": "Location Number",
+      "wardName": "Location Name",
+      "zone": "Company Name",
+      "deactivateConfirm": "Deactivating this location will prevent new documents from being assigned to it. Existing documents will be retained."
     },
     "retention": {
       "title": "Retention Policies",
@@ -420,9 +420,9 @@
       "delete": "Delete"
     },
     "messages": {
-      "wardCreateSuccess": "Block created successfully.",
-      "wardUpdateSuccess": "Block updated successfully.",
-      "wardDeactivateSuccess": "Block deactivated.",
+      "wardCreateSuccess": "Location created successfully.",
+      "wardUpdateSuccess": "Location updated successfully.",
+      "wardDeactivateSuccess": "Location deactivated.",
       "policyCreateSuccess": "Retention policy created."
     }
   },

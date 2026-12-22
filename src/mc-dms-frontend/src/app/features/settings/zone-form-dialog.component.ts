@@ -24,7 +24,7 @@ export interface ZoneFormResult {
     <div class="dialog-overlay" (click)="onCancel()">
       <div class="dialog-container" (click)="$event.stopPropagation()">
         <div class="dialog-header">
-          <h2 class="dialog-title">{{ isEditMode ? 'Edit Zone' : 'Add Zone' }}</h2>
+          <h2 class="dialog-title">{{ isEditMode ? 'Edit Company' : 'Add Company' }}</h2>
           <button class="dialog-close" type="button" (click)="onCancel()" aria-label="Close dialog">&times;</button>
         </div>
 
@@ -32,7 +32,7 @@ export interface ZoneFormResult {
           <div class="dialog-body">
             <div class="form-group">
               <label for="zoneName" class="form-label">
-                Zone Name <span class="required">*</span>
+                Company Name <span class="required">*</span>
               </label>
               <input
                 id="zoneName"
@@ -40,7 +40,7 @@ export interface ZoneFormResult {
                 type="text"
                 class="form-control"
                 [(ngModel)]="name"
-                placeholder="e.g., North Zone"
+                placeholder="e.g., Nahar Builders Ltd"
                 appNoWhitespace
                 appTrimOnBlur
                 maxlength="100"
@@ -49,7 +49,7 @@ export interface ZoneFormResult {
 
             <div class="form-group">
               <label for="zoneCode" class="form-label">
-                Zone Code <span class="optional">(optional, auto-generated if empty)</span>
+                Company Code <span class="optional">(optional, auto-generated if empty)</span>
               </label>
               <input
                 id="zoneCode"
@@ -57,7 +57,7 @@ export interface ZoneFormResult {
                 type="text"
                 class="form-control code-input"
                 [(ngModel)]="code"
-                placeholder="e.g., ZN-01"
+                placeholder="e.g., CMP-01"
                 appTrimOnBlur
                 maxlength="10" />
             </div>
@@ -69,7 +69,7 @@ export interface ZoneFormResult {
               type="submit"
               class="btn btn-save"
               [disabled]="!name.trim() || !zoneForm.valid">
-              {{ isEditMode ? 'Update Zone' : 'Create Zone' }}
+              {{ isEditMode ? 'Update Company' : 'Create Company' }}
             </button>
           </div>
         </form>

@@ -71,10 +71,10 @@ export interface DepartmentFormResult {
             @if (zones.length > 1) {
               <div class="form-group">
                 <label for="departmentZone" class="form-label">
-                  Zone <span class="optional">(optional)</span>
+                  Company Name <span class="optional">(optional)</span>
                 </label>
                 <select id="departmentZone" formControlName="zoneId" class="form-control">
-                  <option [ngValue]="null">Default Zone</option>
+                  <option [ngValue]="null">Default Company</option>
                   @for (zone of zones; track zone.id) {
                     <option [ngValue]="toNumber(zone.id)">{{ zone.name }}</option>
                   }

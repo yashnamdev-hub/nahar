@@ -577,3 +577,143 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+// 3-Column Hierarchy Layout
+.hierarchy-grid {
+  display: grid;
+  grid-template-columns: 280px 300px 1fr;
+  gap: vars.$spacing-md;
+  align-items: start;
+}
+
+.panel-card {
+  background: vars.$bg-card;
+  border-radius: vars.$radius-lg;
+  box-shadow: vars.$shadow-sm;
+  border: 1px solid vars.$border-light;
+  overflow: hidden;
+}
+
+.panel-list {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 250px);
+  overflow-y: auto;
+}
+
+.list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: vars.$spacing-sm;
+  padding: 12px vars.$spacing-md;
+  border-bottom: 1px solid vars.$border-light;
+  cursor: pointer;
+  border-left: 3px solid transparent;
+  transition: background-color 0.15s ease, border-left-color 0.15s ease;
+
+  &:hover {
+    background-color: vars.$bg-page;
+  }
+
+  &.active {
+    background-color: rgba(30, 58, 138, 0.07);
+    border-left-color: vars.$primary-navy;
+  }
+}
+
+.item-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.item-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.code-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background-color: rgba(30, 58, 138, 0.12);
+  color: vars.$primary-navy;
+  font-family: monospace;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+
+  &.all {
+    background-color: vars.$primary-navy;
+    color: vars.$text-inverse;
+  }
+}
+
+.item-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: vars.$text-primary;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.item-meta {
+  font-size: 12px;
+  color: vars.$text-muted;
+}
+
+.item-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.panel-empty {
+  padding: vars.$spacing-lg;
+  text-align: center;
+  font-size: 13px;
+  color: vars.$text-muted;
+}
+
+.subcategories-panel {
+  min-width: 0;
+}
+
+.title-scope {
+  font-size: 14px;
+  font-weight: 500;
+  color: vars.$primary-navy;
+  margin-left: 6px;
+}
+
+.subcategories-cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: vars.$spacing-md;
+}
+
+@media (max-width: 1200px) {
+  .hierarchy-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .subcategories-panel {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: vars.$breakpoint-md) {
+  .hierarchy-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .subcategories-cards {
+    grid-template-columns: 1fr;
+  }
+}

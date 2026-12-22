@@ -91,6 +91,30 @@ export class MetadataEntryComponent implements OnInit, OnDestroy {
   loadingCategories = signal(false);
   selectedCategoryId = signal<number | null>(null);
   isCategoryPreAssigned = signal<boolean>(false);
+  subCategories = signal<MasterLookupOption[]>([]);
+  loadingSubCategories = signal(false);
+  selectedSubCategoryId = signal<number | null>(null);
+
+  // Mandatory Classification Dropdowns (irrespective of Category/Sub-Category)
+  readonly sectorOptions: string[] = Array.from({ length: 24 }, (_, i) => `R-${i + 1}`);
+  readonly fileTypeOptions: string[] = [
+    'Valuation Report',
+    'Deed',
+    'Conveyance',
+    'Mortgage',
+    'Letter of Administrator',
+    'Certificates',
+    'Agreement for Sale',
+    'Possession Receipt',
+    'Lease',
+    'Probate Certificate',
+    'Partition File',
+    'Agreements',
+    'Power of Attorney',
+    'Letters',
+  ];
+  selectedSectorNo = signal<string>('');
+  selectedDocumentFileType = signal<string>('');
 
   // Form
   metadataForm!: FormGroup;
@@ -109,11 +133,7 @@ export class MetadataEntryComponent implements OnInit, OnDestroy {
     );
   });
 
-  readonly filteredWards = computed(() => {
-    const zoneId = this.selectedZoneId();
-    if (!zoneId) return this.wards();
-    return this.wards().filter((w) => w.zoneId === zoneId);
-  });
+  readonly filteredWards = computed(() => this.wards());
 
   constructor(
     private readonly documentsService: DocumentsService,
@@ -246,6 +266,19 @@ export class MetadataEntryComponent implements OnInit, OnDestroy {
     const initialCatId = doc.categoryId ? Number(doc.categoryId) : null;
     this.selectedCategoryId.set(initialCatId);
     this.isCategoryPreAssigned.set(!!initialCatId);
+    this.selectedSubCategoryId.set(null);
+    this.selectedSectorNo.set('');
+    this.selectedDocumentFileType.set('');
+
+    // Load saved Sub-Category, Sector No., and File Type
+    this.documentsService.getDocumentClassification(doc.id).subscribe({
+      next: (cls) => {
+        if (cls?.subCategoryId) this.selectedSubCategoryId.set(Number(cls.subCategoryId));
+        if (cls?.sectorNo) this.selectedSectorNo.set(cls.sectorNo);
+        if (cls?.documentFileType) this.selectedDocumentFileType.set(cls.documentFileType);
+      },
+      error: () => {},
+    });
 
     // Fetch full document record for accurate DepartmentId and CategoryId
     this.documentsService.getDocument(doc.id).subscribe({
@@ -259,10 +292,12 @@ export class MetadataEntryComponent implements OnInit, OnDestroy {
         if (fullDoc.description) this.metadataForm.patchValue({ description: fullDoc.description });
         if (fullDoc.tags) this.metadataForm.patchValue({ tags: fullDoc.tags });
         this.loadDepartmentCategories(deptId);
+        if (catId) this.loadSubCategories(catId);
         this.loadDynamicMetadataDefinition(doc.id, catId);
       },
       error: () => {
         this.loadDepartmentCategories((doc as any).departmentId);
+        if (initialCatId) this.loadSubCategories(initialCatId);
         this.loadDynamicMetadataDefinition(doc.id, initialCatId ?? undefined);
       },
     });
@@ -279,6 +314,10 @@ export class MetadataEntryComponent implements OnInit, OnDestroy {
     this.selectedCategoryId.set(null);
     this.isCategoryPreAssigned.set(false);
     this.categories.set([]);
+    this.subCategories.set([]);
+    this.selectedSubCategoryId.set(null);
+    this.selectedSectorNo.set('');
+    this.selectedDocumentFileType.set('');
     this.initBaseForm();
     this.router.navigate([], { relativeTo: this.route, queryParams: {} });
   }
@@ -404,9 +443,33 @@ export class MetadataEntryComponent implements OnInit, OnDestroy {
     });
   }
 
+  loadSubCategories(categoryId?: number | null): void {
+    if (!categoryId) {
+      this.subCategories.set([]);
+      return;
+    }
+    this.loadingSubCategories.set(true);
+    this.documentsService.getSubCategories(categoryId).subscribe({
+      next: (data) => {
+        this.subCategories.set(data || []);
+        this.loadingSubCategories.set(false);
+      },
+      error: () => {
+        this.subCategories.set([]);
+        this.loadingSubCategories.set(false);
+      },
+    });
+  }
+
+  onSubCategoryChange(subCategoryIdVal: any): void {
+    this.selectedSubCategoryId.set(subCategoryIdVal ? Number(subCategoryIdVal) : null);
+  }
+
   onCategoryChange(categoryIdVal: any): void {
     const catId = categoryIdVal ? Number(categoryIdVal) : null;
     this.selectedCategoryId.set(catId);
+    this.selectedSubCategoryId.set(null);
+    this.loadSubCategories(catId);
 
     if (!this.selectedDoc()) return;
     const doc = this.selectedDoc()!;
@@ -584,21 +647,6 @@ export class MetadataEntryComponent implements OnInit, OnDestroy {
         (z) => z.name === val || z.name.toLowerCase() === val.toLowerCase() || z.id.toString() === val
       );
       this.selectedZoneId.set(matchedZone ? matchedZone.id : null);
-
-      // If existing ward value doesn't belong to newly selected zone, clear ward field
-      const wardField = this.metadataFields().find((f) => this.isWardField(f));
-      if (wardField && matchedZone) {
-        const wardControl = this.metadataForm.get(`field_${wardField.metadataFieldId}`);
-        const currentWardVal = wardControl?.value;
-        if (currentWardVal) {
-          const wardExistsInZone = this.wards().some(
-            (w) => w.zoneId === matchedZone.id && (w.name === currentWardVal || w.id.toString() === currentWardVal)
-          );
-          if (!wardExistsInZone) {
-            wardControl?.setValue('');
-          }
-        }
-      }
     } else {
       this.selectedZoneId.set(null);
     }
@@ -678,6 +726,13 @@ export class MetadataEntryComponent implements OnInit, OnDestroy {
 
   saveDraft(): void {
     if (!this.selectedDoc()) return;
+    if (!this.selectedSectorNo() || !this.selectedDocumentFileType()) {
+      this.alertService.error(
+        'Mandatory Fields Required',
+        'Please select both Sector No. and File Type before saving.'
+      );
+      return;
+    }
     const docId = this.selectedDoc()!.id;
     this.saving.set(true);
 
@@ -691,6 +746,13 @@ export class MetadataEntryComponent implements OnInit, OnDestroy {
 
     this.documentsService.saveDynamicMetadata(docId, values).pipe(
       switchMap(() =>
+        this.documentsService.saveDocumentClassification(docId, {
+          subCategoryId: this.selectedSubCategoryId(),
+          sectorNo: this.selectedSectorNo(),
+          documentFileType: this.selectedDocumentFileType(),
+        })
+      ),
+      switchMap(() =>
         (title || titlePa || description || tags || catId)
           ? this.documentsService.updateMetadata(docId, { title, titlePa, description, tags, categoryId: catId })
           : of(undefined)
@@ -698,11 +760,11 @@ export class MetadataEntryComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: () => {
         this.saving.set(false);
-        this.alertService.success('Draft Saved', 'Category and dynamic metadata values saved successfully.');
+        this.alertService.success('Draft Saved', 'Classification and metadata values saved successfully.');
       },
       error: (err) => {
         this.saving.set(false);
-        const msg = err?.error?.detail || 'Failed to save dynamic metadata values.';
+        const msg = err?.error?.detail || 'Failed to save metadata values.';
         this.alertService.error('Save Failed', msg);
       },
     });
@@ -714,6 +776,14 @@ export class MetadataEntryComponent implements OnInit, OnDestroy {
     const catId = this.selectedCategoryId() || (this.selectedDoc()?.categoryId ? Number(this.selectedDoc()!.categoryId) : null);
     if (!catId) {
       this.alertService.error('Category Required', 'Please select a Category before submitting this document to Agency Checker QC.');
+      return;
+    }
+
+    if (!this.selectedSectorNo() || !this.selectedDocumentFileType()) {
+      this.alertService.error(
+        'Mandatory Fields Required',
+        'Please select both Sector No. and File Type before submitting to QC.'
+      );
       return;
     }
 
@@ -748,8 +818,15 @@ export class MetadataEntryComponent implements OnInit, OnDestroy {
     const description = this.metadataForm.get('description')?.value?.trim();
     const tags = this.metadataForm.get('tags')?.value?.trim();
 
-    // 1. Save dynamic category metadata values, 2. Persist categoryId on document, 3. Submit to QC
+    // 1. Save dynamic category metadata values, 2. Save SubCategory/SectorNo/FileType, 3. Persist categoryId, 4. Submit to QC
     this.documentsService.saveDynamicMetadata(docId, values).pipe(
+      switchMap(() =>
+        this.documentsService.saveDocumentClassification(docId, {
+          subCategoryId: this.selectedSubCategoryId(),
+          sectorNo: this.selectedSectorNo(),
+          documentFileType: this.selectedDocumentFileType(),
+        })
+      ),
       switchMap(() =>
         this.documentsService.updateMetadata(docId, { title, titlePa, description, tags, categoryId: catId })
       ),

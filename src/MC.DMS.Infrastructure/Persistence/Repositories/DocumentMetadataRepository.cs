@@ -109,6 +109,60 @@ public sealed class DocumentMetadataRepository : IDocumentMetadataRepository
         return true;
     }
 
+    public async Task<DocumentClassificationRecord?> GetClassificationAsync(int docId, CancellationToken ct = default)
+    {
+        await using var connection = await _connectionFactory.CreateReadOnlyConnectionAsync(ct);
+        await using var cmd = new SqlCommand("[dms].[sp_Document_SaveClassificationAndMetadata]", (SqlConnection)connection)
+        {
+            CommandType = CommandType.StoredProcedure
+        };
+        cmd.Parameters.Add(new SqlParameter("@sAction", SqlDbType.VarChar, 20) { Value = "Get" });
+        cmd.Parameters.Add(new SqlParameter("@iDocId", SqlDbType.Int) { Value = docId });
+
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        if (await reader.ReadAsync(ct))
+        {
+            var subCatIdOrd = reader.GetOrdinal("SubCategoryId");
+            var subCatNameOrd = reader.GetOrdinal("SubCategoryName");
+            var sectorOrd = reader.GetOrdinal("SectorNo");
+            var fileTypeOrd = reader.GetOrdinal("DocumentFileType");
+
+            return new DocumentClassificationRecord(
+                DocId: reader.GetInt32(reader.GetOrdinal("DocId")),
+                SubCategoryId: reader.IsDBNull(subCatIdOrd) ? null : reader.GetInt32(subCatIdOrd),
+                SubCategoryName: reader.IsDBNull(subCatNameOrd) ? null : reader.GetString(subCatNameOrd),
+                SectorNo: reader.IsDBNull(sectorOrd) ? null : reader.GetString(sectorOrd),
+                DocumentFileType: reader.IsDBNull(fileTypeOrd) ? null : reader.GetString(fileTypeOrd)
+            );
+        }
+
+        return null;
+    }
+
+    public async Task<bool> SaveClassificationAsync(
+        int docId,
+        int? subCategoryId,
+        string? sectorNo,
+        string? documentFileType,
+        int userId,
+        CancellationToken ct = default)
+    {
+        await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
+        await using var cmd = new SqlCommand("[dms].[sp_Document_SaveClassificationAndMetadata]", (SqlConnection)connection)
+        {
+            CommandType = CommandType.StoredProcedure
+        };
+        cmd.Parameters.Add(new SqlParameter("@sAction", SqlDbType.VarChar, 20) { Value = "Save" });
+        cmd.Parameters.Add(new SqlParameter("@iDocId", SqlDbType.Int) { Value = docId });
+        cmd.Parameters.Add(new SqlParameter("@iSubCategoryId", SqlDbType.Int) { Value = subCategoryId is > 0 ? subCategoryId.Value : DBNull.Value });
+        cmd.Parameters.Add(new SqlParameter("@sSectorNo", SqlDbType.NVarChar, 20) { Value = string.IsNullOrWhiteSpace(sectorNo) ? DBNull.Value : sectorNo.Trim() });
+        cmd.Parameters.Add(new SqlParameter("@sDocumentFileType", SqlDbType.NVarChar, 100) { Value = string.IsNullOrWhiteSpace(documentFileType) ? DBNull.Value : documentFileType.Trim() });
+        cmd.Parameters.Add(new SqlParameter("@iUserId", SqlDbType.Int) { Value = userId > 0 ? userId : DBNull.Value });
+
+        var rowsAffected = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
+        return rowsAffected > 0;
+    }
+
     public async Task<bool> SubmitToQcAsync(int docId, int userId, string? remarks = null, CancellationToken ct = default)
     {
         await using var connection = await _connectionFactory.CreateConnectionAsync(ct);

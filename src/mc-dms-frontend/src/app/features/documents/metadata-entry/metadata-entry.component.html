@@ -553,6 +553,89 @@
                     </div>
                   </div>
                 }
+
+                <!-- Sub-Category Dropdown (inside selected Category) -->
+                @if (selectedCategoryId()) {
+                  <div class="form-grid" style="margin-top: 12px;">
+                    <div class="form-group full-width">
+                      <label class="form-label" for="subCategorySelect">
+                        Sub-Category
+                        <span class="label-hint">(Optional sub-classification under selected category)</span>
+                      </label>
+                      <div class="input-wrapper">
+                        <select
+                          id="subCategorySelect"
+                          class="form-control select-control"
+                          [value]="selectedSubCategoryId() || ''"
+                          (change)="onSubCategoryChange($any($event.target).value)"
+                        >
+                          @if (loadingSubCategories()) {
+                            <option value="" disabled>Loading sub-categories...</option>
+                          } @else if (subCategories().length === 0) {
+                            <option value="">-- No sub-categories available --</option>
+                          } @else {
+                            <option value="">-- Select Sub-Category --</option>
+                            @for (sc of subCategories(); track sc.id) {
+                              <option [value]="sc.id" [selected]="selectedSubCategoryId() === sc.id">{{ sc.name }}</option>
+                            }
+                          }
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+
+              <!-- Card 3B: Mandatory Sector No. & File Type (Always Visible) -->
+              <div class="card-section">
+                <div class="section-header-row">
+                  <div class="header-title-group">
+                    <h4 class="section-title">
+                      <i class="fa-solid fa-list-check text-primary"></i> Sector &amp; File Type
+                    </h4>
+                  </div>
+                  <span class="badge" style="background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; padding: 4px 10px; border-radius: 4px; font-size: 0.78rem; font-weight: 600;">
+                    Mandatory
+                  </span>
+                </div>
+
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label class="form-label" for="sectorNoSelect">
+                      Sector No. <span class="required-star">*</span>
+                    </label>
+                    <select
+                      id="sectorNoSelect"
+                      class="form-control form-select"
+                      [class.is-invalid]="!selectedSectorNo()"
+                      [value]="selectedSectorNo()"
+                      (change)="selectedSectorNo.set($any($event.target).value)"
+                    >
+                      <option value="">-- Select Sector No. --</option>
+                      @for (sector of sectorOptions; track sector) {
+                        <option [value]="sector">{{ sector }}</option>
+                      }
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label" for="fileTypeSelect">
+                      File Type <span class="required-star">*</span>
+                    </label>
+                    <select
+                      id="fileTypeSelect"
+                      class="form-control form-select"
+                      [class.is-invalid]="!selectedDocumentFileType()"
+                      [value]="selectedDocumentFileType()"
+                      (change)="selectedDocumentFileType.set($any($event.target).value)"
+                    >
+                      <option value="">-- Select File Type --</option>
+                      @for (ft of fileTypeOptions; track ft) {
+                        <option [value]="ft">{{ ft }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
               </div>
 
               <!-- Card 4: Dynamic Category Metadata Fields -->
@@ -617,7 +700,7 @@
                             class="form-control form-select"
                             [class.is-invalid]="isDynamicFieldInvalid(field.metadataFieldId)"
                           >
-                            <option value="">-- Select Zone --</option>
+                            <option value="">-- Select Company --</option>
                             @for (z of zones(); track z.id) {
                               <option [value]="z.name">{{ z.name }}</option>
                             }
@@ -633,7 +716,7 @@
                             class="form-control form-select"
                             [class.is-invalid]="isDynamicFieldInvalid(field.metadataFieldId)"
                           >
-                            <option value="">-- Select Block --</option>
+                            <option value="">-- Select Location --</option>
                             @for (w of filteredWards(); track w.id) {
                               <option [value]="w.name">{{ w.name }}</option>
                             }

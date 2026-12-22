@@ -16,6 +16,7 @@ public sealed class AdminService : IAdminService
 {
     private readonly IUserRepository _userRepository;
     private readonly ICategoryRepository _categoryRepository;
+    private readonly ISubCategoryRepository _subCategoryRepository;
     private readonly IDepartmentRepository _departmentRepository;
     private readonly IWardRepository _wardRepository;
     private readonly IZoneRepository _zoneRepository;
@@ -28,6 +29,7 @@ public sealed class AdminService : IAdminService
     public AdminService(
         IUserRepository userRepository,
         ICategoryRepository categoryRepository,
+        ISubCategoryRepository subCategoryRepository,
         IDepartmentRepository departmentRepository,
         IWardRepository wardRepository,
         IZoneRepository zoneRepository,
@@ -39,6 +41,7 @@ public sealed class AdminService : IAdminService
     {
         _userRepository = userRepository;
         _categoryRepository = categoryRepository;
+        _subCategoryRepository = subCategoryRepository;
         _departmentRepository = departmentRepository;
         _wardRepository = wardRepository;
         _zoneRepository = zoneRepository;
@@ -459,6 +462,82 @@ public sealed class AdminService : IAdminService
         return removed ? Result.Success() : Result.Failure("Failed to remove category.");
     }
 
+    // ─── Sub-Categories ─────────────────────────────────────────────────────────
+
+    /// <inheritdoc/>
+    public async Task<Result<IReadOnlyList<SubCategoryWithCountRecord>>> GetSubCategoriesAsync(
+        int? categoryId = null, int? departmentId = null, CancellationToken ct = default)
+    {
+        var items = await _subCategoryRepository.GetAllWithDocumentCountAsync(categoryId, departmentId, includeInactive: false, ct);
+        return Result<IReadOnlyList<SubCategoryWithCountRecord>>.Success(items);
+    }
+
+    /// <inheritdoc/>
+    public async Task<Result<int>> CreateSubCategoryAsync(
+        string name, string? description, int? categoryId, int createdBy, CancellationToken ct = default)
+    {
+        var trimmedName = name?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(trimmedName))
+            return Result<int>.Failure("Sub-category name is required.");
+        if (trimmedName.Length > 150)
+            return Result<int>.Failure("Sub-category name cannot exceed 150 characters.");
+
+        if (categoryId is null or <= 0)
+            return Result<int>.Failure("Category is required.");
+
+        var category = await _categoryRepository.GetByIdAsync(categoryId.Value, ct);
+        if (category is null || !category.IsActive)
+            return Result<int>.Failure("Selected category was not found or is inactive.");
+
+        if (await _subCategoryRepository.ExistsByNameAsync(categoryId.Value, trimmedName, excludeId: null, ct))
+            return Result<int>.Failure($"A sub-category named '{trimmedName}' already exists in '{category.Name}'.");
+
+        var subCategoryId = await _subCategoryRepository.CreateAsync(categoryId.Value, trimmedName, description, ct);
+        return Result<int>.Success(subCategoryId);
+    }
+
+    /// <inheritdoc/>
+    public async Task<Result> UpdateSubCategoryAsync(
+        int subCategoryId, string name, string? description, bool isActive, int? categoryId, CancellationToken ct = default)
+    {
+        var existing = await _subCategoryRepository.GetByIdAsync(subCategoryId, ct);
+        if (existing is null)
+            return Result.Failure("Sub-category not found.");
+
+        var trimmedName = name?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(trimmedName))
+            return Result.Failure("Sub-category name is required.");
+        if (trimmedName.Length > 150)
+            return Result.Failure("Sub-category name cannot exceed 150 characters.");
+
+        var targetCategoryId = categoryId is > 0 ? categoryId.Value : existing.CategoryId;
+        var category = await _categoryRepository.GetByIdAsync(targetCategoryId, ct);
+        if (category is null || !category.IsActive)
+            return Result.Failure("Selected category was not found or is inactive.");
+
+        if (await _subCategoryRepository.ExistsByNameAsync(targetCategoryId, trimmedName, excludeId: subCategoryId, ct))
+            return Result.Failure($"A sub-category named '{trimmedName}' already exists in the selected category.");
+
+        var updated = await _subCategoryRepository.UpdateAsync(subCategoryId, trimmedName, description, isActive, targetCategoryId, ct);
+        return updated ? Result.Success() : Result.Failure("Failed to update sub-category.");
+    }
+
+    /// <inheritdoc/>
+    public async Task<Result> DeleteSubCategoryAsync(int subCategoryId, CancellationToken ct = default)
+    {
+        var existing = await _subCategoryRepository.GetByIdAsync(subCategoryId, ct);
+        if (existing is null)
+            return Result.Failure("Sub-category not found.");
+
+        var withCounts = await _subCategoryRepository.GetAllWithDocumentCountAsync(ct: ct);
+        var item = withCounts.FirstOrDefault(s => s.Id == subCategoryId);
+        if (item is not null && item.DocumentCount > 0)
+            return Result.Failure("Cannot remove a sub-category that has active documents assigned to it.");
+
+        var removed = await _subCategoryRepository.DeactivateAsync(subCategoryId, ct);
+        return removed ? Result.Success() : Result.Failure("Failed to remove sub-category.");
+    }
+
     // ─── Zones ──────────────────────────────────────────────────────────────────
 
     /// <inheritdoc/>
@@ -567,21 +646,22 @@ public sealed class AdminService : IAdminService
     {
         var trimmedName = wardName?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(trimmedName))
-            return Result<int>.Failure("Block name is required.");
+            return Result<int>.Failure("Location name is required.");
         if (trimmedName.Length > 100)
-            return Result<int>.Failure("Block name cannot exceed 100 characters.");
-        if (zoneId <= 0)
-            return Result<int>.Failure("Zone is required.");
+            return Result<int>.Failure("Location name cannot exceed 100 characters.");
 
-        var zone = await _zoneRepository.GetByIdAsync(zoneId, ct);
-        if (zone is null || !zone.IsActive)
-            return Result<int>.Failure("Selected zone was not found or is inactive.");
+        if (zoneId > 0)
+        {
+            var zone = await _zoneRepository.GetByIdAsync(zoneId, ct);
+            if (zone is null || !zone.IsActive)
+                return Result<int>.Failure("Selected company was not found or is inactive.");
+        }
 
         if (await _wardRepository.ExistsByNameAsync(zoneId, trimmedName, excludeId: null, ct))
-            return Result<int>.Failure($"A block named '{trimmedName}' already exists in '{zone.Name}'.");
+            return Result<int>.Failure($"A location named '{trimmedName}' already exists.");
 
         if (!int.TryParse(wardNumber, out var wNumber) || wNumber <= 0)
-            return Result<int>.Failure("Invalid block number.");
+            return Result<int>.Failure("Invalid location number.");
 
         var wardId = await _wardRepository.CreateAsync(zoneId, wNumber, trimmedName, ct, createdBy);
         return Result<int>.Success(wardId);
@@ -594,23 +674,23 @@ public sealed class AdminService : IAdminService
     {
         var existing = await _wardRepository.GetByIdAsync(wardId, ct);
         if (existing is null)
-            return Result.Failure("Block not found.");
+            return Result.Failure("Location not found.");
 
         var trimmedName = wardName?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(trimmedName))
-            return Result.Failure("Block name is required.");
+            return Result.Failure("Location name is required.");
         if (trimmedName.Length > 100)
-            return Result.Failure("Block name cannot exceed 100 characters.");
+            return Result.Failure("Location name cannot exceed 100 characters.");
 
         var targetZoneId = zoneId is > 0 ? zoneId.Value : existing.ZoneId;
         if (await _wardRepository.ExistsByNameAsync(targetZoneId, trimmedName, excludeId: wardId, ct))
-            return Result.Failure($"A block named '{trimmedName}' already exists in the selected zone.");
+            return Result.Failure($"A location named '{trimmedName}' already exists.");
 
         if (!int.TryParse(wardNumber, out var wNumber) || wNumber <= 0)
-            return Result<int>.Failure("Invalid block number.").IsFailure ? Result.Failure("Invalid block number.") : Result.Failure("Invalid block number.");
+            return Result.Failure("Invalid location number.");
 
-        var updated = await _wardRepository.UpdateAsync(wardId, wNumber, trimmedName, ct, targetZoneId, isActive, updatedBy);
-        return updated ? Result.Success() : Result.Failure("Failed to update block.");
+        var updated = await _wardRepository.UpdateAsync(wardId, wNumber, trimmedName, ct, zoneId is > 0 ? zoneId.Value : null, isActive, updatedBy);
+        return updated ? Result.Success() : Result.Failure("Failed to update location.");
     }
 
     /// <inheritdoc/>

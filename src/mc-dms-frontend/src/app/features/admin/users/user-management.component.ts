@@ -54,7 +54,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/compo
               [(ngModel)]="selectedZoneFilter"
               (ngModelChange)="onFilterChange()"
               >
-              <option value="">All Zones</option>
+              <option value="">All Companies</option>
               @for (zone of zones(); track zone) {
                 <option [value]="zone.id">
                   {{ zone.name }}
@@ -87,7 +87,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/compo
                   <th>USER</th>
                   <th>ROLE</th>
                   <th>DEPARTMENT</th>
-                  <th>ZONE</th>
+                  <th>COMPANY NAME</th>
                   <th>STATUS</th>
                   <th>LAST LOGIN</th>
                   <th class="actions-col">ACTIONS</th>

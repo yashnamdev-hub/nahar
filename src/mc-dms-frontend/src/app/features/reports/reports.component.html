@@ -1468,7 +1468,7 @@
 
         <select class="filter-select-sm" [ngModel]="intakeScanWardId()"
           (ngModelChange)="intakeScanWardId.set($event); onIntakeScanFilterChange()">
-          <option value="all">All Blocks</option>
+          <option value="all">All Locations</option>
           @for (b of intakeBlockOptions(); track b.id) {
           <option [value]="b.id">{{ b.name }}</option>
           }
@@ -1492,8 +1492,8 @@
             <th>FILE NUMBER</th>
             <th>FILE TITLE / NAME</th>
             <th>YEAR</th>
-            <th>ZONE</th>
-            <th>BLOCK</th>
+            <th>COMPANY NAME</th>
+            <th>LOCATION</th>
             <th>DEPARTMENT</th>
             <th>CATEGORY</th>
             <th>RECEIVED DATE</th>
@@ -1860,7 +1860,7 @@
         <div class="search-input-wrapper-modal">
           <span class="search-icon">🔍</span>
           <input type="text" class="modal-search-input"
-            placeholder="Search by index number, file name, zone, block..."
+            placeholder="Search by index number, file name, company, location..."
             [ngModel]="scannedFilesSearch()"
             (ngModelChange)="scannedFilesSearch.set($event)"
             (keyup.enter)="onScannedFilesSearch()" />
@@ -1892,8 +1892,8 @@
               <th class="text-right">PAGES</th>
               <th>SCANNED BY</th>
               <th>SCANNED DATE</th>
-              <th>ZONE</th>
-              <th>BLOCK</th>
+              <th>COMPANY NAME</th>
+              <th>LOCATION</th>
               <th>DEPARTMENT</th>
             </tr>
           </thead>

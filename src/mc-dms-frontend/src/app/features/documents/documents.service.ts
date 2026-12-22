@@ -383,13 +383,36 @@ export class DocumentsService {
   }
 
   getMasterCategories(departmentId?: number): Observable<MasterLookupOption[]> {
-
     const params: Record<string, string | number> = {};
-
     if (departmentId) params['id'] = departmentId;
-
     return this.api.get<MasterLookupOption[]>('/api/v1/master/Category', params);
+  }
 
+  getSubCategories(categoryId?: number): Observable<MasterLookupOption[]> {
+    const params: Record<string, string | number> = {};
+    if (categoryId) params['id'] = categoryId;
+    return this.api.get<MasterLookupOption[]>('/api/v1/master/SubCategory', params);
+  }
+
+  getDocumentClassification(docId: string | number): Observable<{
+    docId: number;
+    subCategoryId?: number | null;
+    subCategoryName?: string | null;
+    sectorNo?: string | null;
+    documentFileType?: string | null;
+  }> {
+    return this.api.get(`/api/v1/documents/${docId}/classification`);
+  }
+
+  saveDocumentClassification(
+    docId: string | number,
+    payload: {
+      subCategoryId?: number | null;
+      sectorNo?: string | null;
+      documentFileType?: string | null;
+    }
+  ): Observable<{ message: string }> {
+    return this.api.put(`/api/v1/documents/${docId}/classification`, payload);
   }
 
 

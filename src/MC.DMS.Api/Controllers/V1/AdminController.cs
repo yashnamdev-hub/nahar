@@ -389,6 +389,124 @@ public class AdminController : ControllerBase
     // WARD MANAGEMENT (Zonal_Admin+ : zone-scoped)
     // ═══════════════════════════════════════════════════════════════════════════════
 
+    /// <summary>
+    /// List all active sub-categories with document counts, optionally filtered by categoryId or departmentId.
+    /// </summary>
+    [HttpGet("subcategories")]
+    [ProducesResponseType(typeof(IReadOnlyList<SubCategoryWithCountRecord>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetSubCategories(
+        [FromQuery] int? categoryId = null,
+        [FromQuery] int? departmentId = null,
+        CancellationToken ct = default)
+    {
+        var result = await _adminService.GetSubCategoriesAsync(categoryId, departmentId, ct);
+        if (result.IsFailure)
+        {
+            return Problem(
+                type: "https://mc-ludhiana-dms.gov.in/errors/query-failed",
+                title: "Query Failed",
+                detail: result.Error,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return Ok(result.Value);
+    }
+
+    /// <summary>
+    /// Create a new sub-category inside a category.
+    /// </summary>
+    [HttpPost("subcategories")]
+    [ProducesResponseType(typeof(CreateSubCategoryResponseDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> CreateSubCategory(
+        [FromBody] CreateSubCategoryRequestDto request,
+        CancellationToken ct)
+    {
+        var result = await _adminService.CreateSubCategoryAsync(
+            request.Name, request.Description, request.CategoryId, ExtractUserClaims().UserId, ct);
+
+        if (result.IsFailure)
+        {
+            return Problem(
+                type: "https://mc-ludhiana-dms.gov.in/errors/subcategory-creation-failed",
+                title: "Sub-Category Creation Failed",
+                detail: result.Error,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return Created(
+            $"/api/v1/admin/subcategories/{result.Value}",
+            new CreateSubCategoryResponseDto(result.Value));
+    }
+
+    /// <summary>
+    /// Update an existing sub-category.
+    /// </summary>
+    [HttpPut("subcategories/{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateSubCategory(
+        int id,
+        [FromBody] UpdateSubCategoryRequestDto request,
+        CancellationToken ct)
+    {
+        var result = await _adminService.UpdateSubCategoryAsync(
+            id, request.Name, request.Description, request.IsActive, request.CategoryId, ct);
+
+        if (result.IsFailure)
+        {
+            if (result.Error!.Contains("not found", StringComparison.OrdinalIgnoreCase))
+            {
+                return Problem(
+                    type: "https://mc-ludhiana-dms.gov.in/errors/not-found",
+                    title: "Sub-Category Not Found",
+                    detail: result.Error,
+                    statusCode: StatusCodes.Status404NotFound);
+            }
+
+            return Problem(
+                type: "https://mc-ludhiana-dms.gov.in/errors/subcategory-update-failed",
+                title: "Sub-Category Update Failed",
+                detail: result.Error,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Remove or deactivate a sub-category.
+    /// </summary>
+    [HttpDelete("subcategories/{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteSubCategory(int id, CancellationToken ct)
+    {
+        var result = await _adminService.DeleteSubCategoryAsync(id, ct);
+
+        if (result.IsFailure)
+        {
+            if (result.Error!.Contains("not found", StringComparison.OrdinalIgnoreCase))
+            {
+                return Problem(
+                    type: "https://mc-ludhiana-dms.gov.in/errors/not-found",
+                    title: "Sub-Category Not Found",
+                    detail: result.Error,
+                    statusCode: StatusCodes.Status404NotFound);
+            }
+
+            return Problem(
+                type: "https://mc-ludhiana-dms.gov.in/errors/subcategory-deletion-failed",
+                title: "Sub-Category Deletion Failed",
+                detail: result.Error,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return NoContent();
+    }
+
     // ═══════════════════════════════════════════════════════════════════════════════
     // ZONE MANAGEMENT
     // ═══════════════════════════════════════════════════════════════════════════════
@@ -582,8 +700,8 @@ public class AdminController : ControllerBase
     {
         var (userId, callerZoneId, _) = ExtractUserClaims();
 
-        // Zonal_Admin can only create wards in their zone
-        if (callerZoneId.HasValue && request.ZoneId != callerZoneId.Value)
+        // Zonal_Admin can only create wards in their zone when a zone is explicitly provided
+        if (request.ZoneId > 0 && callerZoneId.HasValue && request.ZoneId != callerZoneId.Value)
         {
             return Problem(
                 type: "https://mc-ludhiana-dms.gov.in/errors/access-denied",
@@ -1180,6 +1298,33 @@ public sealed record UpdateCategoryRequestDto
     public string ColorCode { get; init; } = "#3B82F6";
     public bool IsActive { get; init; } = true;
     public int? DepartmentId { get; init; }
+}
+
+public sealed record CreateSubCategoryRequestDto
+{
+    [Required(ErrorMessage = "Sub-category name is required.")]
+    [MaxLength(150, ErrorMessage = "Sub-category name cannot exceed 150 characters.")]
+    public string Name { get; init; } = string.Empty;
+
+    [MaxLength(ValidationConstants.DescriptionMaxLength)]
+    public string? Description { get; init; }
+
+    public int? CategoryId { get; init; }
+}
+
+public sealed record CreateSubCategoryResponseDto(int SubCategoryId);
+
+public sealed record UpdateSubCategoryRequestDto
+{
+    [Required(ErrorMessage = "Sub-category name is required.")]
+    [MaxLength(150, ErrorMessage = "Sub-category name cannot exceed 150 characters.")]
+    public string Name { get; init; } = string.Empty;
+
+    [MaxLength(ValidationConstants.DescriptionMaxLength)]
+    public string? Description { get; init; }
+
+    public bool IsActive { get; init; } = true;
+    public int? CategoryId { get; init; }
 }
 
 /// <summary>

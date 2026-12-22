@@ -237,16 +237,14 @@ BEGIN
         BEGIN
             SELECT @Refs += COUNT(1)
             FROM [dms].[Documents] d
-            WHERE d.[iZoneId] = @iZoneId
-               OR d.[iWardId] IN (SELECT [iWardId] FROM [master].[Ward] WHERE [iZoneId] = @iZoneId);
+            WHERE d.[iZoneId] = @iZoneId;
         END
 
         IF OBJECT_ID(N'[dms].[DocumentIndex]', N'U') IS NOT NULL
         BEGIN
             SELECT @Refs += COUNT(1)
             FROM [dms].[DocumentIndex] idx
-            WHERE idx.[iZoneId] = @iZoneId
-               OR idx.[iWardId] IN (SELECT [iWardId] FROM [master].[Ward] WHERE [iZoneId] = @iZoneId);
+            WHERE idx.[iZoneId] = @iZoneId;
         END
 
         IF OBJECT_ID(N'[master].[User]', N'U') IS NOT NULL
@@ -255,20 +253,16 @@ BEGIN
         IF OBJECT_ID(N'[master].[Department]', N'U') IS NOT NULL
             SELECT @Refs += COUNT(1) FROM [master].[Department] WHERE [iZoneId] = @iZoneId;
 
-        DECLARE @WardsAffected INT = 0;
         BEGIN TRANSACTION;
 
         IF @Refs = 0
         BEGIN
             SAVE TRANSACTION before_zone_hard_delete;
             BEGIN TRY
-                DELETE FROM [master].[Ward] WHERE [iZoneId] = @iZoneId;
-                SET @WardsAffected = @@ROWCOUNT;
-
                 DELETE FROM [master].[Zone] WHERE [iZoneId] = @iZoneId;
                 COMMIT TRANSACTION;
 
-                SELECT CAST(1 AS BIT) AS Found, CAST(1 AS BIT) AS HardDeleted, @WardsAffected AS WardsAffected;
+                SELECT CAST(1 AS BIT) AS Found, CAST(1 AS BIT) AS HardDeleted, 0 AS WardsAffected;
                 RETURN;
             END TRY
             BEGIN CATCH
@@ -277,19 +271,13 @@ BEGIN
             END CATCH
         END
 
-        UPDATE [master].[Ward]
-        SET [bIsActive] = 0
-        WHERE [iZoneId] = @iZoneId
-          AND ISNULL([bIsActive], 1) = 1;
-        SET @WardsAffected = @@ROWCOUNT;
-
         UPDATE [master].[Zone]
         SET [bIsActive] = 0
         WHERE [iZoneId] = @iZoneId;
 
         COMMIT TRANSACTION;
 
-        SELECT CAST(1 AS BIT) AS Found, CAST(0 AS BIT) AS HardDeleted, @WardsAffected AS WardsAffected;
+        SELECT CAST(1 AS BIT) AS Found, CAST(0 AS BIT) AS HardDeleted, 0 AS WardsAffected;
         RETURN;
     END
 END;
@@ -329,7 +317,7 @@ BEGIN
     DECLARE @WardNumExpr NVARCHAR(100) = CASE WHEN @HasWardNumber = 1 THEN N'ISNULL(w.[iWardNumber], w.[iWardId])' ELSE N'w.[iWardId]' END;
     DECLARE @CreatedExpr NVARCHAR(100) = CASE WHEN @CreatedCol IS NOT NULL THEN N'w.' + QUOTENAME(@CreatedCol) ELSE N'CAST(NULL AS DATETIME2)' END;
     DECLARE @UpdatedExpr NVARCHAR(100) = CASE WHEN @UpdatedCol IS NOT NULL THEN N'w.' + QUOTENAME(@UpdatedCol) ELSE N'CAST(NULL AS DATETIME2)' END;
-    DECLARE @OrderExpr   NVARCHAR(100) = CASE WHEN @HasWardNumber = 1 THEN N'w.[iZoneId] ASC, w.[iWardNumber] ASC, w.[iWardId] ASC' ELSE N'w.[iZoneId] ASC, w.[iWardId] ASC' END;
+    DECLARE @OrderExpr   NVARCHAR(100) = CASE WHEN @HasWardNumber = 1 THEN N'w.[iWardNumber] ASC, w.[iWardId] ASC' ELSE N'w.[iWardId] ASC' END;
     DECLARE @Sql         NVARCHAR(MAX);
 
     IF @sAction = 'GetById'
@@ -382,8 +370,8 @@ BEGIN
                   AND ISNULL(doc.[bIsActive], 1) = 1
                   AND ISNULL(doc.[bIsDeleted], 0) = 0
             ) docCounts
-            WHERE (@pIncludeInactive = 1 OR (ISNULL(w.[bIsActive], 1) = 1 AND ISNULL(z.[bIsActive], 1) = 1))
-              AND (@pZoneId IS NULL OR w.[iZoneId] = @pZoneId)
+            WHERE (@pIncludeInactive = 1 OR ISNULL(w.[bIsActive], 1) = 1)
+              AND (@pZoneId IS NULL OR @pZoneId <= 0 OR w.[iZoneId] = @pZoneId)
             ORDER BY ' + @OrderExpr + N';';
 
         EXEC sp_executesql @Sql,
@@ -431,7 +419,6 @@ BEGIN
         SELECT COUNT(1)
         FROM [master].[Ward]
         WHERE ISNULL([bIsActive], 1) = 1
-          AND [iZoneId] = @iZoneId
           AND LOWER(LTRIM(RTRIM([sWardName]))) = LOWER(LTRIM(RTRIM(@sWardName)))
           AND (@iExcludeId IS NULL OR [iWardId] <> @iExcludeId);
         RETURN;
@@ -439,6 +426,19 @@ BEGIN
 
     IF @sAction = 'Create'
     BEGIN
+        DECLARE @ResolvedZoneId INT = CASE WHEN @iZoneId > 0 THEN @iZoneId ELSE NULL END;
+        IF @ResolvedZoneId IS NULL
+        BEGIN
+            DECLARE @IsWardZoneNullable BIT = (
+                SELECT [is_nullable]
+                FROM sys.columns
+                WHERE [object_id] = OBJECT_ID(N'[master].[Ward]')
+                  AND [name] = N'iZoneId'
+            );
+            IF @IsWardZoneNullable = 0 AND OBJECT_ID(N'[master].[Zone]', N'U') IS NOT NULL
+                SELECT TOP (1) @ResolvedZoneId = [iZoneId] FROM [master].[Zone] ORDER BY [iZoneId];
+        END
+
         DECLARE @Cols NVARCHAR(MAX) = N'[iZoneId], [sWardName], [bIsActive]';
         DECLARE @Vals NVARCHAR(MAX) = N'@pZoneId, LTRIM(RTRIM(@pName)), 1';
 
@@ -472,7 +472,7 @@ BEGIN
         SET @Sql = N'INSERT INTO [master].[Ward] (' + @Cols + N') VALUES (' + @Vals + N'); SELECT CAST(SCOPE_IDENTITY() AS INT) AS WardId;';
         EXEC sp_executesql @Sql,
             N'@pZoneId INT, @pWardNumber INT, @pName NVARCHAR(200), @pUserId INT',
-            @pZoneId = @iZoneId, @pWardNumber = @iWardNumber, @pName = @sWardName, @pUserId = @ValidUserId;
+            @pZoneId = @ResolvedZoneId, @pWardNumber = @iWardNumber, @pName = @sWardName, @pUserId = @ValidUserId;
         RETURN;
     END
 
@@ -532,6 +532,74 @@ BEGIN
 
         SELECT @@ROWCOUNT AS RowsAffected;
         RETURN;
+    END
+END;
+GO
+
+-- ============================================================================
+-- 3. [master].[SP_Form_Data] (Locations independent of Company Name)
+-- ============================================================================
+CREATE OR ALTER PROCEDURE [master].[SP_Form_Data]
+(
+    @sMode VARCHAR(50),
+    @iId   INT = NULL
+)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF @sMode IN ('Category', 'getCategories', 'Categories')
+    BEGIN
+        SELECT c.[iCategoryId], c.[sCategoryName], c.[iDepartmentId]
+        FROM [master].[Category] c
+        LEFT JOIN [master].[Department] d ON c.[iDepartmentId] = d.[iDepartmentId]
+        WHERE ISNULL(c.[bIsActive], 1) = 1
+          AND (c.[iDepartmentId] IS NULL OR ISNULL(d.[bIsActive], 1) = 1)
+          AND (@iId IS NULL OR c.[iDepartmentId] = @iId)
+        ORDER BY c.[iDepartmentId] ASC, c.[iCategoryId] ASC;
+    END
+    ELSE IF @sMode = 'FileType'
+    BEGIN
+        SELECT iFileTypeId, sFileType
+        FROM master.FileType
+        WHERE bIsActive = 1
+        ORDER BY iFileTypeId;
+    END
+    ELSE IF @sMode = 'Status'
+    BEGIN
+        SELECT iStatusId, sStatus
+        FROM master.Status
+        WHERE bIsActive = 1
+        ORDER BY iStatusId;
+    END
+    ELSE IF @sMode = 'getRoles'
+    BEGIN
+        SELECT iRoleId, sRoleName
+        FROM [master].[Role]
+        WHERE bIsActive = 1
+        ORDER BY iRoleId;
+    END
+    ELSE IF @sMode IN ('getDepartments', 'Department', 'Departments')
+    BEGIN
+        SELECT [iDepartmentId], [sDepartmentName], [iZoneId]
+        FROM [master].[Department]
+        WHERE ISNULL([bIsActive], 1) = 1
+          AND (@iId IS NULL OR [iZoneId] = @iId)
+        ORDER BY [iDepartmentId] ASC;
+    END
+    ELSE IF @sMode IN ('getZones', 'Zone', 'Zones')
+    BEGIN
+        SELECT iZoneId, sZoneName
+        FROM [master].[Zone]
+        WHERE ISNULL(bIsActive, 1) = 1
+        ORDER BY iZoneId ASC;
+    END
+    ELSE IF @sMode IN ('getWards', 'Ward', 'Wards', 'Locations')
+    BEGIN
+        SELECT iWardId, sWardName, iZoneId
+        FROM [master].[Ward]
+        WHERE ISNULL(bIsActive, 1) = 1
+        ORDER BY iWardNumber ASC, sWardName ASC;
     END
 END;
 GO

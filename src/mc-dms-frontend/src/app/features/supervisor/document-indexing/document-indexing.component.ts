@@ -317,14 +317,7 @@ export class DocumentIndexingComponent implements OnInit {
       scanDate: ['', [this.maxDateValidator(today)]],
     });
 
-    // Reactive ward binding: when zone changes, update filtered ward list via SP_Form_Data getWards
-    this.indexForm.get('zoneId')?.valueChanges.subscribe((zoneVal) => {
-      const zId = zoneVal ? Number(zoneVal) : undefined;
-      // Clear ward selection when zone changes
-      this.indexForm.get('wardId')?.setValue('', { emitEvent: false });
-      this.indexForm.get('wardId')?.markAsUntouched();
-      this.loadWards(zId);
-    });
+    // Locations are independent of Company Name; load all locations once on dropdown init.
 
     // Reactive category binding: when department changes, update category list
     this.indexForm.get('departmentId')?.valueChanges.subscribe((deptVal) => {
@@ -387,12 +380,8 @@ export class DocumentIndexingComponent implements OnInit {
           if (!currentFormZone && userZoneId && zList.some((z) => z.id === Number(userZoneId))) {
             const initialZoneId = Number(userZoneId);
             this.indexForm.patchValue({ zoneId: initialZoneId });
-            this.loadWards(initialZoneId);
-          } else if (currentFormZone) {
-            this.loadWards(Number(currentFormZone));
-          } else {
-            this.loadWards();
           }
+          this.loadWards();
         } else {
           this.zones.set([]);
         }
@@ -406,9 +395,9 @@ export class DocumentIndexingComponent implements OnInit {
     });
   }
 
-  loadWards(zoneId?: number): void {
+  loadWards(_zoneId?: number): void {
     this.loadingWards.set(true);
-    const url = zoneId ? `/api/v1/master/getWards?id=${zoneId}` : '/api/v1/master/getWards';
+    const url = '/api/v1/master/getWards';
     this.api.get<any[]>(url).subscribe({
       next: (data) => {
         if (Array.isArray(data)) {

@@ -8,8 +8,7 @@ import { ZoneDetail, Ward } from './settings.service';
 export interface WardFormDialogData {
   mode: 'add' | 'edit';
   ward?: Ward;
-  zones: ZoneDetail[];
-  defaultZoneId?: number | null;
+  defaultWardNumber?: number;
 }
 
 export interface WardFormResult {
@@ -26,34 +25,15 @@ export interface WardFormResult {
     <div class="dialog-overlay" (click)="onCancel()">
       <div class="dialog-container" (click)="$event.stopPropagation()">
         <div class="dialog-header">
-          <h2 class="dialog-title">{{ isEditMode ? 'Edit Block' : 'Add Block' }}</h2>
+          <h2 class="dialog-title">{{ isEditMode ? 'Edit Location' : 'Add Location' }}</h2>
           <button class="dialog-close" type="button" (click)="onCancel()" aria-label="Close dialog">&times;</button>
         </div>
 
         <form (ngSubmit)="onSubmit()" #wardForm="ngForm">
           <div class="dialog-body">
             <div class="form-group">
-              <label for="zoneId" class="form-label">
-                Zone <span class="required">*</span>
-              </label>
-              <select
-                id="zoneId"
-                name="zoneId"
-                class="form-control"
-                [(ngModel)]="zoneId"
-                required>
-                <option [ngValue]="null" disabled>Select a zone</option>
-                @for (zone of data.zones; track zone.id) {
-                  <option [ngValue]="zone.id">
-                    {{ zone.code ? '[' + zone.code + '] ' : '' }}{{ zone.name }}
-                  </option>
-                }
-              </select>
-            </div>
-
-            <div class="form-group">
               <label for="wardNumber" class="form-label">
-                Block Number <span class="required">*</span>
+                Location Number <span class="required">*</span>
               </label>
               <input
                 id="wardNumber"
@@ -69,7 +49,7 @@ export interface WardFormResult {
 
             <div class="form-group">
               <label for="wardName" class="form-label">
-                Block Name <span class="required">*</span>
+                Location Name <span class="required">*</span>
               </label>
               <input
                 id="wardName"
@@ -77,7 +57,7 @@ export interface WardFormResult {
                 type="text"
                 class="form-control"
                 [(ngModel)]="name"
-                placeholder="e.g., Block A / Sector 1"
+                placeholder="e.g., Chandivali"
                 appNoWhitespace
                 appTrimOnBlur
                 maxlength="100"
@@ -90,8 +70,8 @@ export interface WardFormResult {
             <button
               type="submit"
               class="btn btn-save"
-              [disabled]="!name.trim() || !zoneId || !wardNumber || wardNumber < 1 || !wardForm.valid">
-              {{ isEditMode ? 'Update Block' : 'Create Block' }}
+              [disabled]="!name.trim() || !wardNumber || wardNumber < 1 || !wardForm.valid">
+              {{ isEditMode ? 'Update Location' : 'Create Location' }}
             </button>
           </div>
         </form>
@@ -230,7 +210,7 @@ export class WardFormDialogComponent {
   readonly isEditMode: boolean;
   name = '';
   wardNumber: number | null = 1;
-  zoneId: number | null = null;
+  zoneId = 0;
 
   constructor(
     public dialogRef: DialogRef<WardFormResult>,
@@ -240,20 +220,21 @@ export class WardFormDialogComponent {
     if (data.ward) {
       this.name = data.ward.name;
       this.wardNumber = data.ward.wardNumber;
-      this.zoneId = data.ward.zoneId;
+      this.zoneId = data.ward.zoneId ?? 0;
     } else {
-      this.zoneId = data.defaultZoneId ?? data.zones[0]?.id ?? null;
+      this.wardNumber = data.defaultWardNumber ?? 1;
+      this.zoneId = 0;
     }
   }
 
   onSubmit(): void {
     const trimmedName = this.name.trim();
-    if (!trimmedName || !this.zoneId || !this.wardNumber || this.wardNumber < 1) return;
+    if (!trimmedName || !this.wardNumber || this.wardNumber < 1) return;
 
     this.dialogRef.close({
       name: trimmedName,
       wardNumber: Number(this.wardNumber),
-      zoneId: Number(this.zoneId),
+      zoneId: Number(this.zoneId || 0),
     });
   }
 

@@ -60,9 +60,37 @@ export interface UpdateCategoryRequest {
   isActive?: boolean;
 }
 
+export interface SubCategoryDetail {
+  id: number;
+  name: string;
+  description?: string | null;
+  isActive: boolean;
+  documentCount: number;
+  categoryId: number;
+  categoryName?: string | null;
+  departmentId?: number | null;
+  departmentName?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateSubCategoryRequest {
+  name: string;
+  description?: string;
+  categoryId: number;
+}
+
+export interface UpdateSubCategoryRequest {
+  name: string;
+  description?: string;
+  categoryId: number;
+  isActive?: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CategoriesService {
   private readonly categoriesPath = '/api/v1/admin/categories';
+  private readonly subCategoriesPath = '/api/v1/admin/subcategories';
   private readonly departmentsPath = '/api/v1/admin/departments';
 
   constructor(private readonly api: ApiService) {}
@@ -102,5 +130,27 @@ export class CategoriesService {
 
   deleteCategory(id: number | string): Observable<void> {
     return this.api.delete<void>(`${this.categoriesPath}/${id}`);
+  }
+
+  getSubCategories(categoryId?: number | null, departmentId?: number | null): Observable<SubCategoryDetail[]> {
+    const params: Record<string, number> = {};
+    if (categoryId) params['categoryId'] = categoryId;
+    if (departmentId) params['departmentId'] = departmentId;
+    return this.api.get<SubCategoryDetail[]>(
+      this.subCategoriesPath,
+      Object.keys(params).length ? params : undefined
+    );
+  }
+
+  createSubCategory(request: CreateSubCategoryRequest): Observable<{ subCategoryId: number }> {
+    return this.api.post<{ subCategoryId: number }>(this.subCategoriesPath, request);
+  }
+
+  updateSubCategory(id: number | string, request: UpdateSubCategoryRequest): Observable<void> {
+    return this.api.put<void>(`${this.subCategoriesPath}/${id}`, request);
+  }
+
+  deleteSubCategory(id: number | string): Observable<void> {
+    return this.api.delete<void>(`${this.subCategoriesPath}/${id}`);
   }
 }

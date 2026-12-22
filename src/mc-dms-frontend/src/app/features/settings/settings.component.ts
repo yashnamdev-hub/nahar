@@ -82,30 +82,19 @@ export class SettingsComponent implements OnInit, OnDestroy {
     return list.filter(
       (z) =>
         z.name.toLowerCase().includes(query) ||
-        (z.code && z.code.toLowerCase().includes(query)) ||
-        this.wards().some(
-          (w) =>
-            w.zoneId === z.id &&
-            (w.name.toLowerCase().includes(query) || String(w.wardNumber).includes(query))
-        )
+        (z.code && z.code.toLowerCase().includes(query))
     );
   });
 
   filteredWards = computed(() => {
-    const zoneId = this.selectedZoneId();
     const query = this.searchQuery().trim().toLowerCase();
-
-    return this.wards().filter((w) => {
-      if (zoneId !== null && w.zoneId !== zoneId) {
-        return false;
-      }
-      if (!query) return true;
-      return (
+    const list = this.wards();
+    if (!query) return list;
+    return list.filter(
+      (w) =>
         w.name.toLowerCase().includes(query) ||
-        String(w.wardNumber).includes(query) ||
-        (w.zoneName && w.zoneName.toLowerCase().includes(query))
-      );
-    });
+        String(w.wardNumber).includes(query)
+    );
   });
 
   totalWardsCount = computed(() => this.wards().length);
@@ -150,14 +139,14 @@ export class SettingsComponent implements OnInit, OnDestroy {
           if (res?.zoneId) {
             this.selectedZoneId.set(res.zoneId);
           }
-          this.alertService.success('Zone Created', `"${result.name}" has been added.`);
+          this.alertService.success('Company Created', `"${result.name}" has been added.`);
           this.loadData();
         },
         error: (err) => {
           this.saving.set(false);
           this.alertService.error(
-            'Failed to Create Zone',
-            this.extractErrorMessage(err, 'Could not create zone.')
+            'Failed to Create Company',
+            this.extractErrorMessage(err, 'Could not create company.')
           );
         },
       });
@@ -185,14 +174,14 @@ export class SettingsComponent implements OnInit, OnDestroy {
         .subscribe({
           next: () => {
             this.saving.set(false);
-            this.alertService.success('Zone Updated', `"${result.name}" has been updated.`);
+            this.alertService.success('Company Updated', `"${result.name}" has been updated.`);
             this.loadData();
           },
           error: (err) => {
             this.saving.set(false);
             this.alertService.error(
-              'Failed to Update Zone',
-              this.extractErrorMessage(err, 'Could not update zone.')
+              'Failed to Update Company',
+              this.extractErrorMessage(err, 'Could not update company.')
             );
           },
         });
@@ -204,23 +193,18 @@ export class SettingsComponent implements OnInit, OnDestroy {
 
     if (zone.documentCount > 0) {
       this.alertService.warning(
-        'Cannot Remove Zone',
+        'Cannot Remove Company',
         `"${zone.name}" currently has ${zone.documentCount} active document(s). Reassign or remove those documents first.`
       );
       return;
     }
 
-    const subText =
-      zone.wardCount > 0
-        ? ` This will also remove/deactivate ${zone.wardCount} block(s) inside it.`
-        : '';
-
     const dialogRef = this.dialog.open<boolean, ConfirmDialogData>(
       ConfirmDialogComponent,
       {
         data: {
-          title: 'Remove Zone',
-          message: `Are you sure you want to remove "${zone.name}"?${subText}`,
+          title: 'Remove Company',
+          message: `Are you sure you want to remove "${zone.name}"?`,
           confirmText: 'Remove',
           cancelText: 'Cancel',
           confirmColor: 'danger',
@@ -237,37 +221,29 @@ export class SettingsComponent implements OnInit, OnDestroy {
           if (this.selectedZoneId() === zone.id) {
             this.selectedZoneId.set(null);
           }
-          this.alertService.success('Zone Removed', `"${zone.name}" has been removed.`);
+          this.alertService.success('Company Removed', `"${zone.name}" has been removed.`);
           this.loadData();
         },
         error: (err) => {
           this.saving.set(false);
           this.alertService.error(
-            'Failed to Remove Zone',
-            this.extractErrorMessage(err, 'Could not remove zone.')
+            'Failed to Remove Company',
+            this.extractErrorMessage(err, 'Could not remove company.')
           );
         },
       });
     });
   }
 
-  onAddWard(preselectedZoneId?: number | null): void {
-    const zoneList = this.zones();
-    if (zoneList.length === 0) {
-      this.alertService.warning(
-        'No Zone Found',
-        'Please add a Zone first before creating blocks.'
-      );
-      return;
-    }
+  onAddWard(_preselectedZoneId?: number | null): void {
+    const maxNum = this.wards().reduce((m, w) => Math.max(m, w.wardNumber || 0), 0);
 
     const dialogRef = this.dialog.open<WardFormResult | undefined, WardFormDialogData>(
       WardFormDialogComponent,
       {
         data: {
           mode: 'add',
-          zones: zoneList,
-          defaultZoneId: preselectedZoneId ?? this.selectedZoneId() ?? zoneList[0].id,
+          defaultWardNumber: maxNum + 1,
         },
       }
     );
@@ -278,14 +254,14 @@ export class SettingsComponent implements OnInit, OnDestroy {
       this.settingsService.createWard(result).subscribe({
         next: () => {
           this.saving.set(false);
-          this.alertService.success('Block Created', `"${result.name}" has been added.`);
+          this.alertService.success('Location Created', `"${result.name}" has been added.`);
           this.loadData();
         },
         error: (err) => {
           this.saving.set(false);
           this.alertService.error(
-            'Failed to Create Block',
-            this.extractErrorMessage(err, 'Could not create block.')
+            'Failed to Create Location',
+            this.extractErrorMessage(err, 'Could not create location.')
           );
         },
       });
@@ -299,8 +275,6 @@ export class SettingsComponent implements OnInit, OnDestroy {
         data: {
           mode: 'edit',
           ward,
-          zones: this.zones(),
-          defaultZoneId: ward.zoneId,
         },
       }
     );
@@ -318,14 +292,14 @@ export class SettingsComponent implements OnInit, OnDestroy {
         .subscribe({
           next: () => {
             this.saving.set(false);
-            this.alertService.success('Block Updated', `"${result.name}" has been updated.`);
+            this.alertService.success('Location Updated', `"${result.name}" has been updated.`);
             this.loadData();
           },
           error: (err) => {
             this.saving.set(false);
             this.alertService.error(
-              'Failed to Update Block',
-              this.extractErrorMessage(err, 'Could not update block.')
+              'Failed to Update Location',
+              this.extractErrorMessage(err, 'Could not update location.')
             );
           },
         });
@@ -337,8 +311,8 @@ export class SettingsComponent implements OnInit, OnDestroy {
       ConfirmDialogComponent,
       {
         data: {
-          title: 'Remove / Deactivate Block',
-          message: `Are you sure you want to remove/deactivate block "${ward.name}" (Block #${ward.wardNumber})?`,
+          title: 'Remove / Deactivate Location',
+          message: `Are you sure you want to remove/deactivate location "${ward.name}" (Location #${ward.wardNumber})?`,
           confirmText: 'Remove',
           cancelText: 'Cancel',
           confirmColor: 'danger',
@@ -352,14 +326,14 @@ export class SettingsComponent implements OnInit, OnDestroy {
       this.settingsService.deactivateWard(ward.id).subscribe({
         next: () => {
           this.saving.set(false);
-          this.alertService.success('Block Removed', `"${ward.name}" has been removed/deactivated.`);
+          this.alertService.success('Location Removed', `"${ward.name}" has been removed/deactivated.`);
           this.loadData();
         },
         error: (err) => {
           this.saving.set(false);
           this.alertService.error(
-            'Failed to Remove Block',
-            this.extractErrorMessage(err, 'Could not remove block.')
+            'Failed to Remove Location',
+            this.extractErrorMessage(err, 'Could not remove location.')
           );
         },
       });
@@ -371,14 +345,14 @@ export class SettingsComponent implements OnInit, OnDestroy {
     this.settingsService.activateWard(ward.id).subscribe({
       next: () => {
         this.saving.set(false);
-        this.alertService.success('Block Activated', `"${ward.name}" is now active.`);
+        this.alertService.success('Location Activated', `"${ward.name}" is now active.`);
         this.loadData();
       },
       error: (err) => {
         this.saving.set(false);
         this.alertService.error(
-          'Failed to Activate Block',
-          this.extractErrorMessage(err, 'Could not activate block.')
+          'Failed to Activate Location',
+          this.extractErrorMessage(err, 'Could not activate location.')
         );
       },
     });
@@ -510,8 +484,8 @@ export class SettingsComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.loading.set(false);
         this.alertService.error(
-          'Failed to Load Zones & Blocks',
-          this.extractErrorMessage(err, 'Unable to load zones and blocks from the server.')
+          'Failed to Load Companies & Locations',
+          this.extractErrorMessage(err, 'Unable to load companies and locations from the server.')
         );
       },
     });
