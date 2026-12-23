@@ -294,7 +294,7 @@
               <input
                 id="year"
                 type="number"
-                min="1900"
+                min="1800"
                 [max]="currentYear"
                 formControlName="year"
                 [placeholder]="currentYear.toString()"
@@ -306,7 +306,7 @@
               @if (f['year'].hasError('max')) {
                 <span class="error-msg">Document Year cannot be greater than current year ({{ currentYear }}).</span>
               } @else if (f['year'].hasError('min')) {
-                <span class="error-msg">Document Year must be 1900 or later.</span>
+                <span class="error-msg">Document Year must be 1800 or later.</span>
               }
             }
           </div>

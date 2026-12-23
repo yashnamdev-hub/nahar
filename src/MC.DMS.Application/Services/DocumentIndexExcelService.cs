@@ -71,7 +71,7 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
         ws.Cell(1, 5).CreateComment().AddText("Mandatory. Enter exact Sub-Category Name belonging to the category (e.g. Title Document). See 'Master Reference' sheet.");
         ws.Cell(1, 6).CreateComment().AddText("Mandatory. Unique physical file identifier. E.g. NHR/LEG/2026/001");
         ws.Cell(1, 7).CreateComment().AddText("Optional. Title, subject, or description of file.");
-        ws.Cell(1, 8).CreateComment().AddText($"Optional. 4-digit document year (1900 to {DateTimeOffset.UtcNow.Year}). Defaults to current year if blank.");
+        ws.Cell(1, 8).CreateComment().AddText($"Optional. 4-digit document year (1800 to {DateTimeOffset.UtcNow.Year}). Defaults to current year if blank.");
         ws.Cell(1, 9).CreateComment().AddText("Mandatory. Date physical document was received. Format DD-MM-YYYY (e.g. 22-12-2026). Cannot be a future date.");
 
         // Add 2 Sample Demonstration Rows
@@ -683,13 +683,13 @@ public sealed class DocumentIndexExcelService : IDocumentIndexExcelService
             int? year = null;
             if (!string.IsNullOrWhiteSpace(yearStr))
             {
-                if (int.TryParse(yearStr, out var parsedYear) && parsedYear >= 1900 && parsedYear <= currentYear)
+                if (int.TryParse(yearStr, out var parsedYear) && parsedYear >= 1800 && parsedYear <= currentYear)
                 {
                     year = parsedYear;
                 }
                 else
                 {
-                    rowErrors.Add($"Document Year must be a valid 4-digit year between 1900 and {currentYear}.");
+                    rowErrors.Add($"Document Year must be a valid 4-digit year between 1800 and {currentYear}.");
                 }
             }
             else

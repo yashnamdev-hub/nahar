@@ -196,12 +196,12 @@ public class DocumentIndexController : ControllerBase
             return BadRequest(new ProblemDetails { Detail = "Sub-Category is required." });
 
         var currentYear = DateTimeOffset.UtcNow.Year;
-        if (request.Year.HasValue && (request.Year.Value > currentYear || request.Year.Value < 1900))
+        if (request.Year.HasValue && (request.Year.Value > currentYear || request.Year.Value < 1800))
         {
             return BadRequest(new ProblemDetails
             {
                 Title = "Validation Failed",
-                Detail = $"Document Year cannot be greater than current year ({currentYear}).",
+                Detail = $"Document Year must be between 1800 and {currentYear}.",
                 Status = StatusCodes.Status400BadRequest
             });
         }

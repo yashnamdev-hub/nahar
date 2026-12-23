@@ -308,7 +308,7 @@ export class DocumentIndexingComponent implements OnInit {
     this.indexForm = this.fb.group({
       fileNumber: ['', [Validators.required, Validators.maxLength(100)]],
       fileName: ['', [Validators.maxLength(500)]],
-      year: [currentYear, [Validators.min(1900), Validators.max(currentYear)]],
+      year: [currentYear, [Validators.min(1800), Validators.max(currentYear)]],
       zoneId: ['', [Validators.required]],
       wardId: ['', [Validators.required]],
       departmentId: ['', [Validators.required]],
@@ -611,8 +611,8 @@ export class DocumentIndexingComponent implements OnInit {
       return;
     }
 
-    if (formVal.year && Number(formVal.year) < 1900) {
-      this.formError.set('Document Year must be 1900 or later.');
+    if (formVal.year && Number(formVal.year) < 1800) {
+      this.formError.set('Document Year must be 1800 or later.');
       return;
     }
 
